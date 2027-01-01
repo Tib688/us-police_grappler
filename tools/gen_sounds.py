@@ -1,54 +1,54 @@
-"""Synthesises all sounds of the mod (no recordings, no stock files). Needs numpy and ffmpeg.
-Run: blender -b --python tools/gen_sounds.py      (Blender brings numpy)"""
+"""Builds all sounds of the mod from real recordings (short CC0 excerpts in tools/sfx_src, sources in docs/SOUND_SOURCES.md).
+Run: blender -b --python tools/gen_sounds.py      (Blender brings numpy; needs ffmpeg)"""
 import numpy as np, os, subprocess, wave, tempfile
 SR = 44100
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "vehicles", "common", "usgrappler_tib688", "sounds")
-rng = np.random.default_rng(688)
-T = lambda d: np.arange(int(SR * d)) / SR
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(HERE, "..", "vehicles", "common", "usgrappler_tib688", "sounds")
 
 
-def band(d, lo, hi, soft=.25):
-    """Noise between lo and hi Hz."""
-    n = int(SR * d); f = np.fft.rfft(rng.standard_normal(n)); k = np.fft.rfftfreq(n, 1 / SR)
-    g = 1 / (1 + np.exp(-(k - lo) / (lo * soft + 1))) / (1 + np.exp((k - hi) / (hi * soft + 1))); a = np.fft.irfft(f * g, n); return a / np.abs(a).max()
+def clip(name, lo=40, hi=15000, speed=1.0, cut=None, fade=.02):
+    """One excerpt: band limited, optionally slower/deeper (speed < 1), peak 1, soft ends."""
+    raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", os.path.join(HERE, "sfx_src", name + ".flac"), "-f", "s16le", "-ac", "1", "-ar", str(SR), "-"], check=True, capture_output=True).stdout
+    a = np.frombuffer(raw, "<i2").astype(float)
+    a = np.interp(np.arange(0, len(a) - 1, speed), np.arange(len(a)), a)
+    if cut: a = a[int(cut[0] * SR):int(cut[1] * SR)]
+    f = np.fft.rfft(a); k = np.fft.rfftfreq(len(a), 1 / SR); a = np.fft.irfft(f / (1 + (lo / (k + 1e-3)) ** 4) / (1 + (k / hi) ** 4), len(a))
+    a /= np.abs(a).max(); n = int(fade * SR); m = min(60, n); a[:m] *= np.linspace(0, 1, m); a[-n:] *= np.linspace(1, 0, n)
+    return a
 
 
-def ring(d, modes, decay):
-    """Struck metal: partials (Hz, gain), higher ones die faster."""
-    t = T(d); return sum(g * np.sin(2 * np.pi * f * t + rng.uniform(0, 6)) * np.exp(-t * decay * (f / modes[0][0]) ** .5) for f, g in modes)
+def mix(length, *parts):
+    """Parts are (clip, start in s, gain)."""
+    out = np.zeros(int(SR * length))
+    for a, at, g in parts:
+        i = int(at * SR); n = min(len(a), len(out) - i); out[i:i + n] += a[:n] * g
+    return out
 
 
-def add(dst, src, at, gain=1.0):
-    i = int(at * SR); n = min(len(src), len(dst) - i)
-    if n > 0: dst[i:i + n] += src[:n] * gain
-    return dst
+def decay(a, k): return a * np.exp(-np.arange(len(a)) / SR * k)
 
 
-def hit(d, lo, hi, decay): t = T(d); return band(d, lo, hi) * np.exp(-t * decay)
+def swell(a, up, down): n = len(a); t = np.arange(n) / SR; return a * np.minimum(1, t / up) * np.minimum(1, (n / SR - t) / down)
 
 
-def save(name, a, peak=.85):
-    os.makedirs(OUT, exist_ok=True); a = a / np.abs(a).max() * peak; e = min(len(a) // 4, 400); a[-e:] *= np.linspace(1, 0, e); a[:60] *= np.linspace(0, 1, 60)
+def save(name, a, peak=.85, drive=1.0):
+    """drive > 1 rounds off single spikes, so the body of the sound is louder at the same peak."""
+    os.makedirs(OUT, exist_ok=True); a = np.tanh(a / np.abs(a).max() * drive); a = a / np.abs(a).max() * peak; a[-300:] *= np.linspace(1, 0, 300)
     w = os.path.join(tempfile.gettempdir(), f"ug_{name}.wav")
     with wave.open(w, "wb") as f: f.setnchannels(1); f.setsampwidth(2); f.setframerate(SR); f.writeframes((a * 32767).astype("<i2").tobytes())
-    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", w, "-c:a", "libvorbis", "-q:a", "5", os.path.join(OUT, f"{name}.ogg")], check=True); os.remove(w)
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", w, "-c:a", "libvorbis", "-q:a", "6", os.path.join(OUT, f"{name}.ogg")], check=True); os.remove(w)
 
 
-STEEL = [(310, 1), (742, .7), (1290, .5), (2115, .3), (3380, .18)]
-save("lock", add(add(np.zeros(int(SR * .45)), hit(.03, 900, 6000, 160), 0, .7), ring(.35, [(880, 1), (1730, .6), (3120, .4)], 22) + .6 * hit(.35, 300, 2500, 45), .055))
-a = add(np.zeros(int(SR * .9)), hit(.04, 600, 5000, 120), 0, .5); add(a, ring(.8, STEEL, 9) + hit(.8, 120, 1500, 22), .05, .8); save("release", a)
-t = T(1.1); save("strut", band(1.1, 1800, 7500) * np.minimum(1, t / .04) * np.exp(-t * 2.6) + .25 * band(1.1, 150, 500) * np.exp(-t * 4))
-t = T(1.6); f = 190 + 55 * np.sin(2 * np.pi * .9 * t) + 14 * np.cumsum(rng.standard_normal(len(t))) / SR ** .5; ph = np.cumsum(f) / SR; stick = np.maximum(0, np.sin(2 * np.pi * 11 * t + 2 * np.sin(5 * t))) ** 3
-save("hinge", (2 * (ph % 1) - 1) * stick * .25 + band(1.6, 400, 2400) * (.12 + .3 * stick), .6)
-a = add(np.zeros(int(SR * 1.3)), ring(1.3, [(96, 1.4), (173, .9)] + STEEL, 5.5), 0, .7); add(a, hit(.5, 60, 2500, 24), 0, 1.2); add(a, ring(.6, STEEL, 12), .11, .25); add(a, ring(.5, STEEL, 14), .19, .12); save("stop", a)
-t = T(.9); flap = .35 + .65 * np.maximum(0, np.sin(2 * np.pi * (9 * t + 6 * t * t))) ** 2; save("net", band(.9, 500, 5200) * flap * np.minimum(1, t / .08) * np.exp(-t * 2.2), .7)
-t = T(1.1); a = hit(1.1, 50, 420, 9) * 1.4 + band(1.1, 700, 3200) * np.exp(-t * 7) * .6; cr = np.cumsum(240 + 260 * (1 - np.exp(-t * 3))) / SR; a += .22 * np.sin(2 * np.pi * cr) * (rng.random(len(t)) > .35) * np.exp(-t * 3); save("tension", a)
-a = np.zeros(int(SR * .55)); k = 0
-while k < .5: add(a, hit(.03, 900, 7000, 190), k, rng.uniform(.4, 1)); k += rng.uniform(.008, .016)   # stitches opening row by row
-save("payout", a + .12 * band(.55, 200, 900), .8)
-a = add(np.zeros(int(SR * .9)), hit(.9, 300, 9000, 26), 0, 1.5); add(a, hit(.5, 60, 500, 14), 0, 1); add(a, band(.35, 900, 5000) * np.exp(-T(.35) * 9), .07, .3); save("snap", a, .95)
-a = np.zeros(int(SR * 2.4)); [add(a, hit(.05, 1200, 6000, 120) + .5 * ring(.05, [(1900, 1), (3300, .5)], 60), x, .7) for x in np.arange(.1, .9, .075)]
-add(a, band(.5, 500, 4000) * np.hanning(int(SR * .5)), 1.0, .5); add(a, ring(.4, [(880, 1), (1730, .6)], 20) + hit(.4, 300, 2500, 40), 1.6, .8); add(a, hit(.05, 900, 6000, 120), 2.0, .8); save("reload", a, .7)
-t = T(2.1); w = 2 * np.pi * 118 * t; a = (.5 * np.sin(w) + .3 * np.sin(2 * w + .4) + .18 * np.sin(5 * w)) * (1 + .12 * np.sin(2 * np.pi * 7.3 * t)) + .55 * band(2.1, 700, 3600) * (.7 + .3 * np.sin(2 * np.pi * 23.6 * t)); a *= np.minimum(1, t / .07) * np.minimum(1, (2.1 - t) / .12)
-add(a, hit(.05, 300, 2200, 90), 1.97, .9); save("cylinder", a, .6)   # pump, oil flow and the stop at the end of the stroke
+save("lock", mix(.8, (clip("latch_a", 120), 0, 1), (clip("metal_latch", 150, 6000, .9), .48, .35)), .8, 1.5)
+save("release", mix(.9, (clip("metal_latch", 100), 0, .9), (clip("latch_b", 150), .03, .5), (decay(clip("steel_hit_b", 90, 6000, .8), 6), .09, .45)), .85, 1.6)
+save("strut", mix(1.0, (decay(clip("gas_burst", 500, 9000), 3.5), 0, 1)), .6)
+save("hinge", mix(1.6, (swell(clip("hinge_squeak", 250, 5000, .8, (.3, 1.9)), .1, .4), 0, 1), (swell(clip("steel_creak", 60, 1200, .8, (0, 1.6)), .1, .4), 0, .5)), .5)
+save("stop", mix(1.4, (clip("steel_hit_a", 50, 9000, .62), 0, 1), (clip("steel_drop", 60, 7000, .7), .02, .5), (decay(clip("steel_hit_b", 200, 7000, .8), 5), .13, .22)), .9, 2)
+save("net", mix(.95, (swell(clip("heavy_cloth", 120, 8000, 1, (0, .93)), .02, .4), 0, 1)), .65, 1.6)
+save("tension", mix(1.6, (decay(clip("coupling", 45, 2600, .8), 1.5), 0, 1), (clip("heavy_cloth", 90, 2500, .7, (0, .5)), 0, .7), (swell(clip("steel_creak", 80, 2500, .9, (.1, 1.5)), .2, .6), .1, .35)), .85, 1.6)
+save("payout", mix(.6, (clip("zip_b", 200, 8000, .6, (.05, .6)), 0, 1), (clip("zip_a", 200, 6000, .5, (.1, .6)), .03, .6)), .75, 1.8)
+save("snap", mix(.85, (clip("whip_crack", 70, 14000, .85, (0, .78)), 0, 1), (decay(clip("coupling", 45, 900), 8), .02, .6)), .95, 2)
+save("reload", mix(3.0, (clip("heavy_cloth", 150, 7000, 1, (0, .7)), 0, .5), (clip("ratchet", 200), .55, .8), (clip("latch_a", 120), 2.1, .9), (clip("latch_b", 120), 2.6, .7)), .7, 1.4)
+p = swell(clip("pump_motor", 50, 5000, .9, (.1, 2.2)), .12, .15)
+save("cylinder", mix(2.1, (p, 0, 1), (swell(clip("oil_hiss", 500, 4500, 1, (0, 2.0)), .2, .2), 0, .22), (clip("metal_latch", 60, 4000, .6), 1.93, .8)), .55, 1.3)   # pump, oil flow and the stop at the end of the stroke
 print("SOUNDS", {f: os.path.getsize(os.path.join(OUT, f)) for f in sorted(os.listdir(OUT))})
