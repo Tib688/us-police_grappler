@@ -1,7 +1,7 @@
 # Test results
 
 2027-01-01, BeamNG.drive 0.41.0.0 (build 332972), Windows 11, level `smallgrid` (flat). The **built ZIP** was installed, not the loose
-files, in a separate user folder. Raw data: [test_results.json](test_results.json). How to repeat: [TEST_PLAN.md](TEST_PLAN.md).
+files, in a separate user folder. After the tests only the two preview pictures in the ZIP were replaced. Raw data: [test_results.json](test_results.json). How to repeat: [TEST_PLAN.md](TEST_PLAN.md).
 
 **In the game: 40 of 40 cases pass**, without physics instability and without Lua errors of the mod.
 **Static check: no problems**; all 26 engine calls used exist in the game's own source.
