@@ -16,14 +16,14 @@ local STORED, EXTENDED = 4.55, 9.1   -- m, reported 15 ft stitched and 30 ft ext
 local LATCH_SPRING, LATCH_DAMP = 160000, 250
 local TIE_SPRING, TIE_DAMP = 4000, 8
 local PACK_SPRING, PACK_DAMP = 3000, 6
-local CORD_SPRING, CORD_DAMP = 5000, 14
+local HOOK_SPRING, HOOK_DAMP = 20000, 14
 local RELEASE_SPRING, RELEASE_DAMP = 300000, 20
 local PIVOT_TO_TIP = 0.94            -- m, with the tips swung out
 local HOOK = 0.14                    -- m, cable between arm tip and net corner
 local LOWER_TIMEOUT = 5              -- s before a drop that does not finish counts as blocked, TUNED
 local RAISE_SPEED = 0.28             -- m/s of the check link: an officer lifting the arms, TUNED
 local RAISE_LIMIT = 4000             -- N per link, more means something holds the arms down, TUNED
-local CORD_RELEASE = 700             -- N at an arm tip: the snap hook lets go, TUNED
+local HOOK_RELEASE = 700             -- N at an arm tip: the snap hook lets go, TUNED
 local TIE_RELEASE = 450              -- N per retainer strap of the rear rung, TUNED
 local PACK_RELEASE = 260             -- N per tie around the folded tether, TUNED
 
@@ -68,7 +68,7 @@ local webbing, webbingHome = {}, {}   -- all strap nodes and their packed positi
 local rowOf = {}
 local geo = {}
 local arm = {motion = "up", fraction = 0, link = 0, open = 0}
-local ties, pack, cords = {}, {}, {}  -- true while a retainer still holds
+local ties, pack, hooks = {}, {}, {}  -- true while a retainer still holds
 local tetherHeld, tetherBroken = true, false
 local seek                            -- {id, wheel, tag}: wheel offered by GE
 local target                          -- {id, wheel, count, rungs}: wheel with confirmed contact
@@ -162,7 +162,7 @@ local function followArms()
   for i, b in ipairs(beams.usgrappler_tiplink) do obj:setBeamLength(b, geo.tip0[i] + t * geo.tipOut) end
   local k = clamp((f - 0.2) / 0.75, 0, 1)
   for i, b in ipairs(beams.usgrappler_cord) do
-    if cords[i] then obj:setBeamLength(b, geo.cord0[i] + (HOOK - geo.cord0[i]) * k) end
+    obj:setBeamLength(b, geo.cord0[i] + (HOOK - geo.cord0[i]) * k)
   end
 end
 
@@ -176,9 +176,9 @@ local function holdPack(i, on)
   springs(beams["usgrappler_pack" .. i], on and PACK_SPRING or 0, on and PACK_DAMP or 0)
 end
 
-local function holdCord(i, on)
-  cords[i] = on
-  obj:setBeamSpringDamp(beams.usgrappler_cord[i], 0, 0, on and CORD_SPRING or 0, on and CORD_DAMP or 0)
+local function holdHook(i, on)
+  hooks[i] = on
+  obj:setBeamSpringDamp(beams.usgrappler_hook[i], 0, 0, on and HOOK_SPRING or 0, on and HOOK_DAMP or 0)
 end
 
 local function holdTether(on)
@@ -257,7 +257,7 @@ end
 local function startHoming()
   for r = 0, ROWS - 1 do holdTie(r, false) end
   for i = 1, SEGS do holdPack(i, false) end
-  for i = 1, 2 do holdCord(i, false) end
+  for i = 1, 2 do holdHook(i, false) end
   holdTether(false)
   home = {t = 0}
 end
@@ -277,7 +277,7 @@ local function updateHoming(dt)
       home = nil
       for r = 0, ROWS - 1 do holdTie(r, true) end
       for i = 1, SEGS do holdPack(i, true) end
-      for i = 1, 2 do holdCord(i, true) end
+      for i = 1, 2 do holdHook(i, true) end
       holdTether(true)
       packed = true
       followArms()
@@ -356,7 +356,7 @@ local function contacts()
   return n, tableSize(rungs)
 end
 
-local function netStillHung() return ties[0] and cords[1] and cords[2] end
+local function netStillHung() return ties[0] and hooks[1] and hooks[2] end
 
 local function captureFailed(why)
   attempts = attempts + 1
@@ -438,7 +438,7 @@ local function update(dt)
   if arm.motion ~= "up" then followArms() end
   if state ~= S.CAPTURED and state ~= S.CAPTURE_PENDING and state ~= S.TETHER_RELEASED then return end
   for i = 1, 2 do
-    if cords[i] and abs(obj:getBeamStress(beams.usgrappler_cord[i])) > CORD_RELEASE then holdCord(i, false) end
+    if hooks[i] and abs(obj:getBeamStress(beams.usgrappler_hook[i])) > HOOK_RELEASE then holdHook(i, false) end
   end
   if ties[0] and stress(beams.usgrappler_tie0) > TIE_RELEASE then holdTie(0, false) end
   for i = SEGS, 1, -1 do
@@ -473,7 +473,7 @@ local function releaseTether(why)
   end
   holdTether(false)
   for i = 1, SEGS do holdPack(i, false) end
-  for i = 1, 2 do holdCord(i, false) end
+  for i = 1, 2 do holdHook(i, false) end
   holdTie(0, false)
   dropLatching()
   if seek then toTarget(seek.id, "untag") end
@@ -613,12 +613,16 @@ local function showStatus()
   message(string.format("Tire net: %s%s. Net %s, tether %s, %.1f m out", s.label, s.reason and (" - " .. s.reason) or "", s.net, s.integrity, s.payout or 0))
 end
 
--- the strap meshes are hidden while there is no net on this vehicle or in a wheel
+-- Loose parts that are not on the vehicle at the moment are hidden: the straps while there is no net on this vehicle
+-- or in a wheel, the thread round the folded tether once it is pulled out, the safety pins while the unit is armed.
 local function updateMeshes()
-  local want = not webbingGone
-  if want ~= meshesShown then
-    meshesShown = want
-    geCall("showWebbing", want)
+  local straps = not webbingGone
+  local thread = straps and pack[SEGS / 2] and true or false
+  local pins = arm.motion == "up" and not (netAboard() and state ~= S.STOWED and state ~= S.READY)
+  local key = (straps and 1 or 0) + (thread and 2 or 0) + (pins and 4 or 0)
+  if key ~= meshesShown then
+    meshesShown = key
+    geCall("showMeshes", straps, thread, pins)
   end
 end
 
@@ -668,7 +672,7 @@ local function resetState()
   measured = {tension = 0, peak = 0, payout = 0, distance = 0, speed = 0, now = 0, length = STORED, lastPayout = 0}
   for r = 0, ROWS - 1 do holdTie(r, true) end
   for i = 1, SEGS do holdPack(i, true) end
-  for i = 1, 2 do holdCord(i, true) end
+  for i = 1, 2 do holdHook(i, true) end
   holdTether(true)
   holdLatch(true)
   setLinks(geo.shut)
@@ -695,7 +699,7 @@ local function init(data)
     end
   end
   for name, cid in pairs(map) do
-    if tostring(name):find("^ug[nty]%d") then
+    if tostring(name):find("^ug[ntyc][%drl]") then
       webbing[#webbing + 1] = cid
       webbingHome[#webbingHome + 1] = vec3(v.data.nodes[cid].pos)
     end

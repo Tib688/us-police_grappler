@@ -1,322 +1,460 @@
-"""Blender script: builds the grappler meshes, writes a Collada file and preview renders.
-Run: blender -b --python tools/build_model.py
-Coordinates are BeamNG vehicle space for the pickup (-Y forward). Blender 5.x has no Collada
-exporter, so a minimal writer is included. Shapes follow photos of the current unit; there is
-no lettering or logo on purpose.
+"""Builds the editable Blender project of the tire-net bumper and exports it for BeamNG.
+Run: blender -b --python tools/build_model.py [-- --render]
+
+Every component is its own object with a sensible origin, applied transforms and live bevel modifiers.
+The custom property "bng_mesh" says which game mesh an object belongs to; export_dae.py joins them.
+Shapes follow published photos of the current unit, scaled from the truck's known size (+-10 % or worse).
+There is no brand name or logo anywhere. Axes: BeamNG vehicle space, -Y forward, Z up, metres.
 """
-import bpy, bmesh, math, os, sys
-from mathutils import Vector, Matrix
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
-import gen_jbeam as J
-OUT = os.path.join(HERE, "..", "mod", "vehicles", "common", "usgrappler_tib688")
-PFX = "usgrappler_tib688_"
-V = Vector
-PY, PZ = J.PIVOT_Y, J.PIVOT_Z
-MATS = {"black": ((.018, .018, .02, 1), .48, .6), "perf": ((.018, .018, .02, 1), .48, .6), "net": ((.02, .02, .022, 1), .85, 0),
-        "tether": ((.72, .5, .01, 1), .8, 0), "zinc": ((.62, .62, .64, 1), .32, 1), "red": ((.55, .01, .01, 1), .7, 0),
-        "stitch": ((.75, .75, .75, 1), .8, 0), "dark": ((.006, .006, .007, 1), .6, .1)}
-parts = {}
+import bpy, bmesh, math, os, random, sys
+from mathutils import Vector as V, Matrix, geometry
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+import grappler_spec as G
+import export_dae
+ROOT = os.path.normpath(os.path.join(HERE, ".."))
+TEX = os.path.join(ROOT, "vehicles", "common", "usgrappler_tib688")
+BLEND = os.path.join(ROOT, "art", "blender", "usgrappler_tib688.blend")
+PY, PZ = G.PY, G.PZ
+N = {k: V(p) for d in G.nodes().values() for k, p in d.items()}
+random.seed(688)
+COLLECTIONS = ["FRAME", "MOUNTING", "ARMS", "PIVOTS", "ACTUATORS", "NET_STORAGE", "ARRESTING_NET", "TETHER", "FASTENERS", "DETAILS", "COLLISION", "LOD"]
+MATS = {  # name: (base color or texture, normal, roughness, metallic, opacity)
+    "black": ("powder_b.color.png", "powder_n.normal.png", "powder_r.data.png", .0, None), "worn": ((.16, .16, .165), "powder_n.normal.png", .38, .6, None),
+    "perf": ("powder_b.color.png", "powder_n.normal.png", "powder_r.data.png", .0, "perf_o.data.png"), "zinc": ("steel_b.color.png", "steel_n.normal.png", "steel_r.data.png", .65, None),
+    "steel": ((.58, .58, .60), "steel_n.normal.png", .28, .75, None), "rubber": ((.018, .018, .018), "powder_n.normal.png", .82, .0, None),
+    "plastic": ((.022, .022, .024), "powder_n.normal.png", .55, .0, None), "net": ("net_b.color.png", "web_n.normal.png", "web_r.data.png", .0, None),
+    "tether": ("tether_b.color.png", "web_n.normal.png", "web_r.data.png", .0, None), "red": ("red_b.color.png", "web_n.normal.png", "web_r.data.png", .0, None),
+    "stitch": ("stitch_b.color.png", None, .8, .0, "stitch_o.data.png"), "thread": ((.72, .72, .69), None, .85, .0, None), "label": ("label_b.color.png", None, .45, .0, None)}
+T = .006                          # plate thickness of the folded channels, estimate
 
 
-class Part:
-    def __init__(s, name):
-        s.name, s.tris = name, []          # (mat, [(co, no, uv)*3])
-        parts[name] = s
-
-    def face(s, mat, pts, normal=None, uvs=None, smooth=None):
-        pts = [V(p) for p in pts]
-        n = normal or (pts[1] - pts[0]).cross(pts[2] - pts[0])
-        if n.length < 1e-9: return
-        n = n.normalized()
-        if uvs is None:
-            ax = max(range(3), key=lambda i: abs(n[i])); a, b = [i for i in range(3) if i != ax]
-            uvs = [(p[a] * 8, p[b] * 8) for p in pts]
-        for i in range(1, len(pts) - 1):
-            s.tris.append((mat, [(pts[k], smooth[k] if smooth else n, uvs[k]) for k in (0, i, i + 1)]))
-
-    def prism(s, mat, poly, axis, t):
-        """Extrude a planar polygon by +-t/2 along axis."""
-        a = V(axis).normalized() * t / 2
-        poly = [V(p) for p in poly]
-        nrm = sum((poly[i].cross(poly[(i + 1) % len(poly)]) for i in range(len(poly))), V())
-        if nrm.dot(a) < 0: poly.reverse()
-        s.cap(mat, [p + a for p in poly], a); s.cap(mat, [p - a for p in reversed(poly)], -a)
-        for i, p in enumerate(poly):
-            q = poly[(i + 1) % len(poly)]
-            s.face(mat, [p - a, q - a, q + a, p + a])
-
-    def cap(s, mat, pts, n):
-        bm = bmesh.new(); f = bm.faces.new([bm.verts.new(p) for p in pts])
-        bmesh.ops.triangulate(bm, faces=[f])
-        for g in bm.faces:
-            vs = [v.co.copy() for v in g.verts]
-            if (vs[1] - vs[0]).cross(vs[2] - vs[0]).dot(n) < 0: vs.reverse()
-            s.face(mat, vs, normal=V(n))
-        bm.free()
-
-    def box(s, mat, c, size, rot=None):
-        c, h = V(c), V(size) / 2
-        R = rot or Matrix.Identity(3)
-        poly = [c + R @ V((sx * h.x, sy * h.y, 0)) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-        s.prism(mat, poly, R @ V((0, 0, 1)), h.z * 2)
-
-    def tube(s, mat, a, b, r, seg=14, r2=None):
-        a, b = V(a), V(b); d = (b - a).normalized(); r2 = r if r2 is None else r2
-        u = d.orthogonal().normalized(); w = d.cross(u)
-        ring = [u * math.cos(2 * math.pi * i / seg) + w * math.sin(2 * math.pi * i / seg) for i in range(seg + 1)]
-        L = (b - a).length
-        for i in range(seg):
-            n0, n1 = ring[i], ring[i + 1]
-            s.face(mat, [a + n0 * r, a + n1 * r, b + n1 * r2, b + n0 * r2], smooth=[n0, n1, n1, n0],
-                   uvs=[(i / seg, 0), ((i + 1) / seg, 0), ((i + 1) / seg, L * 4), (i / seg, L * 4)])
-        s.cap(mat, [b + n * r2 for n in ring[:-1]], d); s.cap(mat, [a + n * r for n in reversed(ring[:-1])], -d)
-
-    def torus(s, mat, c, axis, R, r, seg=14, sub=6):
-        c, d = V(c), V(axis).normalized(); u = d.orthogonal().normalized(); w = d.cross(u)
-        def pt(i, j):
-            a, b = 2 * math.pi * i / seg, 2 * math.pi * j / sub
-            o = u * math.cos(a) + w * math.sin(a); n = o * math.cos(b) + d * math.sin(b)
-            return c + o * R + n * r, n
-        for i in range(seg):
-            for j in range(sub):
-                q = [pt(i, j), pt(i, j + 1), pt(i + 1, j + 1), pt(i + 1, j)]
-                n = (q[1][0] - q[0][0]).cross(q[3][0] - q[0][0])
-                if n.dot(q[0][1]) < 0: q.reverse()
-                s.face(mat, [x[0] for x in q], smooth=[x[1] for x in q])
-
-    def bolt(s, c, axis, r=.011):
-        a = V(axis).normalized()
-        s.tube("zinc", c, V(c) + a * .004, r * 1.5, 12); s.tube("zinc", V(c) + a * .003, V(c) + a * .013, r, 6)
-
-    def strap(s, mat, pts, side, width, t=.004, vscale=6.0):
-        """Flat webbing through points; side = direction of its width at every point."""
-        pts = [V(p) for p in pts]; L = 0
-        for i in range(len(pts) - 1):
-            p, q = pts[i], pts[i + 1]; d = q - p
-            w = V(side[i]).normalized() * width / 2; w2 = V(side[i + 1]).normalized() * width / 2
-            n = d.cross(w).normalized() * t / 2; L2 = L + d.length
-            uv = [(0, L * vscale), (1, L * vscale), (1, L2 * vscale), (0, L2 * vscale)]
-            A, B, C, D = p - w, p + w, q + w2, q - w2
-            f = [A + n, B + n, C + n, D + n]
-            if (f[1] - f[0]).cross(f[2] - f[0]).dot(n) < 0: f, uvf = f[::-1], uv[::-1]
-            else: uvf = uv
-            s.face(mat, f, uvs=uvf)
-            b = [x - 2 * n for x in f][::-1]; s.face(mat, b, uvs=uvf[::-1])
-            for P0, P1, o in ((A, D, -w), (B, C, w2)):
-                e = [P0 - n, P0 + n, P1 + n, P1 - n]
-                if (e[1] - e[0]).cross(e[2] - e[0]).dot(o) < 0: e.reverse()
-                s.face(mat, e)
-            L = L2
+def material(name):
+    full = f"{G.PREFIX}_{name}"
+    if full in bpy.data.materials: return bpy.data.materials[full]
+    base, nrm, rough, metal, op = MATS[name]
+    m = bpy.data.materials.new(full); m.use_nodes = True; t = m.node_tree; b = t.nodes["Principled BSDF"]
+    def tex(f, color=False):
+        im = bpy.data.images.load(os.path.join(TEX, f"{G.PREFIX}_{f}"), check_existing=True)
+        if not color: im.colorspace_settings.name = "Non-Color"
+        n = t.nodes.new("ShaderNodeTexImage"); n.image = im; return n.outputs["Color"]
+    if isinstance(base, str): t.links.new(tex(base, True), b.inputs["Base Color"])
+    else: b.inputs["Base Color"].default_value = (*base, 1)
+    if isinstance(rough, str): t.links.new(tex(rough), b.inputs["Roughness"])
+    else: b.inputs["Roughness"].default_value = rough
+    b.inputs["Metallic"].default_value = metal
+    if nrm:
+        n = t.nodes.new("ShaderNodeNormalMap"); t.links.new(tex(nrm), n.inputs["Color"]); t.links.new(n.outputs[0], b.inputs["Normal"])
+    if op:
+        c = t.nodes.new("ShaderNodeMath"); c.operation = "GREATER_THAN"; c.inputs[1].default_value = .5; t.links.new(tex(op), c.inputs[0]); t.links.new(c.outputs[0], b.inputs["Alpha"])
+    return m
 
 
-def arm_line(s, off=0.0):
-    """Centre line of an arm: (half width, y, z) at distance s, stowed."""
-    return J.half_width(s), PY - J.front_offset(s) + .035 + off, PZ + s
+def finish(bm, name, mesh, coll, mats, origin, uv=None, bevel=0, smooth=30):
+    """bmesh in vehicle space -> object with its origin at `origin`."""
+    o = V(origin); bmesh.ops.translate(bm, verts=bm.verts, vec=-o); bm.normal_update()
+    lay = bm.loops.layers.uv.verify() if uv is None else None
+    if lay:                       # box projection, 3 texture repeats per metre
+        for f in bm.faces:
+            ax = max(range(3), key=lambda i: abs(f.normal[i])); a, b = [i for i in range(3) if i != ax]
+            for l in f.loops: l[lay].uv = ((l.vert.co[a] + o[a]) * 3, (l.vert.co[b] + o[b]) * 3)
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
+    for m in mats: me.materials.append(material(m))
+    for p in me.polygons: p.use_smooth = True
+    me.set_sharp_from_angle(angle=math.radians(smooth))
+    ob = bpy.data.objects.new(name, me); ob.location = o; ob["bng_mesh"] = "usgrappler_" + mesh
+    bpy.data.collections[coll].objects.link(ob)
+    if bevel:
+        if "worn" not in mats and "black" in mats: me.materials.append(material("worn"))
+        b = ob.modifiers.new("Bevel", "BEVEL"); b.width = bevel; b.segments = 1; b.limit_method = "ANGLE"; b.angle_limit = math.radians(35); b.harden_normals = True
+        if "black" in mats: b.material = len(me.materials) - 1      # paint worn off along the edges
+    return ob
 
 
-def frame():
-    p = Part("usgrappler_frame")
-    plate = [(PY - .035, PZ - .05), (PY + .09, PZ - .07), (PY + .14, PZ - .03), (PY + .135, .74), (PY + .25, .80), (PY + .205, 1.235),
-             (PY + .055, 1.235), (PY + .005, .93), (PY - .04, .70)]
-    for sx in (-1, 1):
-        x = sx * .497
-        p.prism("black", [(x, y, z) for y, z in plate], (1, 0, 0), .008)
-        ox = x + sx * .004
-        for y, z in ((PY + .05, .50), (PY + .05, .57), (PY + .11, .50), (PY + .11, .57), (PY + .03, .82), (PY + .13, .84), (PY + .09, 1.16), (PY + .10, PZ - .02), (PY + .05, PZ - .03)):
-            p.bolt((ox, y, z), (sx, 0, 0))
-        p.tube("zinc", (ox, PY, PZ), (ox + sx * .012, PY, PZ), .021, 6)                 # pivot bolt
-        p.tube("black", (sx * .455, PY, PZ), (sx * .493, PY, PZ), .032, 18)             # pivot boss
-        p.prism("black", [(sx * .45, PY + .03, .35), (sx * .45, PY + .45, .41), (sx * .45, PY + .45, .50), (sx * .45, PY + .12, .47), (sx * .45, PY + .03, .44)], (1, 0, 0), .010)
-        p.box("black", (sx * .474, PY + .08, .46), (.045, .09, .05))                    # spacer to the rail bracket
-        # safety pin with its red flag
-        p.tube("zinc", (ox, PY - .005, .62), (ox + sx * .03, PY - .005, .62), .005, 8); p.torus("zinc", (ox + sx * .04, PY - .005, .61), (1, 0, 0), .013, .002)
-        p.strap("red", [(ox + sx * .042, PY - .005, .60), (ox + sx * .05, PY - .01, .54), (ox + sx * .046, PY - .004, .47)], [(0, 1, 0)] * 3, .026, .0015)
-        # bright strut beside the pivot
-        p.tube("zinc", (sx * .435, PY + .02, PZ + .03), (sx * .435, PY + .075, .60), .009, 10); p.tube("dark", (sx * .435, PY + .045, .47), (sx * .435, PY + .08, .62), .015, 12)
-    for y, z, r in ((PY + .13, 1.20, .021), (PY + .115, .80, .021), (PY + .09, .50, .019)):
-        p.tube("black", (-.495, y, z), (.495, y, z), r, 16)
-    # perforated grille with its two slanted stiffeners
-    def perf(z0, z1, y0, y1):
-        a = [(-.49, y0, z0), (.49, y0, z0), (.49, y1, z1), (-.49, y1, z1)]
-        uv = [(q[0] / .0148, q[2] / (.0148 * 222 / 128)) for q in a]
-        p.face("perf", a, uvs=uv); p.face("perf", a[::-1], uvs=uv[::-1])
-    perf(.805, 1.195, PY + .125, PY + .14); perf(.70, .795, PY + .13, PY + .125)
-    for x0, x1 in ((-.17, -.20), (.17, .20)):
-        p.tube("black", (x0, PY + .115, .80), (x1, PY + .128, 1.195), .0085, 8)
-    # angled cover shelf over the net bay
-    p.prism("black", [(0, PY + .12, .765), (0, PY - .01, .715), (0, PY - .012, .685), (0, PY - .006, .685), (0, PY - .003, .709), (0, PY + .12, .757)], (1, 0, 0), .95)
-    # net bay floor and back
-    p.prism("black", [(0, PY + .10, .545), (0, PY + .01, .545), (0, PY + .01, .535), (0, PY + .10, .535)], (1, 0, 0), .97)
-    p.prism("dark", [(0, PY + .105, .545), (0, PY + .105, .74), (0, PY + .10, .74), (0, PY + .10, .545)], (1, 0, 0), .97)
-    # release unit and star knob
-    p.box("dark", (.385, PY + .045, .60), (.10, .085, .085)); p.tube("dark", (.385, PY + .003, .60), (.385, PY - .012, .60), .012, 10)
+def solid(name, mesh, coll, mat, poly, axis, t, holes=(), bevel=.0012, origin=None):
+    """Plate or extrusion: outline (3D points in one plane) with round holes [(centre, radius)], thickness t along axis."""
+    a = V(axis).normalized(); pts = [V(p) for p in poly]
+    nrm = sum((pts[i].cross(pts[(i + 1) % len(pts)]) for i in range(len(pts))), V())
+    if nrm.dot(a) < 0: pts.reverse()
+    u = a.orthogonal().normalized(); w = a.cross(u); loops = [pts]
+    for c, r in holes: loops.append([V(c) - a * (V(c) - pts[0]).dot(a) + (u * math.cos(-k * math.tau / 14) + w * math.sin(-k * math.tau / 14)) * r for k in range(14)])
+    flat = [V((p.dot(u), p.dot(w), 0)) for lp in loops for p in lp]; tri = geometry.tessellate_polygon([[V((p.dot(u), p.dot(w), 0)) for p in lp] for lp in loops])
+    allp = [p for lp in loops for p in lp]; bm = bmesh.new()
+    top = [bm.verts.new(p + a * t / 2) for p in allp]; bot = [bm.verts.new(p - a * t / 2) for p in allp]
+    for q in tri:
+        if (flat[q[1]] - flat[q[0]]).cross(flat[q[2]] - flat[q[0]]).z < 0: q = q[::-1]
+        bm.faces.new([top[i] for i in q]); bm.faces.new([bot[i] for i in q[::-1]])
+    k = 0
+    for lp in loops:
+        n = len(lp)
+        for i in range(n): bm.faces.new([bot[k + i], bot[k + (i + 1) % n], top[k + (i + 1) % n], top[k + i]])
+        k += n
+    return finish(bm, name, mesh, coll, [mat], origin or sum(pts, V()) / len(pts), bevel=bevel)
+
+
+def box(name, mesh, coll, mat, c, size, rot=None, bevel=.0015):
+    R = rot or Matrix.Identity(3); c = V(c); hx, hy, hz = (s / 2 for s in size)
+    return solid(name, mesh, coll, mat, [c + R @ V(p) for p in ((-hx, -hy, 0), (hx, -hy, 0), (hx, hy, 0), (-hx, hy, 0))], R @ V((0, 0, 1)), size[2], bevel=bevel, origin=c)
+
+
+def lathe(name, mesh, coll, mat, a, b, prof, seg=18, bevel=0):
+    """Turned part between a and b. prof = [(position 0..1, radius)]."""
+    a, b = V(a), V(b); d = (b - a).normalized(); u = d.orthogonal().normalized(); w = d.cross(u); bm = bmesh.new(); rings = []
+    for s, r in prof: rings.append([bm.verts.new(a + (b - a) * s + (u * math.cos(i * math.tau / seg) + w * math.sin(i * math.tau / seg)) * r) for i in range(seg)])
+    for p, q in zip(rings, rings[1:]):
+        for i in range(seg): bm.faces.new([p[i], p[(i + 1) % seg], q[(i + 1) % seg], q[i]])
+    bm.faces.new(rings[0][::-1]); bm.faces.new(rings[-1])
+    return finish(bm, name, mesh, coll, [mat], a, bevel=bevel)
+
+
+def tube(name, mesh, coll, mat, a, b, r, seg=18): return lathe(name, mesh, coll, mat, a, b, [(0, r), (1, r)], seg)
+
+
+def sweep(name, mesh, coll, mat, pts, r, seg=8, jitter=0, closed=False, origin=None):
+    """Round bar, cable or weld bead along a path."""
+    pts = [V(p) for p in pts]; n = len(pts); bm = bmesh.new(); rings = []; u = None
+    for i, p in enumerate(pts):
+        d = ((pts[(i + 1) % n] if closed or i < n - 1 else p) - (pts[i - 1] if closed or i else p)).normalized()
+        u = (d.orthogonal() if u is None else u - d * u.dot(d)).normalized(); w = d.cross(u); q = r * (1 + random.uniform(-jitter, jitter))
+        rings.append([bm.verts.new(p + (u * math.cos(k * math.tau / seg) + w * math.sin(k * math.tau / seg)) * q) for k in range(seg)])
+    for i in range(n if closed else n - 1):
+        p, q = rings[i], rings[(i + 1) % n]
+        sh = min(range(seg), key=lambda s: (q[s].co - p[0].co).length) if closed and i == n - 1 else 0
+        for k in range(seg): bm.faces.new([p[k], p[(k + 1) % seg], q[(k + 1 + sh) % seg], q[(k + sh) % seg]])
+    if not closed: bm.faces.new(rings[0][::-1]); bm.faces.new(rings[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return finish(bm, name, mesh, coll, [mat], origin or pts[0], smooth=60)
+
+
+def weld(name, mesh, a, b, r=.0035):
+    a, b = V(a), V(b); k = max(3, int((b - a).length / .007)); return sweep(name, mesh, "DETAILS", "black", [a.lerp(b, i / k) for i in range(k + 1)], r, 6, .28)
+
+
+def ring(name, mesh, coll, c, axis, R, r=.0035, sq=1.0, mat="zinc", up=(0, 0, 1)):
+    """Ring; sq < 1 flattens it into a rectangular link."""
+    d = V(axis).normalized(); u = (V(up) - d * V(up).dot(d)).normalized(); w = d.cross(u); pts = []
+    for i in range(20):
+        a = i * math.tau / 20; cx, sx = math.cos(a), math.sin(a)
+        if sq < 1: e = .45; cx, sx = math.copysign(abs(cx) ** e, cx), math.copysign(abs(sx) ** e, sx)
+        pts.append(V(c) + u * cx * R + w * sx * R * sq)
+    return sweep(name, mesh, coll, mat, pts, r, 6, closed=True, origin=c)
+
+
+def bolt(name, mesh, c, axis, r=.008, mat="zinc", washer=True, head="hex"):
+    """Screw head with washer. r = half the width across flats, roughly."""
+    c, a = V(c), V(axis).normalized(); k = .0025 if washer else 0
+    if washer: lathe(name + "_washer", mesh, "FASTENERS", mat, c - a * .001, c + a * k, [(0, r * 1.5), (.8, r * 1.5), (1, r * 1.42)], 16)
+    h = r * 1.1
+    if head == "hex": lathe(name, mesh, "FASTENERS", mat, c + a * k, c + a * (k + h), [(0, r * 1.1), (.78, r * 1.1), (1, r * .92)], 6)
+    else: lathe(name, mesh, "FASTENERS", mat, c + a * k, c + a * (k + h * .55), [(0, r * 1.05), (.5, r * .98), (1, r * .6)], 14)
+
+
+# ---- webbing ------------------------------------------------------------------------------------
+def strap(name, mesh, coll, mat, pts, side, width, t=.004, v0=0.0, pleat=0.0, pleats=0, sub=1, layers=1, scale=1.0):
+    """Flat webbing through pts; side = width direction at each point. UV: u across, v along the strap.
+    scale = real length / packed length. pleat = height of the accordion folds sewn into it."""
+    pts = [V(p) for p in pts]; side = [V(s).normalized() for s in side]; P, S, L, l = [], [], [], 0
+    for i in range(len(pts) - 1):
+        for k in range(sub):
+            f = k / sub; P.append(pts[i].lerp(pts[i + 1], f)); S.append(side[i].lerp(side[i + 1], f).normalized()); L.append(l + (pts[i + 1] - pts[i]).length * f)
+        l += (pts[i + 1] - pts[i]).length
+    P.append(pts[-1]); S.append(side[-1]); L.append(l); bm = bmesh.new(); uv = bm.loops.layers.uv.verify(); rows = []; n = len(P)
+    for i, p in enumerate(P):
+        d = (P[min(i + 1, n - 1)] - P[max(i - 1, 0)]).normalized(); nr = d.cross(S[i]).normalized()
+        if pleats: p = p + nr * pleat * math.sin(L[i] / l * pleats * math.tau) * min(1, 12 * L[i] / l, 12 * (1 - L[i] / l))
+        w, h = S[i] * width / 2, nr * t / 2
+        rows.append([bm.verts.new(p + w * a + h * b) for a, b in ((-1, -.35), (-.93, -1), (.93, -1), (1, -.35), (1, .35), (.93, 1), (-.93, 1), (-1, .35))])
+    U = (0, .035, .965, 1, 1, .965, .035, 0); vs = scale / width
+    for i in range(n - 1):
+        for k in range(8):
+            j = (k + 1) % 8; f = bm.faces.new([rows[i][k], rows[i + 1][k], rows[i + 1][j], rows[i][j]])
+            for lp, (uu, vv) in zip(f.loops, ((U[k], L[i]), (U[k], L[i + 1]), (U[j], L[i + 1]), (U[j], L[i]))): lp[uv].uv = (uu, v0 + vv * vs)
+    for r, rev in ((rows[0], False), (rows[-1], True)):
+        f = bm.faces.new(r[::-1] if rev else r)
+        for lp in f.loops: lp[uv].uv = (.5, v0)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return finish(bm, name, mesh, coll, [mat], pts[0], uv=True, smooth=50)
+
+
+def decal(name, mesh, coll, mat, c, ax, up, w, h, uvr=(0, 0, 1, 1), two=True):
+    """Flat picture: stitching or label."""
+    c, a, b = V(c), V(ax).normalized() * w / 2, V(up).normalized() * h / 2; bm = bmesh.new(); uv = bm.loops.layers.uv.verify(); n = a.cross(b).normalized()
+    f = bm.faces.new([bm.verts.new(c + a * i + b * j) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]); u0, v0, u1, v1 = uvr
+    for l, q in zip(f.loops, ((u0, v0), (u1, v0), (u1, v1), (u0, v1))): l[uv].uv = q
+    return finish(bm, name, mesh, coll, [mat], c, uv=True)
+
+
+# ---- frame ---------------------------------------------------------------------------------------
+def build_frame():
+    M = "frame"
+    side = [(-.035, .33), (.085, .31), (.14, .36), (.135, .74), (.25, .80), (.205, 1.235), (.155, 1.245), (.055, 1.235), (.005, .93), (-.04, .70)]
+    for sd, sx in (("R", -1), ("L", 1)):
+        x = sx * .497; ox = sx * .501; P = lambda y, z: (x, PY + y, z)
+        holes = [(P(.055, z), .007) for z in (.66, .70, .74)] + [(P(.10, z), .0065) for z in (.90, .95, 1.00, 1.05, 1.10)]
+        solid(f"Frame_SidePlate_{sd}", M, "FRAME", "black", [P(y, z) for y, z in side], (1, 0, 0), .008, holes)
+        solid(f"Frame_SideRib_{sd}", M, "FRAME", "black", [(sx * .487, PY + y, z) for y, z in ((.12, .76), (.235, .815), (.195, 1.22), (.145, 1.22))], (1, 0, 0), .006)
+        for i, (y, z) in enumerate(((.045, .50), (.045, .57), (.10, .50), (.10, .57), (.045, .40), (.10, .40))): bolt(f"Bolt_Mount_{sd}{i}", M, (ox, PY + y, z), (sx, 0, 0), .0115)
+        for i, (y, z) in enumerate(((.02, .82), (.13, .84), (.085, 1.17))): bolt(f"Bolt_Side_{sd}{i}", M, (ox, PY + y, z), (sx, 0, 0), .008)
+        # pivot: bolt, lock nut, boss and bushing
+        lathe(f"Pivot_Boss_{sd}", M, "PIVOTS", "black", (sx * .455, PY, PZ), (sx * .493, PY, PZ), [(0, .030), (.12, .033), (.88, .033), (1, .030)], 24)
+        lathe(f"Pivot_Bushing_{sd}", M, "PIVOTS", "plastic", (sx * .447, PY, PZ), (sx * .456, PY, PZ), [(0, .027), (1, .027)], 24)
+        lathe(f"Pivot_Washer_{sd}", M, "PIVOTS", "zinc", (ox, PY, PZ), (ox + sx * .004, PY, PZ), [(0, .030), (1, .030)], 24)
+        lathe(f"Pivot_LockNut_{sd}", M, "PIVOTS", "zinc", (ox + sx * .004, PY, PZ), (ox + sx * .024, PY, PZ), [(0, .021), (.6, .021), (.65, .016), (1, .015)], 6)
+        tube(f"Pivot_BoltEnd_{sd}", M, "PIVOTS", "steel", (ox + sx * .02, PY, PZ), (ox + sx * .031, PY, PZ), .010, 14)
+        # bracket to the chassis rail: channel, gusset, spacer, nuts on the inside
+        br = [(.03, .35), (.45, .41), (.45, .50), (.12, .475), (.03, .445)]
+        solid(f"Mount_RailPlate_{sd}", M, "MOUNTING", "black", [(sx * .452, PY + y, z) for y, z in br], (1, 0, 0), .010, [((sx * .452, PY + .40, .455), .008), ((sx * .452, PY + .30, .445), .008)])
+        solid(f"Mount_RailFlange_{sd}", M, "MOUNTING", "black", [(sx * .43, PY + y, z) for y, z in ((.06, .346), (.45, .404), (.45, .412), (.06, .354))], (1, 0, 0), .05)
+        solid(f"Mount_Gusset_{sd}", M, "MOUNTING", "black", [(sx * .44, PY + .13, .48), (sx * .44, PY + .13, .62), (sx * .44, PY + .145, .62), (sx * .44, PY + .30, .485)], (1, 0, 0), .008)
+        box(f"Mount_Spacer_{sd}", M, "MOUNTING", "black", (sx * .475, PY + .075, .485), (.038, .11, .12))
+        for i, (y, z) in enumerate(((.40, .455), (.30, .445))): bolt(f"Bolt_Rail_{sd}{i}", M, (sx * .458, PY + y, z), (sx, 0, 0), .010); bolt(f"Nut_Rail_{sd}{i}", M, (sx * .446, PY + y, z), (-sx, 0, 0), .010)
+        for i, (a, b) in enumerate((((.12, .476), (.28, .489)), ((.13, .50), (.13, .61)))): weld(f"Weld_Bracket_{sd}{i}", M, (sx * .446, PY + a[0], a[1]), (sx * .446, PY + b[0], b[1]))
+        solid(f"Strut_LowerLug_{sd}", M, "ACTUATORS", "black", [(sx * .447, N["ugf6l"].y + y, N["ugf6l"].z + z) for y, z in ((-.018, -.018), (.018, -.022), (.05, .0), (.045, .03), (.0, .020), (-.018, .012))], (1, 0, 0), .006)
+        # cross-tube end flanges and weld beads
+        for i, (y, z, r) in enumerate(TUBES):
+            lathe(f"Frame_TubeFlange_{sd}{i}", M, "FRAME", "black", (sx * .485, PY + y, z), (sx * .493, PY + y, z), [(0, r * 1.45), (1, r * 1.45)], 20)
+            ring(f"Weld_Tube_{sd}{i}", M, "DETAILS", (sx * .484, PY + y, z), (1, 0, 0), r + .002, .003, mat="black")
+    for i, (y, z, r) in enumerate(TUBES): tube(f"Frame_CrossTube_{i}", M, "FRAME", "black", (-.49, PY + y, z), (.49, PY + y, z), r, 24)
+    # grille: full-width perforated panels (pattern in the opacity map) with two slanted stiffeners
+    def grille(name, z0, z1, y0, y1):
+        bm = bmesh.new(); uv = bm.loops.layers.uv.verify()
+        for o, rev in ((-.0012, False), (.0012, True)):
+            q = [(-.485, PY + y0 + o, z0), (.485, PY + y0 + o, z0), (.485, PY + y1 + o, z1), (-.485, PY + y1 + o, z1)]
+            f = bm.faces.new([bm.verts.new(p) for p in (q[::-1] if rev else q)])
+            for l in f.loops: l[uv].uv = (l.vert.co.x / .0148, l.vert.co.z / (.0148 * 222 / 128))
+        finish(bm, name, M, "FRAME", ["perf"], (0, PY + y0, z0), uv=True)
+    grille("Grille_PerforatedPanel_Upper", .815, 1.185, .130, .142); grille("Grille_PerforatedPanel_Lower", .712, .788, .133, .128)
+    for z, y in ((.818, .129), (1.182, .141), (.714, .132), (.786, .127)): box(f"Grille_Edge_{int(z * 1000)}", M, "FRAME", "black", (0, PY + y, z), (.97, .008, .010))
+    for sd, x0, x1 in (("R", -.155, -.195), ("L", .155, .195)): tube(f"Grille_Stiffener_{sd}", M, "FRAME", "black", (x0, PY + .115, .80), (x1, PY + .131, 1.19), .0085, 12)
+    # shelf over the net bay: folded plate with a front lip
+    solid("Storage_Shelf", M, "NET_STORAGE", "black", [(0, PY + y, z) for y, z in ((.13, .775), (-.018, .728), (-.022, .698), (-.016, .697), (-.012, .722), (.13, .767))], (1, 0, 0), .955)
+    for sx in (-1, 1): weld(f"Weld_Shelf_{sx}", M, (sx * .487, PY + .0, .727), (sx * .487, PY + .12, .765))
+    solid("Storage_Floor", M, "NET_STORAGE", "black", [(0, PY + y, z) for y, z in ((.118, .40), (.118, .56), (.112, .56), (.112, .408), (.03, .408), (.03, .40))], (1, 0, 0), .965)
+    solid("Storage_BackPlate", M, "NET_STORAGE", "black", [(0, PY + y, z) for y, z in ((.112, .555), (.118, .555), (.118, .70), (.112, .70))], (1, 0, 0), .965)
+    solid("Storage_TetherTray", M, "NET_STORAGE", "black", [(0, PY + y, z) for y, z in ((.112, .562), (.024, .562), (.024, .580), (.020, .580), (.020, .557), (.112, .557))], (1, 0, 0), .70, origin=(-.05, PY + .06, .56))
+    for x in (-.33, .22): solid(f"Storage_TetherGuide_{x}", M, "NET_STORAGE", "plastic", [(x, PY + y, z) for y, z in ((.022, .56), (.11, .56), (.11, .69), (.022, .675))], (1, 0, 0), .006)
+    for i in range(9): bolt(f"Screw_Shelf_{i}", M, (-.44 + .11 * i, PY + .055, .752), (0, -.3, 1), .0045, washer=False, head="round")
+    decal("Label_Warning", M, "DETAILS", "label", (-.385, PY - .0225, .7125), (1, 0, 0), (0, .12, 1), .056, .027, (0, 0, .5, 1))
+    decal("Label_TypePlate", M, "DETAILS", "label", (.5016, PY + .075, .625), (0, 1, 0), (0, 0, 1), .060, .030, (.5, 0, 1, 1))
+    # release unit on the truck's left, with star knob and selector plate; strap buckle beside it
+    box("Release_Housing", M, "ACTUATORS", "plastic", (.405, PY + .055, .645), (.085, .085, .095), bevel=.004)
+    box("Release_Jaw", M, "ACTUATORS", "zinc", (.355, PY + .058, .672), (.022, .070, .020)); tube("Release_JawPin", M, "ACTUATORS", "steel", (.350, PY + .020, .672), (.350, PY + .096, .672), .005, 12)
+    box("Release_SelectorPlate", M, "ACTUATORS", "worn", (.405, PY + .0115, .645), (.060, .003, .060), bevel=.0006); tube("Release_KnobShaft", M, "ACTUATORS", "steel", (.405, PY + .012, .645), (.405, PY - .006, .645), .006, 10)
+    lathe("Release_KnobHub", M, "ACTUATORS", "plastic", (.405, PY - .004, .645), (.405, PY - .016, .645), [(0, .011), (.7, .011), (1, .008)], 16)
     for i in range(5):
-        a = 2 * math.pi * i / 5 + .3; c = V((.385 + .016 * math.cos(a), PY - .018, .60 + .016 * math.sin(a)))
-        p.tube("dark", c + V((0, .009, 0)), c - V((0, .007, 0)), .0105, 10)
-    p.box("zinc", (.27, PY + .03, .655), (.09, .012, .05), Matrix.Rotation(.45, 3, "Y"))
-    # central actuator
-    p.tube("dark", (.02, PY + .045, .445), (.24, PY + .045, .445), .029, 18); p.tube("zinc", (-.13, PY + .045, .445), (.02, PY + .045, .445), .011, 12)
-    p.tube("dark", (.24, PY + .045, .445), (.262, PY + .045, .445), .024, 18); p.box("black", (-.15, PY + .05, .46), (.035, .05, .07)); p.box("black", (.13, PY + .07, .475), (.05, .035, .05))
-    # bottom latch hook
-    p.tube("black", (-.46, PY + .04, .345), (.46, PY + .04, .345), .014, 12)
-    p.prism("black", [(0, PY + .05, .37), (0, PY - .035, .365), (0, PY - .06, .335), (0, PY - .05, .30), (0, PY - .035, .30), (0, PY - .04, .33), (0, PY - .02, .34), (0, PY + .05, .33)], (1, 0, 0), .03)
-    t = Part("usgrappler_tetherpack")
-    # accordion-folded tether with its rubber bands
-    n = 17
-    for i in range(n):
-        x = -.27 + .30 * i / (n - 1); w = .0035 * math.sin(i * 2.3)
-        t.strap("tether", [(x + w, PY + .035, .565 + .004 * (i % 2)), (x - w, PY + .035, .655 - .003 * (i % 3))], [(0, 1, 0)] * 2, .05, .012)
-    for x in (-.215, -.03): t.box("dark", (x, PY + .035, .61), (.006, .056, .1))
-    p = t
-    p.strap("tether", [(-.40, PY + .03, .60), (-.405, PY - .01, .53), (-.41, PY - .03, .45)], [(1, 0, 0)] * 3, .045)
-    p.strap("tether", [(0, PY + .03, .585), (.005, PY - .012, .555), (.01, PY - .02, .47), (.02, PY - .03, .42)], [(1, 0, 0)] * 4, .05)
+        a = i * math.tau / 5 + .3; c = V((.405 + .015 * math.cos(a), PY - .010, .645 + .015 * math.sin(a))); lathe(f"Release_KnobLobe_{i}", M, "ACTUATORS", "plastic", c + V((0, .006, 0)), c - V((0, .006, 0)), [(0, .0075), (.8, .0075), (1, .005)], 10)
+    R = Matrix.Rotation(-.5, 3, "Y"); box("Tether_BuckleFrame", M, "TETHER", "steel", (.265, PY + .030, .655), (.062, .004, .050), R, .001)
+    for k in (-.018, .018): box(f"Tether_BuckleBar_{k}", M, "TETHER", "zinc", V((.265, PY + .026, .655)) + R @ V((k, 0, 0)), (.006, .006, .048), R, .001)
+    # black cylindrical unit on the other side; its purpose is not documented, so it is shape only
+    lathe("Unit_Cylinder", M, "ACTUATORS", "plastic", (-.39, PY + .060, .600), (-.39, PY + .012, .585), [(0, .021), (.5, .021), (.52, .027), (.72, .027), (.74, .019), (1, .017)], 20)
+    lathe("Unit_CylinderStem", M, "ACTUATORS", "rubber", (-.39, PY + .014, .586), (-.39, PY - .004, .580), [(0, .012), (1, .009)], 14)
+    # actuator of the latch: motor, gearbox, rod, clevis, bracket and cable
+    y, z = PY + .055, .368
+    lathe("Actuator_Body", M, "ACTUATORS", "plastic", (-.02, y, z), (.155, y, z), [(0, .020), (.04, .024), (.96, .024), (1, .021)], 22); lathe("Actuator_Gearbox", M, "ACTUATORS", "plastic", (.155, y, z), (.215, y, z), [(0, .030), (.1, .032), (.9, .032), (1, .028)], 22)
+    tube("Actuator_Rod", M, "ACTUATORS", "steel", (-.14, y, z), (-.018, y, z), .0085, 14); box("Actuator_Clevis", M, "ACTUATORS", "zinc", (-.15, y, z), (.030, .022, .024)); tube("Actuator_ClevisPin", M, "ACTUATORS", "steel", (-.153, y - .018, z), (-.153, y + .018, z), .005, 10)
+    box("Actuator_Bracket", M, "ACTUATORS", "black", (.06, y + .008, z + .032), (.045, .050, .020)); ring("Actuator_Clamp", M, "ACTUATORS", (.06, y, z), (1, 0, 0), .0255, .003)
+    sweep("Actuator_Cable", M, "DETAILS", "rubber", [V((.213, y, z)).lerp(V((.44, PY + .11, .56)), k / 12) + V((0, .03 * math.sin(k / 12 * math.pi), -.045 * math.sin(k / 12 * math.pi))) for k in range(13)], .005, 8)
+    lathe("Latch_Lever", M, "ACTUATORS", "zinc", (-.20, y, z), (-.153, y, z), [(0, .006), (1, .006)], 10)
+    for sd, sx in (("R", -1), ("L", 1)): sweep(f"Loom_{sd}", M, "DETAILS", "rubber", [(sx * .435, PY + .105, .56 + k * .02) for k in range(8)] + [(sx * .43, PY + .115 + k * .01, .715 + .004 * k) for k in range(5)], .0055, 8)
 
 
-def arms():
-    p = Part("usgrappler_arms")
-    T = .006
-    def channel(s0, s1, sx, d=.07, w=.038, inset=0.0):
-        """Folded channel with its open side facing inwards."""
-        a, b = arm_line(s0), arm_line(s1)
-        A, B = V((sx * (a[0] - inset), a[1], a[2])), V((sx * (b[0] - inset), b[1], b[2]))
-        ax = (B - A).normalized(); y = ax.cross(V((1, 0, 0))).normalized() * d / 2; x = V((-sx, 0, 0))
-        mid = (A + B) / 2; L = (B - A).length
-        def plate(c, u, v): p.prism("black", [c - u - v, c + u - v, c + u + v, c - u + v], ax, L)
-        plate(mid, x * T / 2, y)
-        plate(mid + x * w / 2 + y * (1 - T / d), x * w / 2, y.normalized() * T / 2)
-        plate(mid + x * w / 2 - y * (1 - T / d), x * w / 2, y.normalized() * T / 2)
-        return A, B, ax
-    for sx in (-1, 1):
-        channel(-.02, J.S_ELBOW + .03, sx)
-        A, B, ax = channel(J.S_ELBOW - .09, J.S_TIP, sx, .058, .032, .008)
-        e = arm_line(J.S_ELBOW); o = V((sx * (e[0] + .002), e[1], e[2]))
-        p.bolt(o + V((0, .012, -.045)), (sx, 0, 0)); p.bolt(o + V((0, -.012, .012)), (sx, 0, 0))
-        # small strut across the elbow
-        p.tube("zinc", (sx * (e[0] - .03), e[1] + .03, e[2] - .10), (sx * (e[0] - .025), e[1] + .032, e[2] + .09), .006, 8)
-        p.tube("dark", (sx * (e[0] - .03), e[1] + .03, e[2] - .13), (sx * (e[0] - .028), e[1] + .031, e[2] - .02), .010, 10)
-        for s in (.16, .30): q = arm_line(s); p.bolt((sx * (q[0] + .002), q[1], q[2]), (sx, 0, 0), .008)
-        q = arm_line(J.S_TIP)
-        p.tube("zinc", (sx * (q[0] - .045), q[1], q[2] - .02), (sx * (q[0] + .006), q[1], q[2] - .02), .007, 10)
-    e = arm_line(J.S_ELBOW - .03); p.tube("black", (-e[0], e[1], e[2]), (e[0], e[1], e[2]), .018, 16)
-    # front plate: closes the bay when stowed, becomes the tray when down
-    a, b = arm_line(.05), arm_line(.30); x = J.half_width(.1) - .012
-    yf = -.028
-    p.prism("black", [(0, a[1] + yf, a[2]), (0, b[1] + yf, b[2]), (0, b[1] + yf + .03, b[2] + .008), (0, b[1] + yf + .03, b[2] + .003), (0, b[1] + yf + .005, b[2] - .004), (0, a[1] + yf + .005, a[2] + .004), (0, a[1] + yf + .035, a[2] + .006), (0, a[1] + yf + .035, a[2])], (1, 0, 0), x * 2)
-    for bx in (-.36, -.18, .18, .36): p.bolt((bx, b[1] + yf - .001, b[2] - .03), (0, -1, 0), .006)
-    f = Part("usgrappler_netfold")
-    for i in range(6):
-        y = a[1] + yf + .014 + i * .0075; w = .80 - .03 * (i % 3)
-        f.strap("net", [(-w / 2, y, .575 + .006 * (i % 2)), (0, y, .57 + .005 * (i % 3)), (w / 2, y, .577)], [(0, .1, 1)] * 3, .15 - .01 * (i % 2), .006)
+TUBES = ((.13, 1.205, .021), (.118, .80, .021), (.095, .53, .019))
 
 
-def net():
-    p = Part("usgrappler_net")
-    def node(r, c):
-        s = J.NET_S0 + (J.NET_S1 - J.NET_S0) * r / (J.ROWS - 1)
-        return V(((c / (J.COLS - 1) * 2 - 1) * (J.half_width(s) - .03), PY - J.front_offset(s) + .02, PZ + s))
-    z = V((0, 0, 1))
-    for r in range(J.ROWS):
-        last = r == J.ROWS - 1
-        p.strap("net", [node(r, c) for c in range(J.COLS)], [V((0, (.35, .8, .25)[(c + r) % 3], 1)) if 0 < c < J.COLS - 1 and not last else z for c in range(J.COLS)], .055 if last else .05, .009 if last else .004)
-        for c in range(J.COLS - 1) if last else (0, J.COLS - 2):
-            a, b = node(r, c), node(r, c + 1)
-            for k in ((.3, .7) if last else ((.2,) if c == 0 else (.8,))):
-                q = a.lerp(b, k)
-                for h in (0, 1):
-                    for dx in (-.012, -.004, .004, .012): p.box("stitch", q + V((dx, (1 if h else -1) * (.0052 if last else .0026), 0)), (.0022, .001, .034))
-        for c in (0, J.COLS - 1): p.torus("zinc", node(r, c) + V((0, .006, 0)), (0, 1, 0), .03, .0035, 16, 6)
-    for c in (0, J.COLS - 1):
-        p.strap("net", [node(r, c) + V((0, .004, 0)) for r in range(J.ROWS)], [V((1, 0, 0))] * J.ROWS, .05)
-        for r in range(J.ROWS - 1):
-            q = node(r, c).lerp(node(r + 1, c), .5) + V((0, .0068, 0))
-            for dz in (-.018, -.006, .006, .018): p.box("stitch", q + V((0, 0, dz)), (.034, .001, .0022))
-        e = node(J.ROWS - 1, c); sx = -1 if c == 0 else 1
-        p.torus("zinc", e + V((sx * .045, 0, 0)), (0, 1, 0), .016, .004); p.tube("zinc", e + V((sx * .05, 0, -.01)), e + V((sx * .04, .01, -.09)), .005, 8)
-    # short folded straps that stay at the tray end
-    for sx in (-1, 1):
-        a = node(0, 0 if sx < 0 else J.COLS - 1)
-        p.strap("net", [a, a + V((-sx * .10, -.012, .03)), a + V((-sx * .20, 0, .09))], [(.3, 0, 1)] * 3, .05)
+def build_pins():
+    """Safety pins with red flags: fitted while the unit is safe, pulled when it is armed."""
+    for sd, sx in (("R", -1), ("L", 1)):
+        M = "pins"; x = sx * .502; y, z = PY - .008, .655
+        tube(f"SafetyPin_{sd}", M, "DETAILS", "zinc", (sx * .44, y, z), (x + sx * .022, y, z), .0055, 10); lathe(f"SafetyPin_Collar_{sd}", M, "DETAILS", "zinc", (x, y, z), (x + sx * .006, y, z), [(0, .010), (1, .010)], 12)
+        ring(f"SafetyPin_Ring_{sd}", M, "DETAILS", (x + sx * .024, y, z - .013), (0, 1, 0), .015, .0018)
+        pts = [(x + sx * .024, y, z - .028), (x + sx * .030, y - .006, z - .065), (x + sx * .026, y + .004, z - .115), (x + sx * .032, y - .004, z - .165)]
+        strap(f"SafetyPin_Flag_{sd}", M, "DETAILS", "red", pts, [(0, 1, 0), (.15, 1, 0), (-.1, 1, 0), (.1, 1, 0)], .030, .0018, sub=3)
+        sweep(f"SafetyPin_Lanyard_{sd}", M, "DETAILS", "rubber", [V((sx * .44, y, z)).lerp(V((sx * .40, PY - .03, .69)), k / 8) - V((0, .01, .022)) * math.sin(k / 8 * math.pi) for k in range(9)], .0012, 5)
 
 
-def strap_piece():
-    p = Part("usgrappler_strap")     # 1 m tether piece along +Y, stretched at run time
-    p.strap("tether", [(0, 0, 0), (0, .5, 0), (0, 1, 0)], [(1, 0, 0)] * 3, .052, .005)
+# ---- arms ----------------------------------------------------------------------------------------
+def channel(name, mesh, coll, a, b, sx, w, d, t=T, round_end=False, holes=()):
+    """Folded U-channel from a to b: web in front, open towards the truck. a, b = centre of the web."""
+    a, b = V(a), V(b); ax = (b - a).normalized(); x = (V((1, 0, 0)) - ax * ax.x).normalized(); y = ax.cross(x).normalized()
+    if y.y < 0: y = -y
+    o = [(-w / 2, 0), (w / 2, 0), (w / 2, d), (w / 2 - t, d), (w / 2 - t, t), (-w / 2 + t, t), (-w / 2 + t, d), (-w / 2, d)]
+    return solid(name, mesh, coll, "black", [(a + b) / 2 + x * p + y * q for p, q in o], ax, (b - a).length, bevel=.0016, origin=a)
 
 
-def write_dae(path, names):
-    f = lambda v: f"{v:.5f}".rstrip("0").rstrip(".") if abs(v) > 5e-6 else "0"
-    o = ['<?xml version="1.0" encoding="utf-8"?>\n<COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1">\n<asset><contributor><authoring_tool>build_model.py</authoring_tool></contributor><created>2027-01-01T00:00:00</created><modified>2027-01-01T00:00:00</modified><unit meter="1" name="meter"/><up_axis>Z_UP</up_axis></asset>']
-    mats = [m for m in MATS if any(t[0] == m for n in names for t in parts[n].tris)]
-    o.append("<library_effects>" + "".join(f'<effect id="{PFX}{m}-effect"><profile_COMMON><technique sid="common"><lambert><diffuse><color sid="diffuse">{" ".join(f(c) for c in MATS[m][0])}</color></diffuse></lambert></technique></profile_COMMON></effect>' for m in mats) + "</library_effects>")
-    o.append("<library_materials>" + "".join(f'<material id="{PFX}{m}-material" name="{PFX}{m}"><instance_effect url="#{PFX}{m}-effect"/></material>' for m in mats) + "</library_materials>\n<library_geometries>")
-    for n in names:
-        pos, nor, uvs, idx = {}, {}, {}, {}
-        for m, tri in parts[n].tris:
-            for c, no, uv in tri:
-                k = [d.setdefault(tuple(round(x, 5) for x in v), len(d)) for d, v in ((pos, c), (nor, no), (uvs, uv))]
-                idx.setdefault(m, []).extend(k)
-        o.append(f'<geometry id="{n}-mesh" name="{n}"><mesh>')
-        for tag, d, k, prm in (("positions", pos, 3, "XYZ"), ("normals", nor, 3, "XYZ"), ("map-0", uvs, 2, "ST")):
-            o.append(f'<source id="{n}-mesh-{tag}"><float_array id="{n}-mesh-{tag}-array" count="{len(d) * k}">{" ".join(f(x) for v in d for x in v)}</float_array><technique_common><accessor source="#{n}-mesh-{tag}-array" count="{len(d)}" stride="{k}">{"".join(f"""<param name="{q}" type="float"/>""" for q in prm)}</accessor></technique_common></source>')
-        o.append(f'<vertices id="{n}-mesh-vertices"><input semantic="POSITION" source="#{n}-mesh-positions"/></vertices>')
-        for m, ix in idx.items():
-            o.append(f'<triangles material="{PFX}{m}-material" count="{len(ix) // 9}"><input semantic="VERTEX" source="#{n}-mesh-vertices" offset="0"/><input semantic="NORMAL" source="#{n}-mesh-normals" offset="1"/><input semantic="TEXCOORD" source="#{n}-mesh-map-0" offset="2" set="0"/><p>{" ".join(map(str, ix))}</p></triangles>')
-        o.append("</mesh></geometry>")
-    o.append('</library_geometries>\n<library_visual_scenes><visual_scene id="Scene" name="Scene">')
-    for n in names:
-        used = [m for m in mats if any(t[0] == m for t in parts[n].tris)]
-        o.append(f'<node id="{n}" name="{n}" type="NODE"><matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix><instance_geometry url="#{n}-mesh" name="{n}"><bind_material><technique_common>' + "".join(f'<instance_material symbol="{PFX}{m}-material" target="#{PFX}{m}-material"><bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/></instance_material>' for m in used) + '</technique_common></bind_material></instance_geometry></node>')
-    o.append('</visual_scene></library_visual_scenes>\n<scene><instance_visual_scene url="#Scene"/></scene>\n</COLLADA>\n')
-    open(path, "w", newline="\n").write("\n".join(o))
+def arm_pt(s, sx, dy=0.0): return V((sx * G.half_width(s), PY - G.front_offset(s) + dy, PZ + s))
 
 
-def blender_scene(names):
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    bm_mats = {}
-    for m, (col, rough, metal) in MATS.items():
-        x = bpy.data.materials.new(PFX + m); x.use_nodes = True
-        b = x.node_tree.nodes["Principled BSDF"]; b.inputs["Base Color"].default_value = col; b.inputs["Roughness"].default_value = rough; b.inputs["Metallic"].default_value = metal
-        if m == "perf":
-            b.inputs["Alpha"].default_value = .45
-        bm_mats[m] = x
-    for n in names:
-        me = bpy.data.meshes.new(n); vs, fs, mi = [], [], []
-        used = list(dict.fromkeys(t[0] for t in parts[n].tris))
-        for m, tri in parts[n].tris:
-            fs.append((len(vs), len(vs) + 1, len(vs) + 2)); vs += [c for c, _, _ in tri]; mi.append(used.index(m))
-        me.from_pydata(vs, [], fs)
-        for m in used: me.materials.append(bm_mats[m])
-        me.polygons.foreach_set("material_index", mi)
-        ob = bpy.data.objects.new(n, me); bpy.context.collection.objects.link(ob)
-    sc = bpy.context.scene; sc.render.engine = "BLENDER_EEVEE"; sc.render.resolution_x, sc.render.resolution_y = 1100, 800
-    w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (.55, .57, .6, 1)
-    for loc, e in (((3, -6, 5), 500), ((-4, -5, 3), 250)):
-        l = bpy.data.lights.new("l", "AREA"); l.energy = e; l.size = 3; lo = bpy.data.objects.new("l", l); lo.location = loc
-        lo.rotation_euler = (V((0, PY, .7)) - V(loc)).to_track_quat("-Z", "Y").to_euler(); bpy.context.collection.objects.link(lo)
-    cam = bpy.data.objects.new("c", bpy.data.cameras.new("c")); bpy.context.collection.objects.link(cam); sc.camera = cam; cam.data.lens = 50
-    return sc, cam
+def build_arms():
+    M = "arms"; fo = G.front_offset
+    for sd, sx in (("R", -1), ("L", 1)):
+        a, b = arm_pt(-.03, sx, .008), arm_pt(G.S_ELBOW + .035, sx, .004); ax = (b - a).normalized()
+        channel(f"Arm_LowerChannel_{sd}", M, "ARMS", a, b, sx, .070, .066)
+        front = lambda s, dx=0, off=0: a.lerp(b, (s + .03) / (G.S_ELBOW + .065)) + V((dx, -.001 - off, 0))
+        # screwed cover strip on the front face and the cover plate over the elbow
+        for nm, s0, s1, w in ((f"Arm_CoverStrip_{sd}", .03, .36, .040), (f"Arm_ElbowCover_{sd}", .50, .625, .074)):
+            p, q = front(s0), front(s1); x = V((1, 0, 0))
+            solid(nm, M, "ARMS", "black", [p - x * w / 2, p + x * w / 2, q + x * w / 2, q - x * w / 2], (q - p).cross(x), .004, bevel=.001)
+        for i, s in enumerate((.055, .335, .525, .60)): bolt(f"Screw_ArmCover_{sd}{i}", M, front(s, 0, .003), (0, -1, -.05), .0055, washer=False, head="round")
+        # pivot ear doubled with a reinforcement plate
+        lathe(f"Arm_PivotEar_{sd}", M, "PIVOTS", "black", (sx * .418, PY, PZ), (sx * .447, PY, PZ), [(0, .036), (1, .036)], 26, bevel=.0012)
+        e = N["uga2l"] if sx > 0 else N["uga2r"]
+        # elbow pin, parallel to the arm's short side: the tip turns about it
+        lathe(f"Elbow_Pin_{sd}", M, "PIVOTS", "zinc", e + V((0, .004, 0)), e + V((0, .070, 0)), [(0, .010), (1, .010)], 16); bolt(f"Elbow_PinHead_{sd}", M, e + V((0, -.004, 0)), (0, -1, 0), .012); bolt(f"Elbow_LockNut_{sd}", M, e + V((0, .068, 0)), (0, 1, 0), .011)
+        tube(f"Elbow_Bushing_{sd}", M, "PIVOTS", "plastic", e + V((0, .010, 0)), e + V((0, .060, 0)), .0145, 16)
+        box(f"Elbow_StopBlock_{sd}", M, "PIVOTS", "black", e + V((-sx * .018, .035, -.050)), (.016, .030, .022)); box(f"Elbow_StopPad_{sd}", M, "PIVOTS", "rubber", e + V((-sx * .018, .035, -.037)), (.014, .026, .005))
+        for i, s in enumerate((.43, .48)): bolt(f"Bolt_ArmInner_{sd}{i}", M, arm_pt(s, sx, .038) - V((sx * .037, 0, 0)), (-sx, 0, 0), .007)
+        # upper strut lug
+        u = N["uga6l"] if sx > 0 else N["uga6r"]
+        solid(f"Strut_UpperLug_{sd}", M, "ACTUATORS", "black", [(sx * .451, u.y + y, u.z + z) for y, z in ((-.012, -.022), (.020, -.014), (.020, .014), (-.012, .024))], (1, 0, 0), .006)
+        weld(f"Weld_Tray_{sd}", M, (sx * .452, PY - fo(.12) + .012, PZ + .05), (sx * .462, PY - fo(.25) + .012, PZ + .29))
+    c = N["uga2"]; z = G.S_ELBOW - .035; y = PY - fo(z) + .045; hx = G.half_width(z) - .03
+    tube("Arm_ElbowCrossTube", M, "ARMS", "black", (-hx, y, PZ + z), (hx, y, PZ + z), .016, 20); lathe("Arm_CrossTubeSleeve", M, "ARMS", "black", (-.05, y, PZ + z), (.16, y, PZ + z), [(0, .018), (.02, .0205), (.98, .0205), (1, .018)], 20)
+    for i, x in enumerate((-.02, .05, .12)): bolt(f"Screw_Sleeve_{i}", M, (x, y - .019, PZ + z), (0, -1, 0), .0045, washer=False, head="round")
+    for sx in (-1, 1): ring(f"Weld_CrossTube_{sx}", M, "DETAILS", (sx * hx, y, PZ + z), (1, 0, 0), .018, .003, mat="black")
+    # front plate: closes the net bay when up, carries the net as a tray when down
+    s0, s1 = .045, .300; p = lambda s, d: (0, PY - fo(s) - .006 + d, PZ + s)
+    solid("Tray_FrontPlate", M, "NET_STORAGE", "black", [p(s0, 0), p(s1, 0), p(s1, .030), p(s1 - .005, .030), p(s1 - .005, .005), p(s0 + .005, .005), p(s0 + .005, .068), p(s0, .068)], (1, 0, 0), .865,)
+    for i, (x, s) in enumerate(((-.10, .085), (.10, .085), (-.10, .262), (.10, .262))): lathe(f"Tray_PlateHole_{i}", M, "DETAILS", "rubber", V(p(s, 0)) + V((x, .0005, 0)), V(p(s, 0)) + V((x, -.0006, 0)), [(0, .006), (1, .006)], 14)
+    for sx in (-1, 1): weld(f"Weld_TrayLip_{sx}", M, V(p(s1, .002)) + V((sx * .43, 0, 0)), V(p(s1, .002)) + V((sx * .30, 0, 0)))
+    # latch: trapezoid bracket in the middle, hook, torsion spring on the cross rod
+    y0 = PY - fo(.04) - .004
+    solid("Latch_Bracket", M, "ACTUATORS", "black", [(-.058, y0, PZ + .050), (.058, y0, PZ + .050), (.038, y0, PZ - .045), (-.038, y0, PZ - .045)], (0, 1, 0), .008, [((0, y0, PZ + .03), .006)])
+    sweep("Latch_Hook", M, "ACTUATORS", "zinc", [(0, y0 + .02, PZ - .035), (0, y0 + .012, PZ - .060), (0, y0 - .004, PZ - .068), (0, y0 - .016, PZ - .056), (0, y0 - .012, PZ - .042)], .005, 8)
+    tube("Pivot_CrossRod", M, "PIVOTS", "black", (-.42, PY, PZ), (.42, PY, PZ), .0115, 16)
+    for sx in (-1, 1): lathe(f"Pivot_RodSleeve_{sx}", M, "PIVOTS", "black", (sx * .07, PY, PZ), (sx * .30, PY, PZ), [(0, .015), (1, .015)], 18)
+    sweep("Latch_TorsionSpring", M, "ACTUATORS", "steel", [(-.045 + .09 * k / 60, PY + .0155 * math.cos(k * math.tau / 10), PZ + .0155 * math.sin(k * math.tau / 10)) for k in range(61)], .0016, 5)
 
 
-def render(sc, cam, name, loc, tgt):
-    cam.location = loc; cam.rotation_euler = (V(tgt) - V(loc)).to_track_quat("-Z", "Y").to_euler()
-    sc.render.filepath = os.path.join(HERE, "renders", name); bpy.ops.render.render(write_still=True)
+def build_tips():
+    for sd, sx, lo in (("R", -1, "r"), ("L", 1, "l")):
+        M = "tip_" + lo; a, b = arm_pt(G.S_ELBOW - .075, sx, .010), arm_pt(G.S_TIP, sx, .006); a.x = sx * (G.ELBOW_X - .004); ax = (b - a).normalized()
+        channel(f"Tip_Channel_{sd}", M, "ARMS", a, b, sx, .056, .056)
+        x = V((1, 0, 0)); x = (x - ax * ax.x).normalized(); y = ax.cross(x); y = y if y.y > 0 else -y
+        # rounded nose closing the channel, eye plate for the net cable
+        for k in (-1, 1): solid(f"Tip_Nose_{sd}{k}", M, "ARMS", "black", [b + x * k * .025 + y * (.028 + .028 * math.cos(t)) + ax * .028 * math.sin(t) for t in [i * math.pi / 10 for i in range(11)]], x, T, bevel=.0008)
+        bolt(f"Tip_RubberBolt_{sd}", M, b + y * .028 - ax * .012 + x * sx * .028, x * sx, .010, "rubber"); tube(f"Tip_EyePin_{sd}", M, "PIVOTS", "zinc", b + y * .028 - ax * .012 - x * .030, b + y * .028 - ax * .012 + x * .030, .0055, 12)
+        bolt(f"Tip_RubberBoltInner_{sd}", M, b + y * .028 - ax * .012 - x * sx * .028, -x * sx, .010, "rubber")
+        ring(f"Tip_CableEye_{sd}", M, "ARMS", b + y * .028 - ax * .012 - x * sx * .012, x, .011, .003)
+        for i, f in enumerate((.35, .62)): bolt(f"Bolt_Tip_{sd}{i}", M, a.lerp(b, f) + x * sx * .028 + y * .03, x * sx, .006)
+        # diagonal link bar across the elbow
+        p, q = a.lerp(b, .36) + y * .050 - x * sx * .020, a.lerp(b, .02) + y * .060 - x * sx * .050
+        solid(f"Tip_LinkBar_{sd}", M, "ACTUATORS", "zinc", [p + y * .006, p - y * .006, q - y * .006, q + y * .006], (q - p).cross(y), .005); bolt(f"Tip_LinkBolt_{sd}", M, p, y, .006)
+
+
+def build_struts():
+    for lo in "rl":
+        a, b = N["ugf6" + lo], N["uga6" + lo]; s, r = N["ugsb" + lo], N["ugsr" + lo]; d = (b - a).normalized(); sx = -1 if lo == "r" else 1; M = "strut_barrel_" + lo
+        lathe(f"Strut_Barrel_{lo.upper()}", M, "ACTUATORS", "plastic", a + d * .020, s, [(0, .0085), (.06, .0115), (.94, .0115), (1, .0085)], 18); tube(f"Strut_BarrelSeal_{lo.upper()}", M, "ACTUATORS", "zinc", s - d * .006, s + d * .002, .0098, 16)
+        lathe(f"Strut_LowerEye_{lo.upper()}", M, "ACTUATORS", "zinc", a - V((.008, 0, 0)), a + V((.008, 0, 0)), [(0, .010), (1, .010)], 16); tube(f"Strut_LowerStud_{lo.upper()}", M, "ACTUATORS", "zinc", a + d * .008, a + d * .022, .005, 10)
+        bolt(f"Strut_LowerBolt_{lo.upper()}", M, a - V((sx * .008, 0, 0)), (-sx, 0, 0), .007); M = "strut_rod_" + lo
+        tube(f"Strut_Rod_{lo.upper()}", M, "ACTUATORS", "steel", r, b - d * .012, .0045, 14); lathe(f"Strut_UpperEye_{lo.upper()}", M, "ACTUATORS", "zinc", b - V((.008, 0, 0)), b + V((.008, 0, 0)), [(0, .010), (1, .010)], 16); tube(f"Strut_UpperStud_{lo.upper()}", M, "ACTUATORS", "zinc", b - d * .026, b - d * .008, .0062, 10)
+        bolt(f"Strut_UpperBolt_{lo.upper()}", M, b - V((sx * .008, 0, 0)), (-sx, 0, 0), .007)
+
+
+# ---- net -----------------------------------------------------------------------------------------
+W = .050                          # webbing width, reported "two inch"
+TILT = math.radians(38)           # the straps hang partly on edge
+
+
+def net_dirs(r):
+    """Directions of the net surface at rung r in the packed pose: towards the next rung, and 'up' once it is spread."""
+    fw = (N[f"ugn{r+1}_3"] - N[f"ugn{r}_3"] if r < G.ROWS - 1 else N[f"ugn{r}_3"] - N[f"ugn{r-1}_3"]).normalized(); return fw, V((1, 0, 0)).cross(-fw).normalized()
+
+
+def build_net():
+    last = G.ROWS - 1; C = "ARRESTING_NET"
+    for r in range(G.ROWS):
+        fw, up = net_dirs(r); side = (fw * math.cos(TILT) + up * math.sin(TILT)); lead = r == last; w, t = (W * 1.06, .010) if lead else (W, .0045)
+        p = [N[f"ugn{r}_{c}"] for c in range(G.COLS)]
+        strap(f"Net_Rung{r}_Middle", f"net_rung{r}", C, "net", p[1:-1], [side] * 5, w, t, sub=4)
+        for e, i in ((0, 1), (G.COLS - 1, G.COLS - 2)):
+            sd = "R" if e == 0 else "L"; M = f"net_end{r}_{e}"; d = (p[i] - p[e]).normalized(); k = G.CELL_X / (p[i] - p[e]).length; sw = (side - d * side.dot(d)).normalized(); nr = d.cross(sw).normalized()
+            strap(f"Net_Rung{r}_End_{sd}", M, C, "net", [p[e], p[i]], [side, side], w, t, sub=4, scale=k)
+            strap(f"Net_Rung{r}_SewnLoop_{sd}", M, C, "net", [p[e] + nr * (t * .9), p[e].lerp(p[i], .46) + nr * (t * .9)], [side, side], w * .97, .0035, sub=2, scale=k)
+            for s in (-1, 1): decal(f"Net_Rung{r}_Stitch_{sd}{s}", M, C, "stitch", p[e].lerp(p[i], .27) + nr * s * (t / 2 + (.0045 if s > 0 else .0006)), d * s, sw, .055 / k, w * .78)
+            ring(f"Net_Ring{r}_{sd}", M, C, p[e], sw, .030, .0034, .62, up=d)
+            if lead:
+                for j, f in enumerate((.35, .75)): ring(f"Net_LeadTie{j}_{sd}", M, C, p[e].lerp(p[i], f), d, w * .60, .0016, .17, "steel", up=sw)
+                out = (V((-1, 0, 0)) if e == 0 else V((1, 0, 0)))
+                ring(f"Net_CornerRing_{sd}", M, C, p[e] - d * .040, fw.cross(d), .018, .004, up=d)
+                sweep(f"Net_SnapHook_{sd}", M, C, "zinc", [p[e] - d * s + up * o for s, o in ((.050, .0), (.058, .012), (.082, .013), (.104, .006), (.108, -.004), (.090, -.011), (.066, -.009), (.056, -.002))], .0036, 7, closed=True)
+                lathe(f"Net_SnapSwivel_{sd}", M, C, "steel", p[e] - d * .106, p[e] - d * .125, [(0, .007), (.5, .007), (1, .004)], 12)
+            if not lead:
+                q = N[f"ugn{r+1}_{e}"]; f2, u2 = (q - p[e]).normalized(), up; sx = V((1 if e == 0 else -1, 0, 0)); sw2 = (sx * math.cos(TILT) + up * math.sin(TILT)); sw2 = (sw2 - f2 * sw2.dot(f2)).normalized(); n2 = f2.cross(sw2).normalized(); M2 = f"net_side{r}_{e}"
+                strap(f"Net_SideStrap{r}_{sd}", M2, C, "net", [p[e], q], [sw2, sw2], W * .96, .0055, sub=4)
+                for s in (-1, 1): decal(f"Net_SideStitch{r}_{sd}{s}", M2, C, "stitch", p[e].lerp(q, .5) + n2 * s * .0035, f2 * s, sw2, .085, W * .76, (0, 0, 2, 1))
+        if lead:
+            for j, c in enumerate((1, 2, 3, 4)):
+                for f in (.25, .75): d = (p[c + 1] - p[c]).normalized(); ring(f"Net_LeadTie_{c}_{f}", f"net_rung{r}", C, p[c].lerp(p[c + 1], f), d, w * .60, .0016, .17, "steel", up=side)
+    for e in (0, 6):
+        a, b = (N[f"ugt{G.SEGS}_0"] + N[f"ugt{G.SEGS}_1"]) / 2, N[f"ugy{e}"]; c = N[f"ugn0_{e}"]; sd = "R" if e == 0 else "L"
+        k = G.TAIL / ((b - a).length + (c - b).length); sw = V((0, 1, .25)); d = (b - a).normalized(); s0 = (sw - d * sw.dot(d)).normalized(); d2 = (c - b).normalized(); s1 = (sw - d2 * sw.dot(d2)).normalized()
+        strap(f"Net_RearLoop_{sd}", f"net_tail{e}", C, "net", [a, b], [s0, s0], W, .004, sub=6, scale=k); strap(f"Net_RearLoopEnd_{sd}", f"net_loop{e}", C, "net", [b, c], [s1, s1], W, .004, sub=6, scale=k)
+        decal(f"Net_RearStitch_{sd}", f"net_loop{e}", C, "stitch", b.lerp(c, .7) + d2.cross(s1).normalized() * .003, d2, s1, .05 / k, W * .76)
+
+
+def build_tether():
+    for i in range(G.SEGS):
+        a, b = ((N[f"ugt{j}_0"] + N[f"ugt{j}_1"]) / 2 for j in (i, i + 1))
+        strap(f"Tether_Segment{i:02d}", f"tether{i}", "TETHER", "tether", [a, b], [(0, 1, 0)] * 2, .051, .0046, v0=i * G.EXTENDED / G.SEGS / .051, pleat=.0013, pleats=13, sub=78, scale=2.0)
+        for s in (-1, 1):         # seams that hold the accordion folds
+            sweep(f"Tether_Seam{i:02d}_{s}", f"tether{i}", "TETHER", "thread", [a.lerp(b, k / 26) + V((0, s * .0235, .0026 * (1 if k % 2 else -1))) for k in range(27)], .0007, 4)
+    a = (N[f"ugt{G.SEGS}_0"] + N[f"ugt{G.SEGS}_1"]) / 2; M = f"tether{G.SEGS-1}"
+    ring("Tether_EndRing", M, "TETHER", a, (1, 0, 0), .030, .0045, .5, "steel", up=(0, 1, 0))
+    a = (N["ugt0_0"] + N["ugt0_1"]) / 2; ring("Tether_ReleaseRing", "tether0", "TETHER", a + V((-.004, 0, 0)), (1, 0, 0), .029, .004, .45, "steel", up=(0, 1, 0))
+    y = (G.RAIL_Y[0] + G.RAIL_Y[1]) / 2; z0, z1 = G.PACK_TOP - G.PACK_STEP * G.SEGS - .004, G.PACK_TOP + .003
+    for i, x in enumerate((-.215, -.135, -.055)):    # cotton ties round the bundle; they go when the strap is pulled out
+        ring(f"Tether_PackTie{i}", "packties", "TETHER", (x, y, (z0 + z1) / 2), (1, 0, 0), .030, .0012, (z1 - z0) / .060 + .03, "thread", up=(0, 1, 0))
+    for lo, e in (("r", 0), ("l", 6)):               # steel cable from arm tip to net corner
+        p, q = (N["uga4" + lo] + N["uga5" + lo]) / 2, N["ugc" + lo]; sweep(f"Cable_{lo.upper()}", f"cord_{lo}", "ARRESTING_NET", "steel", [p.lerp(q, k / 10) for k in range(11)], .0026, 6)
+
+
+# ---- collision and distance versions (Blender only, see docs/BLENDER_MODEL.md) -------------------
+def build_extra():
+    J = G.nodes()
+    tri = {"Collision_Frame": [("ugf5r", "ugf4r", "ugf5"), ("ugf5", "ugf4r", "ugf1"), ("ugf4r", "ugpvr", "ugf1"), ("ugf5l", "ugf5", "ugf4l"), ("ugf5", "ugf1", "ugf4l"), ("ugf4l", "ugf1", "ugpvl"), ("ugf5r", "ugf5", "ugf3r"), ("ugf5", "ugf5l", "ugf3l"), ("ugf5", "ugf3l", "ugf3r")],
+           "Collision_Arms": [("uga2r", "uga1r", "uga2"), ("uga2", "uga1r", "uga1"), ("uga2", "uga1", "uga1l"), ("uga2", "uga1l", "uga2l"), ("uga1r", "ugpvr", "uga1"), ("uga1", "ugpvr", "ugpvl"), ("uga1", "ugpvl", "uga1l")],
+           "Collision_Tips": [("uga4r", "uga2r", "uga3r"), ("uga4r", "uga3r", "uga5r"), ("uga4l", "uga5l", "uga3l"), ("uga4l", "uga3l", "uga2l")]}
+    for name, ts in tri.items():
+        ids = sorted({n for t in ts for n in t}); me = bpy.data.meshes.new(name); me.from_pydata([N[n] for n in ids], [], [[ids.index(n) for n in t] for t in ts]); ob = bpy.data.objects.new(name, me); ob.display_type = "WIRE"; ob.hide_render = True; bpy.data.collections["COLLISION"].objects.link(ob)
+    dg = bpy.context.evaluated_depsgraph_get()
+    for m in ("usgrappler_frame", "usgrappler_arms"):
+        bm = bmesh.new()
+        for ob in [o for o in bpy.data.objects if o.get("bng_mesh") == m and o.users_collection[0].name in ("FRAME", "MOUNTING", "ARMS", "NET_STORAGE")]:
+            tmp = ob.data.copy(); tmp.transform(ob.matrix_world); bm.from_mesh(tmp); bpy.data.meshes.remove(tmp)
+        me = bpy.data.meshes.new(m + "_LOD1"); bm.to_mesh(me); bm.free(); me.materials.append(material("black")); ob = bpy.data.objects.new(m + "_LOD1", me); ob.hide_render = True; bpy.data.collections["LOD"].objects.link(ob)
+
+
+def write_materials():
+    """BeamNG PBR materials (version 1.5) from the same table, so Blender and the game agree."""
+    import json
+    web = f"/vehicles/common/{G.PREFIX}/{G.PREFIX}_"; out = {}
+    for name, (base, nrm, rough, metal, op) in MATS.items():
+        s = {"baseColorMap": web + base} if isinstance(base, str) else {"baseColorFactor": [*base, 1]}
+        if nrm: s["normalMap"] = web + nrm
+        if isinstance(rough, str): s["roughnessMap"] = web + rough
+        else: s["roughnessFactor"] = rough
+        s["metallicFactor"] = metal
+        m = {"name": f"{G.PREFIX}_{name}", "mapTo": f"{G.PREFIX}_{name}", "class": "Material", "version": 1.5, "materialTag0": "beamng", "materialTag1": "vehicle", "dynamicCubemap": True, "translucentBlendOp": "None"}
+        if op: s["opacityMap"] = web + op; m.update(alphaTest=True, alphaRef=110)
+        if name in ("perf", "stitch", "label", "net", "tether", "red"): m["doubleSided"] = True
+        out[m["name"]] = {**m, "Stages": [s, {}, {}, {}]}
+    open(os.path.join(TEX, "main.materials.json"), "w", newline="\n").write(json.dumps(out, indent=2) + "\n")
+
+
+def build():
+    bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.unit_settings.system = "METRIC"; sc.unit_settings.length_unit = "METERS"
+    for c in COLLECTIONS: sc.collection.children.link(bpy.data.collections.new(c))
+    build_frame(); build_pins(); build_arms(); build_tips(); build_struts(); build_net(); build_tether(); build_extra()
+    for c in ("COLLISION", "LOD"): bpy.context.view_layer.layer_collection.children[c].hide_viewport = True
 
 
 if __name__ == "__main__":
-    os.makedirs(OUT, exist_ok=True)
-    frame(); arms(); net(); strap_piece()
-    body = ["usgrappler_frame", "usgrappler_tetherpack", "usgrappler_arms", "usgrappler_netfold", "usgrappler_net"]
-    write_dae(os.path.join(OUT, "usgrappler_tib688.dae"), body)
-    # kept out of vehicles/: meshes in there are loaded for skinning and then draw broken as a TSStatic
-    strap_out = os.path.join(OUT, "..", "..", "..", "art", "shapes", "usgrappler_tib688"); os.makedirs(strap_out, exist_ok=True)
-    write_dae(os.path.join(strap_out, "usgrappler_strap_tib688.dae"), ["usgrappler_strap"])
-    print("TRIS", {n: len(parts[n].tris) for n in parts})
-    sc, cam = blender_scene(body); ob = bpy.data.objects
-    ob["usgrappler_net"].hide_render = True
-    render(sc, cam, "stowed.png", (1.9, -4.9, 1.5), (0, PY, .78))
-    ob["usgrappler_net"].hide_render = False; ob["usgrappler_netfold"].hide_render = True
-    R = Matrix.Translation((0, PY, PZ)) @ Matrix.Rotation(math.radians(96), 4, "X") @ Matrix.Translation((0, -PY, -PZ))
-    for n in ("usgrappler_arms", "usgrappler_net"): ob[n].matrix_world = R
-    render(sc, cam, "deployed.png", (2.3, -5.4, 1.9), (0, PY - .35, .5))
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, "usgrappler_tib688.blend"))
+    build(); write_materials()
+    tris = export_dae.export(os.path.join(TEX, f"{G.PREFIX}.dae"), G.PREFIX)
+    want = {"usgrappler_" + m for m, _ in G.flexbodies()}
+    print("MISSING", sorted(want - set(tris)), "EXTRA", sorted(set(tris) - want))
+    print("TRIS", sum(tris.values()), {k: v for k, v in sorted(tris.items(), key=lambda q: -q[1])[:8]}, "objects", len(bpy.data.objects))
+    if "--render" in sys.argv:
+        import render_views; render_views.run()
+    os.makedirs(os.path.dirname(BLEND), exist_ok=True); bpy.context.preferences.filepaths.save_version = 0
+    bpy.ops.wm.save_as_mainfile(filepath=BLEND, relative_remap=True); bpy.ops.file.make_paths_relative(); bpy.ops.wm.save_mainfile()

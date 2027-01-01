@@ -10,23 +10,19 @@
     "translucentBlendOp": "None",
     "Stages": [
       {
-        "baseColorFactor": [
-          0.022,
-          0.022,
-          0.024,
-          1
-        ],
-        "roughnessFactor": 0.5,
-        "metallicFactor": 0.3
+        "baseColorMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_powder_b.color.png",
+        "normalMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_powder_n.normal.png",
+        "roughnessMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_powder_r.data.png",
+        "metallicFactor": 0.0
       },
       {},
       {},
       {}
     ]
   },
-  "usgrappler_tib688_dark": {
-    "name": "usgrappler_tib688_dark",
-    "mapTo": "usgrappler_tib688_dark",
+  "usgrappler_tib688_worn": {
+    "name": "usgrappler_tib688_worn",
+    "mapTo": "usgrappler_tib688_worn",
     "class": "Material",
     "version": 1.5,
     "materialTag0": "beamng",
@@ -36,13 +32,39 @@
     "Stages": [
       {
         "baseColorFactor": [
-          0.008,
-          0.008,
-          0.009,
+          0.16,
+          0.16,
+          0.165,
           1
         ],
-        "roughnessFactor": 0.62,
-        "metallicFactor": 0
+        "normalMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_powder_n.normal.png",
+        "roughnessFactor": 0.38,
+        "metallicFactor": 0.6
+      },
+      {},
+      {},
+      {}
+    ]
+  },
+  "usgrappler_tib688_perf": {
+    "name": "usgrappler_tib688_perf",
+    "mapTo": "usgrappler_tib688_perf",
+    "class": "Material",
+    "version": 1.5,
+    "materialTag0": "beamng",
+    "materialTag1": "vehicle",
+    "dynamicCubemap": true,
+    "translucentBlendOp": "None",
+    "alphaTest": true,
+    "alphaRef": 110,
+    "doubleSided": true,
+    "Stages": [
+      {
+        "baseColorMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_powder_b.color.png",
+        "normalMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_powder_n.normal.png",
+        "roughnessMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_powder_r.data.png",
+        "metallicFactor": 0.0,
+        "opacityMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_perf_o.data.png"
       },
       {},
       {},
@@ -60,23 +82,19 @@
     "translucentBlendOp": "None",
     "Stages": [
       {
-        "baseColorFactor": [
-          0.55,
-          0.55,
-          0.57,
-          1
-        ],
-        "roughnessFactor": 0.34,
-        "metallicFactor": 1
+        "baseColorMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_steel_b.color.png",
+        "normalMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_steel_n.normal.png",
+        "roughnessMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_steel_r.data.png",
+        "metallicFactor": 0.65
       },
       {},
       {},
       {}
     ]
   },
-  "usgrappler_tib688_red": {
-    "name": "usgrappler_tib688_red",
-    "mapTo": "usgrappler_tib688_red",
+  "usgrappler_tib688_steel": {
+    "name": "usgrappler_tib688_steel",
+    "mapTo": "usgrappler_tib688_steel",
     "class": "Material",
     "version": 1.5,
     "materialTag0": "beamng",
@@ -86,23 +104,23 @@
     "Stages": [
       {
         "baseColorFactor": [
-          0.5,
-          0.012,
-          0.012,
+          0.58,
+          0.58,
+          0.6,
           1
         ],
-        "roughnessFactor": 0.75,
-        "metallicFactor": 0
+        "normalMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_steel_n.normal.png",
+        "roughnessFactor": 0.28,
+        "metallicFactor": 0.75
       },
       {},
       {},
       {}
-    ],
-    "doubleSided": true
+    ]
   },
-  "usgrappler_tib688_stitch": {
-    "name": "usgrappler_tib688_stitch",
-    "mapTo": "usgrappler_tib688_stitch",
+  "usgrappler_tib688_rubber": {
+    "name": "usgrappler_tib688_rubber",
+    "mapTo": "usgrappler_tib688_rubber",
     "class": "Material",
     "version": 1.5,
     "materialTag0": "beamng",
@@ -112,22 +130,23 @@
     "Stages": [
       {
         "baseColorFactor": [
-          0.7,
-          0.7,
-          0.7,
+          0.018,
+          0.018,
+          0.018,
           1
         ],
-        "roughnessFactor": 0.85,
-        "metallicFactor": 0
+        "normalMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_powder_n.normal.png",
+        "roughnessFactor": 0.82,
+        "metallicFactor": 0.0
       },
       {},
       {},
       {}
     ]
   },
-  "usgrappler_tib688_perf": {
-    "name": "usgrappler_tib688_perf",
-    "mapTo": "usgrappler_tib688_perf",
+  "usgrappler_tib688_plastic": {
+    "name": "usgrappler_tib688_plastic",
+    "mapTo": "usgrappler_tib688_plastic",
     "class": "Material",
     "version": 1.5,
     "materialTag0": "beamng",
@@ -142,18 +161,14 @@
           0.024,
           1
         ],
-        "roughnessFactor": 0.5,
-        "metallicFactor": 0.3,
-        "opacityMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_perf_o.data.png"
+        "normalMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_powder_n.normal.png",
+        "roughnessFactor": 0.55,
+        "metallicFactor": 0.0
       },
       {},
       {},
       {}
-    ],
-    "alphaTest": true,
-    "alphaRef": 127,
-    "doubleSided": true,
-    "translucentRecvShadows": true
+    ]
   },
   "usgrappler_tib688_net": {
     "name": "usgrappler_tib688_net",
@@ -164,12 +179,13 @@
     "materialTag1": "vehicle",
     "dynamicCubemap": true,
     "translucentBlendOp": "None",
+    "doubleSided": true,
     "Stages": [
       {
         "baseColorMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_net_b.color.png",
         "normalMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_web_n.normal.png",
-        "roughnessFactor": 0.88,
-        "metallicFactor": 0
+        "roughnessMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_web_r.data.png",
+        "metallicFactor": 0.0
       },
       {},
       {},
@@ -185,12 +201,105 @@
     "materialTag1": "vehicle",
     "dynamicCubemap": true,
     "translucentBlendOp": "None",
+    "doubleSided": true,
     "Stages": [
       {
         "baseColorMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_tether_b.color.png",
         "normalMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_web_n.normal.png",
+        "roughnessMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_web_r.data.png",
+        "metallicFactor": 0.0
+      },
+      {},
+      {},
+      {}
+    ]
+  },
+  "usgrappler_tib688_red": {
+    "name": "usgrappler_tib688_red",
+    "mapTo": "usgrappler_tib688_red",
+    "class": "Material",
+    "version": 1.5,
+    "materialTag0": "beamng",
+    "materialTag1": "vehicle",
+    "dynamicCubemap": true,
+    "translucentBlendOp": "None",
+    "doubleSided": true,
+    "Stages": [
+      {
+        "baseColorMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_red_b.color.png",
+        "normalMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_web_n.normal.png",
+        "roughnessMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_web_r.data.png",
+        "metallicFactor": 0.0
+      },
+      {},
+      {},
+      {}
+    ]
+  },
+  "usgrappler_tib688_stitch": {
+    "name": "usgrappler_tib688_stitch",
+    "mapTo": "usgrappler_tib688_stitch",
+    "class": "Material",
+    "version": 1.5,
+    "materialTag0": "beamng",
+    "materialTag1": "vehicle",
+    "dynamicCubemap": true,
+    "translucentBlendOp": "None",
+    "alphaTest": true,
+    "alphaRef": 110,
+    "doubleSided": true,
+    "Stages": [
+      {
+        "baseColorMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_stitch_b.color.png",
         "roughnessFactor": 0.8,
-        "metallicFactor": 0
+        "metallicFactor": 0.0,
+        "opacityMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_stitch_o.data.png"
+      },
+      {},
+      {},
+      {}
+    ]
+  },
+  "usgrappler_tib688_thread": {
+    "name": "usgrappler_tib688_thread",
+    "mapTo": "usgrappler_tib688_thread",
+    "class": "Material",
+    "version": 1.5,
+    "materialTag0": "beamng",
+    "materialTag1": "vehicle",
+    "dynamicCubemap": true,
+    "translucentBlendOp": "None",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          0.72,
+          0.72,
+          0.69,
+          1
+        ],
+        "roughnessFactor": 0.85,
+        "metallicFactor": 0.0
+      },
+      {},
+      {},
+      {}
+    ]
+  },
+  "usgrappler_tib688_label": {
+    "name": "usgrappler_tib688_label",
+    "mapTo": "usgrappler_tib688_label",
+    "class": "Material",
+    "version": 1.5,
+    "materialTag0": "beamng",
+    "materialTag1": "vehicle",
+    "dynamicCubemap": true,
+    "translucentBlendOp": "None",
+    "doubleSided": true,
+    "Stages": [
+      {
+        "baseColorMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_label_b.color.png",
+        "roughnessFactor": 0.45,
+        "metallicFactor": 0.0
       },
       {},
       {},

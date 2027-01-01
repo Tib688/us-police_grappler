@@ -51,7 +51,7 @@ HOOK = 0.14                           # steel cable between arm tip and net corn
 
 def net_node(r, c):
     """Packed position behind the front plate: rungs in layers, the slack folded up near both ends."""
-    x, up = ((0, 0), (.22, 0), (.335, .15), (.43, 0))[abs(c - 3)]
+    x, up = ((0, 0), (.22, 0), (.335, .09), (.43, 0))[abs(c - 3)]
     return (math.copysign(x, c - 3), PY + .012 - LAYER * r, NET_Z + up + PITCH * (r % 2))
 
 
@@ -118,6 +118,9 @@ def nodes():
             tether[f"ugt{i}_{k}"] = tether_node(i, k)
     tail["ugy0"] = (-.40, PY + .020, .50)
     tail["ugy6"] = (.05, PY + .022, .50)
+    for lo, e in (("r", 0), ("l", 6)):                         # snap hook at the free end of the pull-out cable
+        x, y, z = net[f"ugn{ROWS-1}_{e}"]
+        tail["ugc" + lo] = (x, y - .012, z + .02)
     return dict(frame=frame, arms=arms, tips=tips, struts=struts, net=net, tether=tether, tail=tail)
 
 
@@ -128,11 +131,12 @@ NODE_WEIGHT = dict(frame=3.3, arms=1.45, tips=1.0, struts=.3, net=.09, tether=.0
 
 
 def flexbodies():
-    f = [("frame", ["usgrappler_frame"]), ("arms", ["usgrappler_arms"])]
+    f = [("frame", ["usgrappler_frame"]), ("arms", ["usgrappler_arms"]), ("pins", ["usgrappler_frame"]), ("packties", ["usgrappler_frame"])]
     for sd, o in (("r", "l"), ("l", "r")):
         f.append(("tip_" + sd, ["usgrappler_tip_" + sd]))
         f.append(("strut_barrel_" + sd, ["ugf6" + sd, "ugsb" + sd, "ugf6" + o]))
         f.append(("strut_rod_" + sd, ["uga6" + sd, "ugsr" + sd, "uga6" + o]))
+        f.append(("cord_" + sd, ["uga4" + sd, "uga5" + sd, "ugc" + sd, "uga4" + o]))
     for r in range(ROWS):
         q = r + 1 if r < ROWS - 1 else r - 1
         f.append((f"net_rung{r}", [f"ugn{a}_{c}" for a in (r, q) for c in range(1, COLS - 1)]))
@@ -141,8 +145,8 @@ def flexbodies():
             if r < ROWS - 1:
                 f.append((f"net_side{r}_{e}", [f"ugn{a}_{c}" for a in (r, r + 1) for c in (e, i)]))
     for e, i in ((0, 1), (COLS - 1, COLS - 2)):
-        f.append((f"net_tail{e}", [f"ugt{SEGS}_0", f"ugt{SEGS}_1", f"ugy{e}"]))
-        f.append((f"net_loop{e}", [f"ugy{e}", f"ugn0_{e}", f"ugn0_{i}"]))
+        f.append((f"net_tail{e}", [f"ugt{SEGS}_0", f"ugt{SEGS}_1", f"ugy{e}", f"ugy{COLS-1-e}"] + (["ugn0_3"] if e else [])))
+        f.append((f"net_loop{e}", [f"ugy{e}", f"ugn0_{e}", f"ugn0_{i}", f"ugn1_{e}"] + (["ugn0_3"] if e else [])))
     for i in range(SEGS):
         f.append((f"tether{i}", [f"ugt{j}_{k}" for j in (i, i + 1) for k in (0, 1)]))
     return f

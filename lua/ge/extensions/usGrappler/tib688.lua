@@ -185,13 +185,17 @@ local function onState(id, state, target)
   if devices[id] then devices[id].state, devices[id].target = state, target end
 end
 
-local function showWebbing(id, visible)
+local function showMeshes(id, straps, thread, pins)
   local veh = getObjectByID(id)
   local data = core_vehicle_manager.getVehicleData(id)
   if not veh or not data or not data.vdata then return end
   for _, f in pairs(data.vdata.flexbodies or {}) do
     local mesh = tostring(f.mesh)
-    if mesh:find("^usgrappler_net_") or mesh:find("^usgrappler_tether") then veh:setMeshAlpha(visible and 1 or 0, mesh, false) end
+    local on
+    if mesh:find("^usgrappler_net_") or mesh:find("^usgrappler_tether") then on = straps
+    elseif mesh == "usgrappler_packties" then on = thread
+    elseif mesh == "usgrappler_pins" then on = pins end
+    if on ~= nil then veh:setMeshAlpha(on and 1 or 0, mesh, false) end
   end
 end
 
@@ -231,7 +235,7 @@ M.onClientEndMission = onClientEndMission
 M.onExtensionLoaded = function() setExtensionUnloadMode(M, "manual") end
 M.register = register
 M.onState = onState
-M.showWebbing = showWebbing
+M.showMeshes = showMeshes
 M.rearWheels = rearWheels
 M.getDevices = function() return devices end
 return M

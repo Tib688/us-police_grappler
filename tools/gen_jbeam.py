@@ -44,7 +44,7 @@ def build(model):
     # nodes ---------------------------------------------------------------------------------------
     w('    "nodes":[\n        ["id","posX","posY","posZ"],')
     w('        {"selfCollision":false},{"collision":true},{"nodeMaterial":"|NM_METAL"},{"frictionCoef":0.5},')
-    own = {"ugf6r", "ugf6l", "uga6r", "uga6l"}
+    own = {"ugf6r", "ugf6l", "uga6r", "uga6l", "uga4r", "uga4l", "uga5r", "uga5l"}
     for part, d in n.items():
         w(f'        //{part}'); w(f'        {{"nodeWeight":{G.NODE_WEIGHT[part]}}},')
         if part == "struts": w('        {"collision":false},')
@@ -140,9 +140,12 @@ def build(model):
             a = f"ugn{r}_{c}"
             for b in sorted(("uga1", "uga1r", "uga1l", "uga6r", "uga6l", "uga7r", "uga7l"), key=lambda q: dist(P[q], P[a]))[:4]: w(f'        ["{a}","{b}"],')
     w('        {"tag":"usgrappler_tie0"},'); [w(f'        ["ugy{e}","{b}"],') for e in (0, 6) for b in ("uga1", "uga7r", "uga7l", "uga6r")]
-    w('        //pull-out cords: net corner to arm tip')
+    w('        //pull-out cables from the arm tips')
     w('        {"beamType":"|ANISOTROPIC","beamLongBound":20,"beamSpring":0,"beamDamp":0,"springExpansion":5000,"dampExpansion":14,"tag":"usgrappler_cord"},')
-    w(f'        ["ugn{G.ROWS-1}_0","uga4r"],["ugn{G.ROWS-1}_{G.COLS-1}","uga4l"],')
+    w('        ["ugcr","uga4r"],["ugcl","uga4l"],')
+    w('        //snap hooks at the net corners: open when the caught wheel pulls the net away (controller)')
+    w('        {"springExpansion":20000,"dampExpansion":14,"tag":"usgrappler_hook"},')
+    w(f'        ["ugcr","ugn{G.ROWS-1}_0"],["ugcl","ugn{G.ROWS-1}_{G.COLS-1}"],')
 
     # tether --------------------------------------------------------------------------------------
     w('        //tether: accordion-stitched strap. Each edge yields at a set force until it is twice as long, then holds')
