@@ -290,10 +290,10 @@ def build_arms():
         channel(f"Arm_LowerChannel_{sd}", M, "ARMS", a, b, sx, .070, .066)
         front = lambda s, dx=0, off=0: a.lerp(b, (s + .03) / (G.S_ELBOW + .065)) + V((dx, -.001 - off, 0))
         # screwed cover strip on the front face and the cover plate over the elbow
-        for nm, s0, s1, w in ((f"Arm_CoverStrip_{sd}", .03, .36, .040), (f"Arm_ElbowCover_{sd}", .50, .625, .074)):
+        for nm, s0, s1, w in ((f"Arm_CoverStrip_{sd}", .03, .36, .040), (f"Arm_ElbowCover_{sd}", G.S_ELBOW - .10, G.S_ELBOW + .025, .074)):
             p, q = front(s0), front(s1); x = V((1, 0, 0))
             solid(nm, M, "ARMS", "black", [p - x * w / 2, p + x * w / 2, q + x * w / 2, q - x * w / 2], (q - p).cross(x), .004, bevel=.001)
-        for i, s in enumerate((.055, .335, .525, .60)): bolt(f"Screw_ArmCover_{sd}{i}", M, front(s, 0, .003), (0, -1, -.05), .0055, washer=False, head="round")
+        for i, s in enumerate((.055, .335, G.S_ELBOW - .075, G.S_ELBOW)): bolt(f"Screw_ArmCover_{sd}{i}", M, front(s, 0, .003), (0, -1, -.05), .0055, washer=False, head="round")
         # pivot ear doubled with a reinforcement plate
         lathe(f"Arm_PivotEar_{sd}", M, "PIVOTS", "black", (sx * .418, PY, PZ), (sx * .447, PY, PZ), [(0, .036), (1, .036)], 26, bevel=.0012)
         e = N["uga2l"] if sx > 0 else N["uga2r"]
@@ -301,7 +301,7 @@ def build_arms():
         lathe(f"Elbow_Pin_{sd}", M, "PIVOTS", "zinc", e + V((0, .004, 0)), e + V((0, .070, 0)), [(0, .010), (1, .010)], 16); bolt(f"Elbow_PinHead_{sd}", M, e + V((0, -.004, 0)), (0, -1, 0), .012); bolt(f"Elbow_LockNut_{sd}", M, e + V((0, .068, 0)), (0, 1, 0), .011)
         tube(f"Elbow_Bushing_{sd}", M, "PIVOTS", "plastic", e + V((0, .010, 0)), e + V((0, .060, 0)), .0145, 16)
         box(f"Elbow_StopBlock_{sd}", M, "PIVOTS", "black", e + V((-sx * .018, .035, -.050)), (.016, .030, .022)); box(f"Elbow_StopPad_{sd}", M, "PIVOTS", "rubber", e + V((-sx * .018, .035, -.037)), (.014, .026, .005))
-        for i, s in enumerate((.43, .48)): bolt(f"Bolt_ArmInner_{sd}{i}", M, arm_pt(s, sx, .038) - V((sx * .037, 0, 0)), (-sx, 0, 0), .007)
+        for i, s in enumerate((G.S_ELBOW - .17, G.S_ELBOW - .12)): bolt(f"Bolt_ArmInner_{sd}{i}", M, arm_pt(s, sx, .038) - V((sx * .037, 0, 0)), (-sx, 0, 0), .007)
         # upper strut lug
         u = N["uga6l"] if sx > 0 else N["uga6r"]
         solid(f"Strut_UpperLug_{sd}", M, "ACTUATORS", "black", [(sx * .451, u.y + y, u.z + z) for y, z in ((-.012, -.022), (.020, -.014), (.020, .014), (-.012, .024))], (1, 0, 0), .006)

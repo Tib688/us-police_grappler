@@ -18,7 +18,7 @@ RAIL = {("ugf1", "ugf2", "ugpv", "ugf4"): ("f1", "f11"), ("ugf1", "ugf2"): ("f2"
 
 # ---- frame and arms ----------------------------------------------------------------------------
 PY, PZ, PX = -2.42, 0.38, 0.46        # pivot line and half pivot width
-S_ELBOW, S_TIP = 0.60, 1.02           # distances along the arm
+S_ELBOW, S_TIP = 0.68, 1.15           # distances along the arm, scaled from photos (+-10 %)
 ELBOW_X = 0.545
 TIP_X_STOWED, TIP_X_OPEN = 0.605, 0.80   # open: scaled from the photos with the reported 52 in rung
 BEND = 0.12
@@ -42,8 +42,9 @@ def half_width(s):
 ROWS, COLS = 6, 7                     # six rungs (reported), seven nodes each
 RUNG = 1.32                           # m, reported 52 in
 CELL_X = RUNG / (COLS - 1)            # 0.22
-PITCH = 0.16                          # rung spacing, photo estimate
-TAIL = 0.70                           # loose rear loops; with the rungs the side straps total 1.5 m (reported 5 ft)
+PITCH = 0.18                          # rung spacing, photo estimate
+FOLD = 0.16                           # height of the folded net in the tray
+TAIL = 0.60                           # loose rear loops; with the rungs the side straps total 1.5 m (reported 5 ft)
 NET_Z = 0.42
 LAYER = 0.009
 HOOK = 0.14                           # steel cable between arm tip and net corner, photo estimate
@@ -52,7 +53,7 @@ HOOK = 0.14                           # steel cable between arm tip and net corn
 def net_node(r, c):
     """Packed position behind the front plate: rungs in layers, the slack folded up near both ends."""
     x, up = ((0, 0), (.22, 0), (.335, .09), (.43, 0))[abs(c - 3)]
-    return (math.copysign(x, c - 3), PY + .012 - LAYER * r, NET_Z + up + PITCH * (r % 2))
+    return (math.copysign(x, c - 3), PY + .012 - LAYER * r, NET_Z + up + FOLD * (r % 2))
 
 
 # ---- tether ------------------------------------------------------------------------------------

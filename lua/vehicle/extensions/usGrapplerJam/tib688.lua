@@ -54,6 +54,8 @@ end
 local function jam(owner, name, contacts)
   local j = jams[owner]
   if not j then
+    -- late message of a net that is already gone or left behind
+    if contacts == 0 or jams["left" .. tostring(owner) .. name] then return end
     local wd = findWheel(name)
     if not wd then return end
     local device
@@ -65,6 +67,7 @@ local function jam(owner, name, contacts)
     log("I", "usGrapplerJam_tib688", "net in wheel " .. name)
   end
   j.contacts = contacts
+  j.most = math.max(j.most or 0, contacts)
 end
 
 local function release(owner)
@@ -79,6 +82,7 @@ end
 local function abandon(owner)
   untag(owner)
   if jams[owner] then
+    jams[owner].contacts = jams[owner].most   -- the couplers went with the police vehicle, the webbing did not
     jams["left" .. tostring(owner) .. jams[owner].name] = jams[owner]
     jams[owner] = nil
   end

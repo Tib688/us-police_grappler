@@ -18,7 +18,7 @@ local TIE_SPRING, TIE_DAMP = 4000, 8
 local PACK_SPRING, PACK_DAMP = 3000, 6
 local HOOK_SPRING, HOOK_DAMP = 20000, 14
 local RELEASE_SPRING, RELEASE_DAMP = 300000, 20
-local PIVOT_TO_TIP = 0.94            -- m, with the tips swung out
+local PIVOT_TO_TIP = 1.07            -- m, with the tips swung out
 local HOOK = 0.14                    -- m, cable between arm tip and net corner
 local LOWER_TIMEOUT = 5              -- s before a drop that does not finish counts as blocked, TUNED
 local RAISE_SPEED = 0.28             -- m/s of the check link: an officer lifting the arms, TUNED
@@ -95,8 +95,23 @@ local function toTarget(id, fn, args)
   obj:queueObjectLuaCommand(id, string.format("extensions.load('usGrapplerJam_tib688') extensions.usGrapplerJam_tib688.%s(%d%s)", fn, objectId, args or ""))
 end
 
-local function sound(name, node, volume, pitch)
-  if M.sound then M.sound(name, node, volume, pitch) end
+-- own sound files, one 3D source each, fixed to the part that makes the noise
+local SOUND_NODE = {lock = "ugf5", release = "ugf5", strut = "uga6r", hinge = "ugpvr", stop = "uga2", net = "uga1", tension = "ugt0_0", payout = "ugt0_0",
+  snap = "ugt0_0", reload = "ugf1"}
+local sources = {}
+
+local function initSounds()
+  for name, node in pairs(SOUND_NODE) do
+    sources[name] = sources[name] or obj:createSFXSource("/vehicles/common/usgrappler_tib688/sounds/" .. name .. ".ogg", "AudioDefault3D", "usgrappler_" .. name, beamstate.nodeNameMap[node] or 0)
+  end
+end
+
+local function sound(name, volume, pitch)
+  local s = sources[name]
+  if not s then return end
+  obj:setVolumePitch(s, volume or 0.8, pitch or 1)
+  obj:stopSFX(s)
+  obj:playSFX(s)
 end
 
 local function setState(new, why)
@@ -379,7 +394,7 @@ local function onCouplerAttached(nodeId, obj2id, obj2nodeId)
     target = {id = seek.id, wheel = seek.wheel}
     if setState(S.CAPTURED) then
       message("Net caught the rear wheel")
-      sound("tension", nodeId)
+      sound("tension")
     end
   end
   if state == S.CAPTURED then
@@ -461,7 +476,7 @@ local function updateTether(dt)
   if state == S.CAPTURED then
     if measured.payout > (measured.lastPayout or 0) + 0.15 then
       measured.lastPayout = measured.payout
-      sound("payout", nil, 0.5 + 0.5 * min(1, measured.tension / 10000))
+      sound("payout", 0.5 + 0.5 * min(1, measured.tension / 10000), 0.94 + 0.12 * math.random())
     end
   end
 end
@@ -718,6 +733,7 @@ local function init(data)
 end
 
 M.init = init
+M.initSounds = initSounds
 M.reset = resetState
 M.update = update
 M.updateGFX = updateGFX

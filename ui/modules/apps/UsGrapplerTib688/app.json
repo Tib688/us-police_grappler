@@ -1,0 +1,22 @@
+{
+  "domElement": "<us-grappler-tib688></us-grappler-tib688>",
+  "name": "Police Tire Net",
+  "types": [
+    "ui.apps.categories.vehicle_info"
+  ],
+  "description": "State of the tire-net bumper: arms, net, caught wheel, tether and net replacement.",
+  "css": {
+    "left": "20px",
+    "top": "260px",
+    "width": "300px",
+    "height": "290px",
+    "min-width": "240px",
+    "min-height": "232px"
+  },
+  "author": "Tib688",
+  "version": "2.0",
+  "directive": "usGrapplerTib688",
+  "category": "Vehicle",
+  "isAuxiliary": false,
+  "interactive": "no"
+}
