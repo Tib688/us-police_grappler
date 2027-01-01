@@ -1,5 +1,24 @@
 # Changelog
 
+## 2.3 (in work, not released)
+
+### Fixed (BeamMP, from the logs of a real two-player session)
+
+- **Unit torn off for one player only.** The copy of the police car on the other PCs worked out its own damage. Its unit now only breaks when the real one does.
+- **Net torn off seconds after a catch.** Small position corrections counted as a pull or as a lost grip. The net now takes hold again and only comes off after 2.5 s without contact.
+- **Cylinder stuttering, its sound starting over and over.** Copies now follow the real cylinder instead of judging for themselves, and get its position four times a second while it moves.
+- **Straps of different length on each PC.** Copies take over the strap length of the real unit.
+
+### Added
+
+- **Ten more stock police vehicles** with a ready configuration, see [COMPATIBILITY](COMPATIBILITY.md).
+- **Adapters for five cars of other authors**, as a separate zip with only our own files.
+
+### Changed
+
+- **All eleven sounds are new**, built from real recordings in the public domain. Sources: [SOUND_SOURCES](SOUND_SOURCES.md).
+- **Hardware and textures**: nuts with threads, spring washers, hex sockets, hydraulic fittings and tie rods; zinc, bare steel, scratches, chips and dust.
+
 ## 2.2.1
 
 ### Fixed

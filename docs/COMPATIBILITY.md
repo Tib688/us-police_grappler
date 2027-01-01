@@ -7,6 +7,17 @@ Built and tested on BeamNG.drive 0.41.0.0 (build 332972), Windows. Other version
 | Gavril D-Series (`pickup`) | front bumper accessory | Ranger Tire Net |
 | Gavril Roamer (`roamer`) | front bumper accessory | Sheriff Tire Net |
 
+Since 2.3, in the slot "Additional Modification": **fitted by measuring the vehicle files, not yet seen in the game.**
+
+| Vehicle | Ready-made configuration |
+|---|---|
+| `bastion`, `fullsize`, `legran`, `midsize`, `lansdale`, `van`, `etk800`, `sunburst2` | Police Tire Net |
+| `wendover` | Interceptor Tire Net |
+| `hopper` | Sheriff Tire Net |
+| Add-on zip: `ARtahoe21`, `ARexplorer18`, `ct5`, `AR14charger`, `crownvic` (cars of other authors, needed as well) | Police or Sheriff Tire Net |
+
+On these cars take off the push bar: it stands where the unit goes. The ready configurations have none.
+
 - Bumpers without that slot (Roamer sport and off-road) cannot carry the unit.
 - The unit takes the place of other front accessories such as bull bars.
 - These are stand-ins for the full-frame trucks the real unit is sold for. Nothing here means the manufacturer approves them.
