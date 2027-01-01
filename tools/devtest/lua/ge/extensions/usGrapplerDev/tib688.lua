@@ -13,7 +13,7 @@ local function drive(veh, lane, throttle, brake)
   veh:queueLuaCommand(string.format("input.event('steering',%f,2) input.event('throttle',%f,2) input.event('brake',%f,2) input.event('parkingbrake',0,2)", steer, throttle, brake))
 end
 
--- o = {police, target, speed, closing, gap, offset, policeBrake, targetThrottle, time}
+-- o = {police, target, speed, closing, gap, offset, policeBrake, targetThrottle, time, swerve}   swerve: metres the caught car pulls aside
 function M.start(o)
   M.st = nil   -- otherwise the last run's status ends the new chase at once
   local a, b = getObjectByID(o.police), getObjectByID(o.target)
@@ -39,7 +39,8 @@ function M.onUpdate(dtReal, dtSim)
   a:queueLuaCommand("local o={} for i=1,28,2 do local b=beamstate.tagBeamMap.usgrappler_tether[i] o[#o+1]=string.format('%.1f/%.0f',obj:getBeamRestLength(b)/obj:getBeamRefLength(b),obj:getBeamStress(b)/100) end obj:queueGameEngineLua('usGrapplerDev_tib688.seg='..string.format('%q',table.concat(o,' ')))")
   b:queueLuaCommand("local s={} for i,w in pairs(wheels.wheels) do s[#s+1]=string.format('%s %.1f/%.0f',w.name,w.angularVelocity*w.wheelDir,w.frictionTorque) end obj:queueGameEngineLua('usGrapplerDev_tib688.wh='..string.format('%q',table.concat(s,' ')))")
   local st = M.st and jsonDecode(M.st) or {}
-  if st.state == "CAPTURED" and run.phase == "approach" then run.phase = "hold" run.caughtAt = run.t run.v0 = va run.pos0 = vec3(a:getPosition()) end
+  if not run.caughtGap and (st.state == "CAPTURED" or st.state == "CAPTURE_PENDING") then run.caughtGap = (vec3(b:getPosition()) - vec3(a:getPosition())):dot(run.fwd) end   -- first contact
+  if st.state == "CAPTURED" and run.phase == "approach" then run.phase = "hold" run.caughtAt = run.t run.offset = run.offset + (run.swerve or 0) run.v0 = va run.pos0 = vec3(a:getPosition()) end
   if run.phase == "approach" then
     drive(a, 0, clamp((run.speed + run.closing - va) * 0.3, 0, 1), 0)
     drive(b, run.offset, clamp((run.speed - vb) * 0.3, 0, 1), 0)
@@ -56,7 +57,7 @@ end
 function M.report(step)
   local r = M.result or run
   if not r then return "none" end
-  local o = {string.format("phase=%s caughtAt=%s v0=%s stop=%s dist=%s", r.phase, tostring(r.caughtAt), tostring(r.v0), tostring(r.stop), tostring(r.dist))}
+  local o = {string.format("phase=%s caughtAt=%s v0=%s stop=%s dist=%s caughtGap=%s", r.phase, tostring(r.caughtAt), tostring(r.v0), tostring(r.stop), tostring(r.dist), tostring(r.caughtGap))}
   local nextT = 0
   for _, l in ipairs(r.log) do
     if l.t >= nextT then

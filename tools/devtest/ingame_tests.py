@@ -1,6 +1,8 @@
 """In-game tests. They drive a running BeamNG.drive through its local test port (-enablemcp, 127.0.0.1:29292).
 Setup and meaning of every case: docs/TEST_PLAN.md.   Usage: python ingame_tests.py [-o results.json] CASE [CASE ...] | list"""
 import json, os, re, sys, time, urllib.request
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import crossings
 
 ST = "controller.getControllerSafe('usGrappler_tib688')"
 RIG = "usGrapplerDev_tib688"
@@ -52,14 +54,22 @@ local p=vec3(a:getPosition())+f*{gap}+r*{offset} local b=core_vehicles.spawnNewV
     time.sleep(2.2); return int(i)
 
 
-def chase(tid, speed=12, closing=3, offset=-.75, brake=.5, thr=.5, T=5):
-    lua(f"{RIG}.start({{police=be:getPlayerVehicleID(0),target={tid},speed={speed},closing={closing},offset={offset},policeBrake={brake},targetThrottle={thr},time={T}}})")
+def chase(tid, speed=12, closing=3, offset=-.75, brake=.5, thr=.5, T=5, swerve=0):
+    lua(f"{RIG}.start({{police=be:getPlayerVehicleID(0),target={tid},speed={speed},closing={closing},offset={offset},policeBrake={brake},targetThrottle={thr},time={T},swerve={swerve}}})")
 
 
 def until_done(T):
     end = time.time() + T * 2 + 8
     while time.time() < end and lua(f"return {RIG}.running()") != "false": time.sleep(.3)
     return lua(f"return {RIG}.report(50)").splitlines()[0]
+
+
+def recover():
+    """Ask for the removal of the net until it is accepted. The slack tether lets both cars roll for about a second, and the unit refuses while they move."""
+    for _ in range(12):
+        s = do("recoverNet")
+        if s["state"] != "TETHER_RELEASED": break
+    return s
 
 
 def still(*ids):
@@ -76,7 +86,7 @@ def capture(pmodel="pickup", tmodel="fullsize", gap=8, **k):
 def net_edge():
     """Front corners of the net seen from the truck: reach ahead of the pivots and width, and distance to the arm tips."""
     return json.loads(lua('''local p=be:getPlayerVehicle(0) local d=usGrappler_tib688.getDevices()[p:getID()].nodes local function q(k) return vec3(p:getNodeAbsPositionXYZ(d[k])) end local f=vec3(p:getDirectionVector())
-return jsonEncode({reach=((q"ugn5_0"+q"ugn5_6")*.5-q"ugpvr"):dot(f),width=(q"ugn5_0"-q"ugn5_6"):length(),right=(q"ugn5_0"-q"uga4r"):length(),left=(q"ugn5_6"-q"uga4l"):length()})'''))
+return jsonEncode({reach=((q"ugn5_0"+q"ugn5_12")*.5-q"ugpvr"):dot(f),width=(q"ugn5_0"-q"ugn5_12"):length(),right=(q"ugn5_0"-q"uga4r"):length(),left=(q"ugn5_12"-q"uga4l"):length()})'''))
 def spread(e): return e["reach"] > .75 and 1.1 < e["width"] < 1.5 and max(e["right"], e["left"]) < .3
 
 
@@ -105,7 +115,7 @@ def deploy_raise(model="pickup"):
     """Arms drop, tips open, net clears the road; unused net can be folded back"""
     police(model); do("toggleArmed"); v(ST + ".deploy()"); s = wait(lambda q: q["state"] == "DEPLOYED", 4); time.sleep(1)
     h = lua('''local p=be:getPlayerVehicle(0) local m={} for _,n in pairs(core_vehicle_manager.getVehicleData(p:getID()).vdata.nodes) do if n.name then m[n.name]=p:getNodeAbsPositionXYZ(n.cid) end end
-local function z(k) local q=vec3(p:getNodeAbsPositionXYZ(usGrappler_tib688.getDevices()[p:getID()].nodes[k])) return q.z end return jsonEncode({tip=z("uga4r"),lead=z("ugn5_0"),mid=z("ugn5_3")})''')
+local function z(k) local q=vec3(p:getNodeAbsPositionXYZ(usGrappler_tib688.getDevices()[p:getID()].nodes[k])) return q.z end return jsonEncode({tip=z("uga4r"),lead=z("ugn5_0"),mid=z("ugn5_6")})''')
     e = net_edge(); v(ST + ".raise()"); r = wait(lambda q: q["state"] == "ARMED", 9); h = json.loads(h); v(ST + ".deploy()"); wait(lambda q: q["state"] == "DEPLOYED", 4); time.sleep(1); g = net_edge()
     return spread(e) and spread(g) and s["state"] == "DEPLOYED" and .03 < h["tip"] < .25 and .03 < h["lead"] < .25 and r["state"] == "ARMED" and r["net"] == "new", {"height_m": {k: round(x, 3) for k, x in h.items()}, "after_raise": r["state"], "net": {a: round(x, 2) for a, x in e.items()}, "net_second_time": {a: round(x, 2) for a, x in g.items()}}
 
@@ -185,7 +195,7 @@ local r=usGrappler_tib688.rearWheels(b:getID()) local o={{}} if r then for _,w i
 def watch(tid):
     """Every frame: how near each wheel of the target comes to the front edge of the net, along the road, and how far beside its middle it is then."""
     lua(f'''{RIG}.near={{}} local w=core_vehicle_manager.getVehicleData({tid}).vdata.wheels {RIG}.follow=function() local p,o=be:getPlayerVehicle(0),getObjectByID({tid}) if not o then return end local d=usGrappler_tib688.getDevices()[p:getID()].nodes
-local function q(v,k) return vec3(v:getNodeAbsPositionXYZ(k)) end local m=(q(p,d.ugn5_0)+q(p,d.ugn5_6))*.5 local f=vec3(p:getDirectionVector()) local r=f:cross(vec3(0,0,1))
+local function q(v,k) return vec3(v:getNodeAbsPositionXYZ(k)) end local m=(q(p,d.ugn5_0)+q(p,d.ugn5_12))*.5 local f=vec3(p:getDirectionVector()) local r=f:cross(vec3(0,0,1))
 for _,x in pairs(w) do local e=(q(o,x.node1)+q(o,x.node2))*.5-m local a=math.abs(e:dot(f)) local n={RIG}.near[x.name] if not n or a<n[1] then {RIG}.near[x.name]={{a,e:dot(r)}} end end end return 1''')
 def near():
     n = json.loads(lua(f"{RIG}.follow=nil return jsonEncode({RIG}.near)")); return {k: [round(a, 2) for a in x] for k, x in sorted(n.items())}
@@ -219,9 +229,9 @@ def drop_on_bumper():
 
 @case
 def arms_on_moving_bumper():
-    """Arms lowered late, onto the bumper of a van being closed on: caught, net properly open, or the bent tip reported"""
+    """Arms lowered late, onto the bumper of a van being closed on: caught, net properly open, or the fault reported (bent tip, arms blocked)"""
     police(); tid = target("van", 8, -.8); chase(tid, offset=-.8, T=4); time.sleep(5); s = st(); e = net_edge()
-    return s["state"] == "CAPTURED" or (s["state"] == "FAULT" and "bent" in str(s.get("reason"))) or (s["state"] == "DEPLOYED" and spread(e)), {**short(s), "net": {a: round(x, 2) for a, x in e.items()}}
+    return s["state"] == "CAPTURED" or (s["state"] == "FAULT" and re.search("bent|blocked", str(s.get("reason")))) or (s["state"] == "DEPLOYED" and spread(e)), {**short(s), "net": {a: round(x, 2) for a, x in e.items()}}
 
 
 @case
@@ -236,9 +246,9 @@ def lateral_sweep():
 @case
 def full_service():
     """Shipped configuration with its real times: 30 s removal, 300 s net change"""
-    police(pc="usgrappler_tib688_d10_4wd_parkranger"); tid = target("fullsize"); chase(tid); until_done(5); still(tid); a = st(); do("releaseTether"); do("recoverNet"); t = time.time()
+    police(pc="usgrappler_tib688_d10_4wd_parkranger"); tid = target("fullsize"); chase(tid); until_done(5); still(tid); a = st(); do("releaseTether"); r = recover(); t = time.time()
     b = wait(lambda q: q["state"] == "NET_SPENT", 50); t1 = time.time() - t; v(ST + ".raise()"); wait(lambda q: q["motion"] == "up", 9); do("installNet"); t = time.time()
-    c = wait(lambda q: q["state"] == "READY", 420); t2 = time.time() - t; return a["state"] == "CAPTURED" and 25 < t1 < 40 and 290 < t2 < 330 and c["net"] == "new", {"removal_s": round(t1, 1), "change_s": round(t2, 1), "state": c["state"], "net": c["net"]}
+    c = wait(lambda q: q["state"] == "READY", 420); t2 = time.time() - t; return a["state"] == "CAPTURED" and r["state"] == "RECOVERING" and 25 < t1 < 40 and 290 < t2 < 330 and c["net"] == "new", {"removal_s": round(t1, 1), "change_s": round(t2, 1), "state": c["state"], "net": c["net"]}
 
 
 @case
@@ -252,7 +262,7 @@ def service_cycle():
     """Release, refusals, recovery, no reuse of the spent net, timed refit, second deployment"""
     tid, s, _ = capture(); still(tid); log = [("caught", s["state"])]
     def step(n, q): log.append((n, q["state"])); return q
-    a = step("install while attached", do("installNet")); b = step("raise while attached", do("raise")); c = step("release", do("releaseTether")); r = step("recover", do("recoverNet"))
+    a = step("install while attached", do("installNet")); b = step("raise while attached", do("raise")); c = step("release", do("releaseTether")); r = step("recover", recover())
     e = step("recovered", wait(lambda q: q["state"] == "NET_SPENT", 6)); jm = jam(tid); f = step("install with arms down", do("installNet")); g = step("arm a spent net", do("toggleArmed"))
     v(ST + ".raise()"); step("raised", wait(lambda q: q["motion"] == "up", 9)); h = step("deploy a spent net", do("deploy")); i = do("installNet")
     for _ in range(20):
@@ -262,6 +272,19 @@ def service_cycle():
     do("toggleArmed"); v(ST + ".deploy()"); m = step("second use", wait(lambda q: q["state"] == "DEPLOYED", 4)); time.sleep(1); w = net_edge()
     ok = a["state"] == b["state"] == "CAPTURED" and c["state"] == "TETHER_RELEASED" and e["state"] == f["state"] == g["state"] == h["state"] == "NET_SPENT" and h["motion"] == "up" and not jm and k["net"] == "new" and abs(k["length"] - 4.55) < .05 and m["state"] == "DEPLOYED" and spread(w)
     return ok, {"steps": log, "refit_s": round(dt, 1), "tether_after_refit_m": round(k["length"], 2), "second_net": {a: round(x, 2) for a, x in w.items()}}
+
+
+@case
+def fold_cycles():
+    """Unused net folded back and dropped again 7 times: it opens every time, and no strap is left outside the tray"""
+    police(); do("toggleArmed"); off = []
+    for _ in range(7):
+        v(ST + ".deploy()"); s = wait(lambda q: q["state"] in ("DEPLOYED", "FAULT"), 3.5); time.sleep(.6); e = net_edge()
+        if s["state"] != "DEPLOYED" or not spread(e): return False, {"cycle": len(off), **short(s), "net": e, "furthest_cm": off}
+        v(ST + ".raise()"); wait(lambda q: q["state"] in ("ARMED", "FAULT"), 9); off.append(ask("""(function() local m,w=beamstate.nodeNameMap,0 local function P(n) return vec3(obj:getNodePosition(m[n])) end local function H(n) return vec3(v.data.nodes[m[n]].pos) end
+local function frame(G) local o=G("ugpvr") local x=(G("ugpvl")-o):normalized() local y=x:cross(G("ugf3r")-o):normalized() return o,x,y,y:cross(x) end local o,x,y,z=frame(P) local p,a,b,c=frame(H)
+for n in pairs(m) do if n:find("^ug[nty]") then local d,e=P(n)-o,H(n)-p w=math.max(w,(vec3(d:dot(x),d:dot(y),d:dot(z))-vec3(e:dot(a),e:dot(b),e:dot(c))):length()) end end return w*100 end)()"""))
+    return max(off) < 4, {"furthest_cm": [round(x, 1) for x in off]}
 
 
 @case
@@ -333,8 +356,8 @@ def slow_motion():
 
 @case
 def low_fps():
-    """Frames held back 75 ms each. The game then simulates its maximum of 50 ms per frame, the coarsest step there is"""
-    police(); tid = target("fullsize"); lua(f"{RIG}.follow=function() local e=os.clockhp()+0.075 while os.clockhp()<e do end end")
+    """Frames held back 90 ms each. The game then simulates its maximum of 50 ms per frame, the coarsest step there is"""
+    police(); tid = target("fullsize"); lua(f"{RIG}.follow=function() local e=os.clockhp()+0.09 while os.clockhp()<e do end end")
     chase(tid, T=6); until_done(8); s = st(); n = json.loads(lua(f"local r={RIG}.result local n,t=0,0 for _,l in ipairs(r.log) do n=n+1 t=t+l.dt end return jsonEncode({{n/t}})"))[0]; lua(f"{RIG}.follow=nil")
     return s["state"] == "CAPTURED" and n < 21, {**short(s), "frames_per_simulated_second": round(n, 1)}
 
@@ -372,9 +395,104 @@ def mission_end():
     time.sleep(3); n = lua("return usGrappler_tib688 and tableSize(usGrappler_tib688.getDevices()) or 0"); lua("extensions.load('ui_visibility')"); police(); m = lua("return tableSize(usGrappler_tib688.getDevices())"); a = do("toggleArmed"); return m == "1" and a["state"] == "ARMED", {"caught_before": s["state"], "devices_after_load": n, "after_spawn": m}
 
 
+PLAY = """usGrapplerDev_tib688.arms={} usGrapplerDev_tib688.follow=function() local p=be:getPlayerVehicle(0) local d=usGrappler_tib688.getDevices()[p:getID()].nodes local function q(k) return vec3(p:getNodeAbsPositionXYZ(d[k])) end
+local o=(q"ugpvr"+q"ugpvl")*.5 local x=(q"ugpvl"-q"ugpvr"):normalized() local y=x:cross(q"ugf3r"-q"ugpvr"):normalized() local z=y:cross(x) local r,low={},9 for i,k in ipairs{"uga2r","uga2l","uga4r","uga4l"} do local e=q(k)-o r[i*3-2],r[i*3-1],r[i*3]=e:dot(x),e:dot(y),e:dot(z) low=math.min(low,q(k).z) end r[13]=low
+local A=usGrapplerDev_tib688.arms A[#A+1]=r end return 1"""
+
+
+def play():
+    """Largest movement of elbows and tips against the frame since the last call, in mm: sideways, along, up; and the lowest height of the arms."""
+    a = json.loads(lua(f"local a=jsonEncode({RIG}.arms) {RIG}.arms={{}} return a")); r = lambda i: (max(s[i] for s in a) - min(s[i] for s in a)) * 1000
+    return {"elbow_mm": [round(max(r(i), r(i + 3))) for i in range(3)], "tip_mm": [round(max(r(i + 6), r(i + 9))) for i in range(3)], "lowest_cm": round(min(s[12] for s in a) * 100, 1)}
+
+
+@case
+def arms_rigid(model="pickup", out=False):
+    """Lowered arms stay put: 2 s swerving at 16 m/s, then full braking. Under braking the nose dives until the tips scrape the road"""
+    police(model); do("toggleArmed"); v(ST + ".deploy()"); wait(lambda q: q["state"] == "DEPLOYED", 4); time.sleep(.8)
+    if out: v(ST + ".toggleExtend()"); wait(lambda q: q["extension"] >= .399, 4); time.sleep(.3)
+    lua("local p=be:getPlayerVehicle(0) local f=vec3(p:getDirectionVector())*16 p:applyClusterVelocityScaleAdd(p:getRefNodeId(),0,f.x,f.y,0) return 1"); v("input.event('parkingbrake',0,2) input.event('throttle',.4,2) input.event('steering',.25,2)"); lua(PLAY); time.sleep(1)
+    v("input.event('steering',-.3,2)"); time.sleep(1); a = play(); v("input.event('steering',0,2) input.event('throttle',0,2) input.event('brake',1,2)"); time.sleep(2); b = play(); lua(f"{RIG}.follow=nil return 1"); s = st()
+    return max(a["elbow_mm"]) < (20 if out else 12) and max(a["tip_mm"]) < (35 if out else 20) and max(b["elbow_mm"]) < 60 and s["state"] == "DEPLOYED", {"swerving": a, "braking": b, **short(s)}
+
+
+@case
+def arms_rigid_extended():
+    """The same with the cylinder fully out"""
+    return arms_rigid("pickup", True)
+@case
+def arms_rigid_roamer():
+    """The same on the Roamer"""
+    return arms_rigid("roamer")
+
+
+@case
+def extend_cycle(model="pickup"):
+    """Cylinder: refused with the arms up, 0.40 m out, stops half way on a second press, pulls in by itself before the arms are raised"""
+    police(model); do("toggleArmed"); a = do("toggleExtend"); v(ST + ".deploy()"); wait(lambda q: q["state"] == "DEPLOYED", 4); time.sleep(.8); e0 = net_edge(); v(ST + ".toggleExtend()"); b = wait(lambda q: q["extension"] >= .399, 4); time.sleep(.3); e1 = net_edge()
+    v(ST + ".toggleExtend()"); time.sleep(.8); c = do("toggleExtend"); time.sleep(.5); d = st(); v(ST + ".raise()"); r = wait(lambda q: q["state"] == "ARMED", 12); v(ST + ".deploy()"); wait(lambda q: q["state"] == "DEPLOYED", 4); time.sleep(.8); e2 = net_edge()
+    return a["extension"] == 0 and b["state"] == "DEPLOYED" and .36 < e1["reach"] - e0["reach"] < .44 and abs(e1["width"] - e0["width"]) < .05 and .05 < c["extension"] < .38 and abs(d["extension"] - c["extension"]) < .002 and r["state"] == "ARMED" and r["extension"] == 0 and spread(e0) and spread(e2), {
+        "reach_m": [round(x["reach"], 2) for x in (e0, e1, e2)], "width_m": [round(x["width"], 2) for x in (e0, e1, e2)], "stopped_at": round(c["extension"], 2), "after_raise": r["state"]}
+
+
+@case
+def extend_cycle_roamer():
+    """The same on the Roamer"""
+    return extend_cycle("roamer")
+
+
+def far(model, out, pmodel="pickup", offset=-.8):
+    police(pmodel); tid = target(model, 13, offset); chase(tid, offset=offset, T=8, closing=2.2)
+    wait(lambda q: q["state"] == "DEPLOYED", 4)
+    if out: v(ST + ".toggleExtend()")
+    line = until_done(8); s = st(); g = re.search(r"caughtGap=([\d.]+)", line); return s, float(g.group(1)) if g else None
+
+
+@case
+def extend_capture():
+    """Van and long-bed pickup caught with the arms out: the police truck stays further back than with the arms in"""
+    r = {}; ok = True
+    for m in ("van", "pickup"):
+        a, ga = far(m, False); b, gb = far(m, True); r[m] = {"arms_in": [a["state"], ga and round(ga, 2)], "arms_out": [b["state"], gb and round(gb, 2)]}; ok = ok and b["state"] == "CAPTURED" and gb and (not ga or gb - ga > .2)
+    return ok, r
+
+
+@case
+def extend_capture_roamer():
+    """Roamer, arms out"""
+    s, g = far("fullsize", True, "roamer", -.75); return s["state"] == "CAPTURED", {**short(s), "gap": g}
+
+
+@case
+def extend_blocked():
+    """Cylinder driven against the tires of a parked car: it stops, nothing bends, and it pulls in again"""
+    police(); do("toggleArmed"); v(ST + ".deploy()"); wait(lambda q: q["state"] == "DEPLOYED", 4); time.sleep(.8); tid = target("fullsize", 9, .38); still(tid)   # .38: both cars on one line, so the tires stand in front of the tips
+    # put the car 0.2 m in front of the tips, its tires in line with them; spawning it there would make the game move it aside
+    lua(f'''local p,o=be:getPlayerVehicle(0),getObjectByID({tid}) local n=usGrappler_tib688.getDevices()[p:getID()].nodes local f=vec3(p:getDirectionVector()) local r=f:cross(vec3(0,0,1)) local function q(x,k) return vec3(x:getNodeAbsPositionXYZ(k)) end local w={{}}
+for _,x in pairs(core_vehicle_manager.getVehicleData({tid}).vdata.wheels) do w[x.name]=x end local m=(q(o,w.RR.node1)+q(o,w.RL.node1))*.5-(q(p,n.uga4r)+q(p,n.uga4l))*.5
+local c=vec3(o:getPosition())-f*(m:dot(f)-w.RR.radius-.2)-r*m:dot(r) o:setClusterPosRelRot(o:getRefNodeId(),c.x,c.y,c.z,0,0,0,1) return 1'''); time.sleep(.5)
+    a = wait(lambda q: q["state"] in ("DEPLOYED", "FAULT"), 6); time.sleep(.5); v(ST + ".toggleExtend()"); time.sleep(2.6); b = st(); v(ST + ".toggleExtend()"); time.sleep(2.4); c = st()
+    return a["state"] == "DEPLOYED" and not b["extending"] and .02 < b["extension"] < .39 and b["state"] in ("DEPLOYED", "CAPTURED") and not b.get("reason") and c["extension"] < .01, {"tip_to_tire_before_m": .2, "stopped_at": round(b["extension"], 3), "after": round(c["extension"], 3), **short(c)}
+
+
+CONTACT = "extensions.usGrapplerContact_tib688"
+def crossed(p, t, offset, swerve, on):
+    police(p); tid = target(t, 8, offset); v(f"{CONTACT}.clear() {CONTACT}.off={'false' if on else 'true'}"); chase(tid, offset=offset, T=4.5, thr=.7, swerve=swerve, brake=.25); crossings.start(lua, RIG, tid); until_done(4.5)
+    s = st(); cut, frames = crossings.stop(lua, RIG); return {"state": s["state"], "frames": frames, **cut}
+
+
+@case
+def strap_contact():
+    """Strap pieces that cut through the caught car's bodywork while it pulls straight and aside, with the contact and without it"""
+    r = {}; n = [0, 0]
+    for a in (("pickup", "pickup", -.8, 0), ("pickup", "fullsize", -.75, 5), ("roamer", "covet", -.7, -5)) * 2:       # twice: single runs scatter
+        for on in (1, 0): x = crossed(*a, on); r.setdefault(f"{a[0]} > {a[1]} {a[3]:+d} m " + ("on" if on else "off"), []).append(x); n[on] += sum(y for k, y in x.items() if k.startswith("target"))
+    return n[1] < .5 * n[0], {"with_contact": round(n[1] / 6, 2), "without": round(n[0] / 6, 2), **r}
+
+
 @case
 def key_actions():
-    """All seven actions are registered with their keys"""
+    """All eight actions are registered with their keys"""
     police(); r = json.loads(lua("""local o={} for _,d in pairs(core_input_bindings.bindings) do for _,b in ipairs(d.contents.bindings) do if tostring(b.action):find('usgrappler_') then o[b.action]=b.control end end end return jsonEncode(o)"""))
     want = {b["action"].split("__")[-1]: b["control"] for b in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../vehicles/pickup/inputmaps/keyboard_usgrappler_tib688.json")))["bindings"]}
     got = {k.split("__")[-1]: x for k, x in r.items()}; return got == want, got
