@@ -1,31 +1,57 @@
-# US police tire net for BeamNG.drive (prototype)
+# US police tire net for BeamNG.drive
 
-A front bumper unit modelled on the current Grappler Police Bumper. It lowers a V of two arms with a net between them, the net catches a rear tire, wraps and locks the wheel, and a tether slows both vehicles down. No maker's name or logo is used. Built and tested on BeamNG.drive 0.41.
+A front bumper unit modelled on the real US police tire-net bumper. Two arms drop in front of the truck with a webbing net between
+them. The net catches one rear tire of the car ahead, winds itself around the wheel and locks it, and a tear-open tether slows both
+vehicles down. Everything is simulated: arms, net and tether are physical parts, not animations.
+
+![Deployed](docs/images/deployed_pickup.jpg)
+![Caught wheel](docs/images/caught_wheel.jpg)
+
+Unofficial. No maker's name or logo is used, and no manufacturer is involved. Built and tested on BeamNG.drive 0.41.0.0.
 
 ## Install
 
-Copy `dist/us_police_tire_net_tib688.zip` into `%LOCALAPPDATA%\BeamNG\BeamNG.drive\current\mods`, without unpacking it.
+1. Remove version 1 if you have it.
+2. Copy `dist/us_police_tire_net_tib688.zip` into `%LOCALAPPDATA%\BeamNG\BeamNG.drive\current\mods`. **Do not unpack it.**
+3. Start the game and pick **D-Series "Ranger Tire Net"** or **Roamer "Sheriff Tire Net"**.
 
-Ready-made vehicles: **Roamer "Sheriff Tire Net"** and **D-Series "Ranger Tire Net"**. On other Roamers and D-Series, pick "Police Tire Net Bumper (US)" in the front bumper accessory slot. The Roamer sport and off-road bumpers do not have that slot.
+On other D-Series and Roamers, choose "Police Tire Net Bumper (US)" in the front bumper accessory slot.
+For the panel: Escape menu > UI Apps > add "Police Tire Net".
 
 ## Use
 
 | Key | Action |
 |---|---|
-| Shift+G | Arm / safe |
-| G | Lower / raise the arms (only when armed) |
+| Shift+G | Arm / make safe (pulls or fits the safety pins) |
+| G | Lower the arms |
+| K | Raise the arms (standing still) |
 | Alt+G | Release the tether |
-| Shift+H | Fit a new net (when stopped) |
+| Shift+H | Remove the used net from the wheel (standing still) |
+| Alt+H | Fit a new net (standing still, arms up) |
+| Shift+K | Show the state |
 
-1. Arm, then lower the arms while still about 10 m behind the car. Lowering them against its bumper blocks them.
-2. Close in slowly and put the net against a rear tire.
+1. Arm, then lower the arms about 10 m behind the car. Dropped onto its bumper, they can bend.
+2. Close in slowly with a rear tire between your headlights, up to 1.1 m off line.
 3. Once it is caught, brake smoothly.
-4. Release the tether, drive clear, stop, and fit a new net.
+4. Release the tether. With both vehicles standing and less than 15 m apart, remove the net. Raise the arms, fit a new net.
+
+Each net works once. A new one takes 5 minutes, as the maker states. To shorten it: tuning menu > "Net replacement time" and "Net removal time".
+
+## Known limitations
+
+- The webbing creases in straight facets around the wheel and does not collide with itself.
+- No reduced-detail models at a distance.
+- Strut force, tear force and cable strength are not published. Those values are tuned to match reported results.
+- Not tested: multiplayer, other game versions, curved or angled pursuits. Full list: [TEST_RESULTS](docs/TEST_RESULTS.md).
+
+## Documentation
+
+[Research and sources](docs/REAL_WORLD_RESEARCH.md) · [Audit of v1](docs/AUDIT_REPORT.md) · [Architecture](docs/TECHNICAL_ARCHITECTURE.md) ·
+[Physics](docs/PHYSICS.md) · [Blender model](docs/BLENDER_MODEL.md) · [Compatibility](docs/COMPATIBILITY.md) ·
+[Test plan](docs/TEST_PLAN.md) · [Test results](docs/TEST_RESULTS.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Changelog](docs/CHANGELOG.md)
 
 ## Rebuild
 
-- `python tools/package.py` rebuilds the JBeam and the zip.
-- `tools/build_model.py` (run inside Blender) and `tools/gen_textures.py` rebuild the model and textures.
-- `tools/devtest/` is the two-car test rig. It is not part of the zip.
-
-Research, sources and known gaps: `docs/research/`. Test results: `docs/research/BEAMNG_IMPLEMENTATION_RESEARCH.md`.
+- `python tools/package.py`: JBeam, static check and ZIP.
+- `blender -b --python tools/build_model.py`: Blender project, meshes and materials.
+- `python tools/gen_textures.py`, `python tools/gen_sounds.py`: textures and sounds.

@@ -40,6 +40,7 @@ This project is not connected with the manufacturer. The mod carries no brand na
 | Strut force and stroke | Not published | none | n/a | **unknown** | 620 N falling to 380 N, tuned |
 | Secondary part | Steel channels that open after the arms drop (S29); separate splayed tips with a small link (S02) | S02, S29 | medium | reported / estimated | Tips hinge on an elbow pin and swing out while the arms fall |
 | Tip travel | Tip-to-tip about 1.6 to 1.7 m, scaled from a 52 in rung | S02 photo | low | estimated | 1.60 m |
+| Reach ahead of the frame | About 5 ft | S12 | low | reported | 1.07 m from pivot to tip, scaled from photos (S02). Shorter than the reported figure, which does not say where it is measured |
 | Ground clearance | 7 in ahead of the car | N1 | medium | reported | Tips stop about 11 cm above the road, as in the photos; the 7 in figure does not say where it is measured |
 | Deployment time | Not published | none | n/a | **unknown** | About 0.45 s, follows from the tuned struts |
 | Front plate | Closes the net bay when up, lies flat as a tray when down | S02 | high | confirmed | Same, moves with the arms |
@@ -56,7 +57,7 @@ This project is not connected with the manufacturer. The mod carries no brand na
 | Width | 2 in | S29 | low | reported | 5 cm |
 | Thickness | Not published | none | n/a | **unknown** | 4.5 mm, 10 mm at the doubled edge |
 | Rungs | Six, about 52 in (1.32 m) | S29; photo shows 6 to 7 | low to medium | reported | 6 rungs, 1.32 m |
-| Side straps | About 5 ft (1.5 m) | S29 | low | reported | 0.80 m along the rungs plus 0.70 m rear loops |
+| Side straps | About 5 ft (1.5 m) | S29 | low | reported | 0.90 m along the rungs plus 0.60 m rear loops |
 | Strength | 20,000 lb strap, 40,000 lb doubled | S29 | low | reported | 45 kN per strap beam: a game value, lower than the quoted figure |
 | Front edge | Doubled, bound with metal clips, rings at the corners | S02 | medium | confirmed | Same |
 | Stitching | White W pattern near the rung ends | S02 | high | confirmed | Same |
@@ -88,8 +89,8 @@ principle only; its figures are not used here.
 |---|---|---|---|---|---|
 | Target | One rear wheel; the turning wheel winds the net in | S12, S13, S17 | high | reported | Only rear wheels are ever offered |
 | Closing speed | 5 mph is enough | N1 | medium | reported | Tested from about 2 m/s |
-| Speed range | 24 to 120 km/h | S29 | low | reported | Tested up to 38 m/s |
-| Stopping distance | About 225 ft from 45 mph (Frisco PD) | S24 | medium | reported | 76.6 m from 46 mph against full throttle |
+| Speed range | 24 to 120 km/h | S29 | low | reported | Tested up to 36 m/s (130 km/h) |
+| Stopping distance | About 225 ft from 45 mph (Frisco PD) | S24 | medium | reported | 61 to 68 m from 46 mph against full throttle (four runs) |
 | Reload | About 5 min without special tools | S03 | high | confirmed | 300 s by default, adjustable |
 | Removing a used net | No figure found | none | n/a | **unknown** | 30 s, adjustable |
 | Typical failures | Net or tether snaps, axle breaks, missed deployments | S20, S21, S22 | high | reported | Net can tear off, fuse can open, a miss is possible |

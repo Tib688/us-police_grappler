@@ -1,0 +1,16 @@
+# Compatibility
+
+Built and tested on BeamNG.drive 0.41.0.0 (build 332972), Windows. Other versions: **not verified**.
+
+| Vehicle | Slot | Ready-made configuration |
+|---|---|---|
+| Gavril D-Series (`pickup`) | front bumper accessory | Ranger Tire Net |
+| Gavril Roamer (`roamer`) | front bumper accessory | Sheriff Tire Net |
+
+- Bumpers without that slot (Roamer sport and off-road) cannot carry the unit.
+- The unit takes the place of other front accessories such as bull bars.
+- These are stand-ins for the full-frame trucks the real unit is sold for. Nothing here means the manufacturer approves them.
+- **Targets**: any vehicle with two axles, tires and tread nodes. All rear axles count on trucks with more than two axles. Trailers, props and vehicles lying on their side are ignored.
+- **Keys**: G, K and their Shift/Alt variants with G, H and K are free in the stock keyboard map. They can be changed under Options > Controls.
+- **Other mods**: all names carry `tib688`. The mod changes no game file.
+- **Multiplayer (BeamMP)**: not verified. Detection runs in the local game only.

@@ -20,6 +20,7 @@ local HOOK_SPRING, HOOK_DAMP = 20000, 14
 local RELEASE_SPRING, RELEASE_DAMP = 300000, 20
 local PIVOT_TO_TIP = 1.07            -- m, with the tips swung out
 local HOOK = 0.14                    -- m, cable between arm tip and net corner
+local TIP_BENT = 0.88                -- share of the pivot-to-tip distance below which a tip counts as bent, TUNED
 local LOWER_TIMEOUT = 5              -- s before a drop that does not finish counts as blocked, TUNED
 local RAISE_SPEED = 0.28             -- m/s of the check link: an officer lifting the arms, TUNED
 local RAISE_LIMIT = 4000             -- N per link, more means something holds the arms down, TUNED
@@ -301,6 +302,23 @@ local function updateHoming(dt)
   end
 end
 
+-- a part is broken or bent: the unit is out of use until the vehicle is repaired
+local function setDamage(text)
+  if damage then return end
+  damage = text
+  message("Tire net damaged: " .. damage)
+  log("W", "usGrappler_tib688", damage)
+  -- a broken bracket does not open the net round the wheel, so a capture goes on
+  if NEXT[state].FAULT and state ~= S.CAPTURE_PENDING and state ~= S.CAPTURED then setState(S.FAULT, damage) end
+end
+
+-- arms that fall on a bumper can fold a tip back; the net is not spread then
+local function checkTips()
+  for side, name in pairs({r = "right", l = "left"}) do
+    if (pos("uga4" .. side) - pos("ugpv" .. side)):length() < geo.reach * TIP_BENT then setDamage(name .. " arm tip bent") end
+  end
+end
+
 local function updateArms(dt)
   if arm.motion == "lowering" then
     if arm.fraction > 0.93 and stateTime > 0.15 then
@@ -327,6 +345,7 @@ local function updateArms(dt)
       if state == S.RAISING then startHoming() end   -- the officer folds the unused net back
     end
   end
+  if state == S.DEPLOYED and not damage and stateTime > 0.3 then checkTips() end
   -- the front plate has opened far enough: the folded net is free to be pulled out
   if arm.motion == "lowering" and arm.fraction > 0.3 and ties[1] then
     packed = false
@@ -597,11 +616,7 @@ local function onDamage(id)
       log("W", "usGrappler_tib688", string.format("tether broke between %s and %s", v.data.nodes[b.id1].name, v.data.nodes[b.id2].name))
     end
   elseif type(b.breakGroup) == "string" and b.breakGroup:find("^usgrappler_") and not damage then
-    damage = b.breakGroup:gsub("usgrappler_", ""):gsub("_r$", " right"):gsub("_l$", " left") .. " broken"
-    message("Tire net damaged: " .. damage)
-    log("W", "usGrappler_tib688", damage)
-    -- a broken bracket does not open the net round the wheel, so a capture goes on
-    if NEXT[state].FAULT and state ~= S.CAPTURE_PENDING and state ~= S.CAPTURED then setState(S.FAULT, damage) end
+    setDamage(b.breakGroup:gsub("usgrappler_", ""):gsub("_r$", " right"):gsub("_l$", " left") .. " broken")
   end
 end
 
@@ -721,6 +736,7 @@ local function init(data)
   end
   local a, p, e = homePos("ugf3r"), homePos("ugpvr"), homePos("uga3r")
   geo = {dx = e.x - a.x, ay = a.y, az = a.z, py = p.y, pz = p.z, ry = e.y - p.y, rz = e.z - p.z, tip0 = {}, cord0 = {}}
+  geo.reach = (homePos("uga4r") - p):length()
   geo.shut = checkLength(0)
   geo.open = checkLength(math.rad(96))
   geo.tipOut = data.tipOut or 0.078

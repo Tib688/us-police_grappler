@@ -143,8 +143,8 @@ def build(model):
     w('        //pull-out cables from the arm tips')
     w('        {"beamType":"|ANISOTROPIC","beamLongBound":20,"beamSpring":0,"beamDamp":0,"springExpansion":5000,"dampExpansion":14,"tag":"usgrappler_cord"},')
     w('        ["ugcr","uga4r"],["ugcl","uga4l"],')
-    w('        //snap hooks at the net corners: open when the caught wheel pulls the net away (controller)')
-    w('        {"springExpansion":20000,"dampExpansion":14,"tag":"usgrappler_hook"},')
+    w('        //snap hooks at the net corners: open when the caught wheel pulls the net away (controller). A beam breaks at its long bound, and this one is only 2 cm long')
+    w('        {"beamLongBound":100000,"springExpansion":20000,"dampExpansion":14,"tag":"usgrappler_hook"},')
     w(f'        ["ugcr","ugn{G.ROWS-1}_0"],["ugcl","ugn{G.ROWS-1}_{G.COLS-1}"],')
 
     # tether --------------------------------------------------------------------------------------

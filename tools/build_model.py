@@ -404,8 +404,11 @@ def build_tether():
     y = (G.RAIL_Y[0] + G.RAIL_Y[1]) / 2; z0, z1 = G.PACK_TOP - G.PACK_STEP * G.SEGS - .004, G.PACK_TOP + .003
     for i, x in enumerate((-.215, -.135, -.055)):    # cotton ties round the bundle; they go when the strap is pulled out
         ring(f"Tether_PackTie{i}", "packties", "TETHER", (x, y, (z0 + z1) / 2), (1, 0, 0), .030, .0012, (z1 - z0) / .060 + .03, "thread", up=(0, 1, 0))
-    for lo, e in (("r", 0), ("l", 6)):               # steel cable from arm tip to net corner
-        p, q = (N["uga4" + lo] + N["uga5" + lo]) / 2, N["ugc" + lo]; sweep(f"Cable_{lo.upper()}", f"cord_{lo}", "ARRESTING_NET", "steel", [p.lerp(q, k / 10) for k in range(11)], .0026, 6)
+    for lo, sx in (("r", -1), ("l", 1)):             # short steel cable on the arm tip, lying in the channel; the net hook clips to its eye
+        top = (N["uga4" + lo] + N["uga5" + lo]) / 2 + V((-sx * .006, 0, -.01)); low = top + V((-sx * .03, .012, -G.HOOK))
+        pts = [top.lerp(low, k / 10) + V((0, .010 * math.sin(k / 10 * math.pi), 0)) for k in range(11)]
+        sweep(f"Cable_{lo.upper()}", f"cord_{lo}", "ARRESTING_NET", "steel", pts, .0026, 6); ring(f"Cable_Eye_{lo.upper()}", f"cord_{lo}", "ARRESTING_NET", low - V((0, 0, .012)), (0, 1, 0), .012, .0026, mat="steel")
+        for f in (0, 1): lathe(f"Cable_Ferrule_{lo.upper()}{f}", f"cord_{lo}", "FASTENERS", "zinc", pts[1 if f == 0 else 8], pts[2 if f == 0 else 9], [(0, .0048), (1, .0048)], 10)
 
 
 # ---- collision and distance versions (Blender only, see docs/BLENDER_MODEL.md) -------------------

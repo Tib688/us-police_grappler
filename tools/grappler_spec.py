@@ -137,7 +137,7 @@ def flexbodies():
         f.append(("tip_" + sd, ["usgrappler_tip_" + sd]))
         f.append(("strut_barrel_" + sd, ["ugf6" + sd, "ugsb" + sd, "ugf6" + o]))
         f.append(("strut_rod_" + sd, ["uga6" + sd, "ugsr" + sd, "uga6" + o]))
-        f.append(("cord_" + sd, ["uga4" + sd, "uga5" + sd, "ugc" + sd, "uga4" + o]))
+        f.append(("cord_" + sd, ["usgrappler_tip_" + sd]))
     for r in range(ROWS):
         q = r + 1 if r < ROWS - 1 else r - 1
         f.append((f"net_rung{r}", [f"ugn{a}_{c}" for a in (r, q) for c in range(1, COLS - 1)]))

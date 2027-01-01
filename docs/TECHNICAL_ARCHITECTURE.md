@@ -1,0 +1,65 @@
+# Technical architecture
+
+## Files
+
+| Path | Role |
+|---|---|
+| `tools/grappler_spec.py` | One description of the unit: geometry, node positions, vehicle adapters. Everything below is generated from it or checked against it |
+| `tools/gen_jbeam.py` | Writes `vehicles/<model>/usgrappler_tib688_<model>.jbeam` |
+| `tools/build_model.py`, `export_dae.py` | Blender project, Collada file and BeamNG materials |
+| `tools/gen_textures.py`, `gen_sounds.py` | Textures and sounds, all synthesised |
+| `lua/vehicle/controller/usGrappler_tib688.lua` | Runs in the police vehicle: state machine, latch, retainers, couplers, measurements, service |
+| `lua/ge/extensions/usGrappler/tib688.lua` | Runs in the game engine: finds the rear wheel in front of the net, cleans up when vehicles go |
+| `lua/vehicle/extensions/usGrapplerJam/tib688.lua` | Runs in the caught vehicle: marks the tread, brakes the wrapped wheel |
+| `ui/modules/apps/UsGrapplerTib688` | Panel. Displays what the controller sends, no logic |
+| `tools/static_check.py`, `tools/devtest/` | Checks without and with the game |
+
+## Who decides what
+
+1. The GE extension sees a rear wheel in front of the lowered net and **offers** it: vehicle, wheel name, private tag.
+2. The jam script in that vehicle puts the tag on the tread nodes of that one wheel.
+3. The controller asks the engine's couplers to latch net nodes to nodes with that tag within 15 cm.
+4. Only couplers that the engine reports as attached count. From 4 contacts on at least 2 rungs the capture is confirmed.
+5. Only then does the wheel get wrap friction, in proportion to the contacts and to how far it has turned.
+
+Front wheels, bodywork and other cars never carry the tag, so the net cannot hold on to them.
+
+## States
+
+```
+STOWED <-> ARMED -> DEPLOYING -> DEPLOYED -> CAPTURE_PENDING -> CAPTURED -> TETHER_RELEASED -> RECOVERING -> NET_SPENT -> RELOADING -> READY -> STOWED
+              ^________ RAISING ____|             |
+                                     back to DEPLOYED, at most 3 tries, then NET_SPENT
+```
+
+`FAULT` is entered when the arms are blocked, a part breaks or an arm tip is bent back. A bent tip is found by measuring
+pivot to tip once the arms are down (below 88 % of the designed distance, tuned). Every legal change is listed in the table `NEXT`;
+anything else is refused and written to the log. A used net has no way back to a usable state except `RELOADING`
+or a full vehicle reset.
+
+## Engine interfaces used
+
+All calls were looked up in the game's own Lua source (`static_check.py <game folder>` repeats that), and each was seen working in 0.41.
+
+| Need | Interface |
+|---|---|
+| Force in a strap | `obj:getBeamStress`. A hanging 500 kg mass read 4905 N, so the value is in newtons |
+| Strap that tears open at constant force | JBeam `beamDeform` with `deformLimitStress` and `deformLimitExpansion` |
+| Paid-out length | `obj:getBeamRestLength` |
+| Latching to one wheel | `obj:setNodeTag`, `obj:attachCoupler`, hooks `onCouplerAttached` / `onCouplerDetached` |
+| Retainers letting go | `obj:setBeamSpringDamp` |
+| Wheel friction | `friction` of the shaft device; `frictionTorque` if a wheel has none |
+| Not being booked as a trailer | hook `onTrailerAttached`, `core_trailerRespawn.getTrailerData` |
+| Panel | `guihooks.trigger("UsGrapplerStatus", ...)` |
+| Sounds | `obj:createSFXSource` with own files |
+
+A note on the game's own code: if a vehicle is deleted in the very frame in which a coupler latches to it, the stock file
+`core/vehicles.lua` (line 2833) logs a Lua error. It happened in 2 of 8 tries of the test written to provoke it. The mod itself
+handles the case, and cannot prevent the message.
+
+## Add another vehicle
+
+1. Add an entry to `HOSTS` in `grappler_spec.py`: slot name, shift forward, tip clearance.
+2. Check that the truck has chassis nodes called like those in `RAIL`, or give it its own map.
+3. Copy the `input_actions` and `inputmaps` files, add a configuration with info file and picture.
+4. Run `tools/package.py`, then the cases `spawn_stowed`, `deploy_raise` and `capture_rwd` on it.

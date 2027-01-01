@@ -1,0 +1,44 @@
+# Blender model
+
+Project: [`art/blender/usgrappler_tib688.blend`](../art/blender/usgrappler_tib688.blend), Blender 5.3. Version 1 is kept next to it as `v1_usgrappler_tib688.blend`.
+
+![Render](../art/blender/renders/stowed_three_quarter.jpg)
+
+## Contents
+
+457 objects, about 62,500 triangles, 58 exported meshes, real metres, front of the truck towards -Y.
+
+| Collection | Holds |
+|---|---|
+| FRAME, MOUNTING | Side plates, cross members, perforated screen, brackets to the chassis |
+| ARMS, PIVOTS, ACTUATORS | Arms, folding tips, link bars, pivot pins, gas struts, latch |
+| NET_STORAGE | Tray, front plate, retainers |
+| ARRESTING_NET | 6 rungs, side straps, rear loops, clips, stitching, short steel cables with hooks |
+| TETHER | 14 strap segments and the folded pack |
+| FASTENERS, DETAILS | Bolts, nuts, pins with flags, loom, generic warning label |
+| COLLISION | The JBeam collision triangles as wire meshes, for checking |
+| LOD | Reduced versions of the big steel meshes |
+
+COLLISION and LOD stay in the Blender project. BeamNG takes collision from the JBeam, and LODs were **not** wired up in the game.
+
+## Editing
+
+The project is generated, so there are two ways to work:
+
+- **Change the design**: edit `tools/grappler_spec.py` or `tools/build_model.py`, then
+  `blender -b --python tools/build_model.py -- --render`. This overwrites the .blend and the .dae.
+- **Change it by hand**: edit the .blend, save, then `blender -b art/blender/usgrappler_tib688.blend --python tools/export_dae.py`.
+  Do not run `build_model.py` afterwards, it would replace your work.
+
+Each object carries a property `bng_mesh`: the name of the game mesh it is merged into. Keep those names, the JBeam refers to them.
+
+## Materials
+
+Powder coat, zinc, bare steel, webbing, tether, red flag, label. Textures come from `tools/gen_textures.py`: colour, normal
+and roughness/opacity, power-of-two sizes. Steel uses a metallic workflow. Colours and wear were judged by eye against public photos.
+No maker's name, logo or serial plate is reproduced.
+
+## What is estimated
+
+Overall proportions come from scaling photos on the reported 52 in rung (about 10 % uncertainty). Plate thickness, bolt sizes,
+the inside of the net bay, the latch and the strut mounts are plausible guesses. See [REAL_WORLD_RESEARCH.md](REAL_WORLD_RESEARCH.md).

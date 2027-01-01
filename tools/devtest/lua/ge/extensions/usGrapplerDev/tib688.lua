@@ -15,6 +15,7 @@ end
 
 -- o = {police, target, speed, closing, gap, offset, policeBrake, targetThrottle, time}
 function M.start(o)
+  M.st = nil   -- otherwise the last run's status ends the new chase at once
   local a, b = getObjectByID(o.police), getObjectByID(o.target)
   run = tableMerge({t = 0, log = {}, phase = "approach"}, o)
   local f = vec3(a:getDirectionVector()) f.z = 0 f:normalize()
