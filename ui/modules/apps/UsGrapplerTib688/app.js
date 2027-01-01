@@ -18,6 +18,7 @@ angular.module('beamng.apps').directive('usGrapplerTib688', [function () {
   <div class="top"><span class="state" data-f="state"></span><span class="safe" data-f="safe"></span></div>
   <div class="why" data-f="why"></div>
   <div class="row"><span>Arms</span><span data-f="arms"></span></div><div class="bar"><i data-b="arms"></i></div>
+  <div class="row"><span>Arm extension</span><span data-f="extension"></span></div>
   <div class="row"><span>Net</span><span data-f="net"></span></div>
   <div class="row"><span>Vehicle / rear wheel</span><span data-f="target"></span></div>
   <div class="row"><span>Contact points</span><span data-f="contacts"></span></div>
@@ -50,6 +51,7 @@ angular.module('beamng.apps').directive('usGrapplerTib688', [function () {
         text('why', s.remaining != null ? 'Time left ' + clock(s.remaining) : (s.reason || ''))
         text('arms', s.motion === 'up' ? 'Up, latched' : s.motion === 'down' ? 'Down' : (s.motion === 'raising' ? 'Lifting ' : 'Dropping ') + Math.round(Math.min(1, s.arm) * 100) + ' %')
         fill('arms', s.arm)
+        text('extension', Math.round(s.extension * 100) + ' of ' + Math.round(s.stroke * 100) + ' cm' + (s.extending ? ', moving' : ''))
         text('net', s.net === 'new' ? 'Unused' : s.net === 'check' ? 'Check unit' : 'Used, replace')
         text('target', s.wheel ? s.target + ' / ' + s.wheel + (s.confirmed ? '' : ' (not confirmed)') : '\u2013')
         text('contacts', s.attached > 0 ? s.attached + ' on ' + s.rungs + ' rungs' + (s.confirmed ? ', confirmed' : ', needs ' + s.needed) : '\u2013')

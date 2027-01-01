@@ -13,6 +13,10 @@
       "action": "usgrappler_raise"
     },
     {
+      "control": "alt k",
+      "action": "usgrappler_extend"
+    },
+    {
       "control": "alt g",
       "action": "usgrappler_release"
     },

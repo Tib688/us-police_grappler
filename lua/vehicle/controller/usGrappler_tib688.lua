@@ -10,18 +10,28 @@ M.defaultOrder = 1000
 
 local min, max, abs = math.min, math.max, math.abs
 
-local ROWS, COLS, SEGS = 6, 7, 14
+local ROWS, COLS, SEGS = 6, 13, 26
 local STORED, EXTENDED = 4.55, 9.1   -- m, reported 15 ft stitched and 30 ft extended
 
 local LATCH_SPRING, LATCH_DAMP = 160000, 250
 local TIE_SPRING, TIE_DAMP = 4000, 8
 local PACK_SPRING, PACK_DAMP = 3000, 6
+local PACK_OFF = 0.03                 -- m a folded strap node may be away from its place
 local HOOK_SPRING, HOOK_DAMP = 20000, 14
 local RELEASE_SPRING, RELEASE_DAMP = 300000, 20
 local PIVOT_TO_TIP = 1.07            -- m, with the tips swung out
 local HOOK = 0.14                    -- m, cable between arm tip and net corner
 local TIP_BENT = 0.88                -- share of the pivot-to-tip distance below which a tip counts as bent, TUNED
 local LOWER_TIMEOUT = 5              -- s before a drop that does not finish counts as blocked, TUNED
+local LOCK_SPRING, LOCK_DAMP = 60000, 300   -- per beam: holds the lowered arms down on their stops, TUNED
+local LOCK_LIMIT = 900               -- N per beam (six of them); a kerb or the road can still push the arms up, TUNED
+local LOCK_RETURN = 0.5              -- m/s, pressing the arms down again after such a push, TUNED
+local EXTEND_SPEED = 0.2             -- m/s of the cylinder, TUNED
+local EXTEND_LIMIT = 6000            -- N, the cylinder stops when something blocks it, TUNED
+local FUSE_LOAD = 22000              -- N per strap edge at the yoke: the tether tears off there, TUNED
+local LOAD_TIME = 0.01                -- s over which strap loads are averaged, TUNED
+local EXTEND_LIFT = 0.15             -- m more road clearance per metre of stroke: long arms dip further when the truck leans, TUNED
+local EXTEND_UNFOLD = 0.15           -- m of stroke from which the last fold of the tether has to come out of the pack
 local RAISE_SPEED = 0.28             -- m/s of the check link: an officer lifting the arms, TUNED
 local RAISE_LIMIT = 4000             -- N per link, more means something holds the arms down, TUNED
 local HOOK_RELEASE = 700             -- N at an arm tip: the snap hook lets go, TUNED
@@ -29,7 +39,7 @@ local TIE_RELEASE = 450              -- N per retainer strap of the rear rung, T
 local PACK_RELEASE = 260             -- N per tie around the folded tether, TUNED
 
 local COUPLER_RADIUS = 0.15          -- m, webbing has to come this close to the tread, TUNED
-local COUPLER_STRENGTH = 30000       -- N per contact point, TUNED
+local COUPLER_STRENGTH = 60000       -- N per contact point, TUNED. More than both edges of the fuse, so the net never peels off before the tether tears
 local COUPLER_LOCK, COUPLER_SPEED = 0.03, 20
 local LATCH_INTERVAL = 0.06          -- s, repeating sooner restarts the engine's latching
 local MIN_COUPLERS, MIN_RUNGS = 4, 2 -- confirmed contacts needed before the capture counts, TUNED
@@ -69,13 +79,15 @@ local webbing, webbingHome = {}, {}   -- all strap nodes and their packed positi
 local rowOf = {}
 local geo = {}
 local arm = {motion = "up", fraction = 0, link = 0, open = 0}
+local ext = {pos = 0, target = 0, dir = -1, force = 0, step = 0}   -- cylinder: metres out, where it is going
+local kin = {slide = {}, tip = {}, lock = {}}   -- beams whose length follows the mechanism
 local ties, pack, hooks = {}, {}, {}  -- true while a retainer still holds
 local tetherHeld, tetherBroken = true, false
 local seek                            -- {id, wheel, tag}: wheel offered by GE
 local target                          -- {id, wheel, count, rungs}: wheel with confirmed contact
 local attached = {}                   -- net cid -> target cid
 local attempts, latchTimer, offerTimer = 0, 0, 0
-local measured = {tension = 0, peak = 0, payout = 0, distance = 0, speed = 0}
+local measured = {tension = 0, peak = 0, payout = 0, distance = 0, speed = 0, now = 0}
 local progress = 0                    -- 0..1 of a running recovery or net change
 local home                            -- timer while straps are put back in the tray
 local webbingGone, packed = false, true -- strap taken away / straps lie folded in the tray
@@ -83,6 +95,8 @@ local damage                          -- text of a broken part, cleared by a veh
 local meshesShown
 local statusTimer = 0
 local menuAdded = false
+local fuseLoad = {}                   -- N on each strap edge of the yoke, averaged over LOAD_TIME
+local contact                         -- strap contact with bodywork (extension usGrapplerContact)
 
 local function message(text) guihooks.message(text, 5, "usGrappler_tib688") end
 
@@ -98,7 +112,7 @@ end
 
 -- own sound files, one 3D source each, fixed to the part that makes the noise
 local SOUND_NODE = {lock = "ugf5", release = "ugf5", strut = "uga6r", hinge = "ugpvr", stop = "uga2", net = "uga1", tension = "ugt0_0", payout = "ugt0_0",
-  snap = "ugt0_0", reload = "ugf1"}
+  snap = "ugt0_0", reload = "ugf1", cylinder = "uga1"}
 local sources = {}
 
 local function initSounds()
@@ -143,20 +157,28 @@ local function homePos(name) return vec3(v.data.nodes[beamstate.nodeNameMap[name
 
 -- arms --------------------------------------------------------------------------------------------
 
--- distance frame top -> elbow once the arm has turned by angle a (radians) about the pivot line
-local function checkLength(a)
-  local g, c, s = geo, math.cos(a), math.sin(a)
-  local y, z = g.ry * c - g.rz * s, g.ry * s + g.rz * c
-  return math.sqrt(g.dx * g.dx + (g.py + y - g.ay) ^ 2 + (g.pz + z - g.az) ^ 2)
+-- Distance from a frame point to a point of the sliding part, both given in the upright pose, once the cylinder is
+-- out by e and the arms have turned by angle a (radians) about the pivot line.
+local function turnedLength(f, p, a, e)
+  local c, s = math.cos(a), math.sin(a)
+  local y, z = p.y - geo.pivot.y + geo.slide.y * e, p.z - geo.pivot.z + geo.slide.z * e
+  return math.sqrt((p.x - f.x) ^ 2 + (geo.pivot.y + y * c - z * s - f.y) ^ 2 + (geo.pivot.z + y * s + z * c - f.z) ^ 2)
+end
+
+local function checkLength(a, e) return turnedLength(geo.top, geo.elbow, a, e) end
+
+-- angle of the lowered arms: the further out the tips, the flatter
+local function dropAngle(e)
+  if not geo.rise then return math.rad(96) end
+  return math.rad(90) + math.asin(clamp((geo.rise - EXTEND_LIFT * e) / (PIVOT_TO_TIP + e), 0, 0.3))
 end
 
 -- a real unit is fitted so that the tips stop just above the road
 local function fitDrop()
   local p = pos("ugpvr") + vec3(obj:getPosition())
   local h = p.z - obj:getSurfaceHeightBelow(p)
-  local a = math.rad(96)
-  if h > 0.1 and h < 0.9 then a = math.rad(90) + math.asin(clamp((h - 0.05 - config.clearance) / PIVOT_TO_TIP, 0, 0.3)) end
-  geo.open = checkLength(a)
+  geo.rise = h > 0.1 and h < 0.9 and h - 0.05 - config.clearance or nil
+  geo.open = checkLength(dropAngle(ext.pos), ext.pos)
 end
 
 local function holdLatch(on) springs(beams.usgrappler_latch, on and LATCH_SPRING or 0, on and LATCH_DAMP or 0) end
@@ -164,6 +186,57 @@ local function holdLatch(on) springs(beams.usgrappler_latch, on and LATCH_SPRING
 local function setLinks(length)
   arm.link = length
   for _, b in ipairs(beams.usgrappler_check) do obj:setBeamLength(b, length) end
+end
+
+-- The lowered arms rest on the check links. This keeps them from bouncing up again, with a limited force:
+-- the same six beams as the latch, their rest length gives way as soon as one is pushed harder than the limit.
+local function lockDown(on)
+  arm.locked = on
+  if on then
+    for _, k in ipairs(kin.lock) do
+      k.goal = turnedLength(k.frame, k.point, dropAngle(ext.pos), ext.pos)
+      k.rest = min(k.goal, obj:getBeamLength(k.beam))
+      obj:setBeamLength(k.beam, k.rest)
+    end
+  else
+    for _, k in ipairs(kin.lock) do obj:setBeamLength(k.beam, k.home) end
+  end
+  springs(beams.usgrappler_latch, on and LOCK_SPRING or 0, on and LOCK_DAMP or 0)
+end
+
+local function updateLock(dt)
+  for i = 1, #kin.lock do
+    local k = kin.lock[i]
+    local rest = min(k.goal, obj:getBeamLength(k.beam) + LOCK_LIMIT / LOCK_SPRING, k.rest + LOCK_RETURN * dt)
+    if rest ~= k.rest then
+      k.rest = rest
+      obj:setBeamLength(k.beam, rest)
+    end
+  end
+end
+
+-- cylinder out by e: every beam between the fixed and the sliding part gets the length it has there
+local function setSlide(e)
+  ext.pos = e
+  local sy, sz = geo.slide.y * e, geo.slide.z * e
+  for i = 1, #kin.slide do
+    local k = kin.slide[i]
+    obj:setBeamLength(k.beam, math.sqrt(k.x * k.x + (k.y + sy) ^ 2 + (k.z + sz) ^ 2))
+  end
+end
+
+local function slideForce()
+  local f = 0
+  for i = 1, #kin.slide do
+    local k = kin.slide[i]
+    f = f + obj:getBeamStress(k.beam) * (k.y * geo.slide.y + k.z * geo.slide.z + ext.pos) / obj:getBeamLength(k.beam)
+  end
+  return f
+end
+
+local function stopExtension()
+  ext.target = ext.pos
+  if sources.cylinder then obj:stopSFX(sources.cylinder) end
 end
 
 -- link bars and pull-out cords are driven by the turning arms, so their length is a function of the arm position
@@ -174,8 +247,14 @@ local function followArms()
   arm.fraction = f
   local t = clamp((f - 0.45) / 0.45, 0, 1)
   t = t * t * (3 - 2 * t)
-  arm.open = t
-  for i, b in ipairs(beams.usgrappler_tiplink) do obj:setBeamLength(b, geo.tip0[i] + t * geo.tipOut) end
+  if abs(t - arm.open) > 1e-5 or t == 0 then
+    arm.open = t
+    local c, s = math.cos(t * geo.tipSwing), math.sin(t * geo.tipSwing)
+    for i = 1, #kin.tip do         -- the tip turns about the elbow pin, which is parallel to the y axis
+      local k = kin.tip[i]
+      obj:setBeamLength(k.beam, math.sqrt((k.hx + k.side * (k.x * c + k.z * s)) ^ 2 + k.y * k.y + (k.hz + k.z * c - k.x * s) ^ 2))
+    end
+  end
   local k = clamp((f - 0.2) / 0.75, 0, 1)
   for i, b in ipairs(beams.usgrappler_cord) do
     obj:setBeamLength(b, geo.cord0[i] + (HOOK - geo.cord0[i]) * k)
@@ -187,6 +266,7 @@ local function holdTie(r, on)
   springs(beams["usgrappler_tie" .. r], on and TIE_SPRING or 0, on and TIE_DAMP or 0)
 end
 
+local packBeams = {}
 local function holdPack(i, on)
   pack[i] = on
   springs(beams["usgrappler_pack" .. i], on and PACK_SPRING or 0, on and PACK_DAMP or 0)
@@ -238,6 +318,12 @@ local function raise()
   if arm.motion ~= "down" and arm.motion ~= "lowering" then return end
   if speed() > 1.5 then message("Stop before lifting the arms") return end
   if damage then message("Tire net damaged: " .. damage) return end
+  if ext.pos > 0 then              -- the arms only fit in front of the grille when they are short
+    if not ext.thenRaise then message("Pulling the arms in first") sound("cylinder") end
+    ext.target, ext.dir, ext.thenRaise = 0, -1, true
+    return
+  end
+  lockDown(false)
   if state == S.DEPLOYED or state == S.DEPLOYING or state == S.FAULT then
     if not setState(S.RAISING) then return end
   end
@@ -250,6 +336,52 @@ local function toggleDeploy()
   if arm.motion == "down" or arm.motion == "lowering" then raise() else deploy() end
 end
 
+-- cylinder out, in, or stop where it is
+local function toggleExtend()
+  if damage then message("Tire net damaged: " .. damage) return end
+  if arm.motion ~= "down" or state == S.FAULT then message("Lower the arms first") return end
+  ext.thenRaise = false
+  if ext.target ~= ext.pos then
+    stopExtension()
+    message(string.format("Arms stopped at %d cm", ext.pos * 100 + 0.5))
+    return
+  end
+  ext.dir = ext.pos <= 0 and 1 or ext.pos >= config.stroke and -1 or -ext.dir
+  ext.target = ext.dir > 0 and config.stroke or 0
+  message(ext.dir > 0 and "Arms extending" or "Arms pulling in")
+  sound("cylinder")
+end
+
+-- physics side of the cylinder, 500 times a second
+local function moveSlide(dt)
+  ext.force = ext.force + (slideForce() - ext.force) * min(1, dt * 30)
+  if ext.force * ext.dir < -EXTEND_LIMIT then
+    ext.blocked = true
+    stopExtension()
+    return
+  end
+  local d = ext.target - ext.pos
+  setSlide(abs(d) <= EXTEND_SPEED * dt and ext.target or ext.pos + (d > 0 and 1 or -1) * EXTEND_SPEED * dt)
+  local a = dropAngle(ext.pos)
+  geo.open = checkLength(a, ext.pos)
+  setLinks(geo.open)
+  for _, k in ipairs(kin.lock) do k.goal = turnedLength(k.frame, k.point, a, ext.pos) end
+end
+
+local function updateExtension()
+  if ext.pos > EXTEND_UNFOLD and pack[SEGS] then
+    holdPack(SEGS, false)
+    holdPack(SEGS - 1, false)
+  end
+  if ext.blocked then
+    ext.blocked, ext.thenRaise = false, false
+    message("The arms are blocked")
+  elseif ext.thenRaise and ext.pos <= 0 then
+    ext.thenRaise = false
+    raise()
+  end
+end
+
 -- packed strap positions, carried along with the frame and the arms
 local function frameOf(get)
   local o = get("ugpvr")
@@ -258,14 +390,20 @@ local function frameOf(get)
   return o, x, z, z:cross(x)
 end
 
-local function packWebbing()
+-- puts every strap node that is further than "off" from its place back there, returns how many
+local function packWebbing(off)
   local o, x, y, z = frameOf(pos)
   local ho, hx, hy, hz = frameOf(homePos)
+  local moved = 0
   for i, cid in ipairs(webbing) do
     local d = webbingHome[i] - ho
-    obj:setNodePosition(cid, o + x * d:dot(hx) + y * d:dot(hy) + z * d:dot(hz))
+    local p = o + x * d:dot(hx) + y * d:dot(hy) + z * d:dot(hz)
+    if (vec3(obj:getNodePosition(cid)) - p):length() > off then
+      obj:setNodePosition(cid, p)
+      moved = moved + 1
+    end
   end
-  for _, b in ipairs(beams.usgrappler_tether) do obj:setBeamLengthRefRatio(b, 1) end
+  return moved
 end
 
 -- couplers let go a little after detachCoupler and a moved node lands one step late,
@@ -283,13 +421,20 @@ local function updateHoming(dt)
   home.t = home.t + dt
   if home.t > 0.2 and not home.moved then
     home.moved = true
-    packWebbing()
+    packWebbing(0)
+    for _, b in ipairs(beams.usgrappler_tether) do obj:setBeamLengthRefRatio(b, 1) end
   elseif home.t > 0.27 then
     local k = clamp((home.t - 0.27) / 0.5, 0, 1) ^ 2
     for r = 0, ROWS - 1 do springs(beams["usgrappler_tie" .. r], max(50, k * TIE_SPRING), TIE_DAMP) end
     for i = 1, SEGS do springs(beams["usgrappler_pack" .. i], max(50, k * PACK_SPRING), PACK_DAMP) end
     springs(beams.usgrappler_release, max(50, k * RELEASE_SPRING), RELEASE_DAMP)
     if k >= 1 then
+      -- a node caught on the wrong side of the tray would block the arms at the next drop
+      home.tries = (home.tries or 0) + 1
+      if packWebbing(PACK_OFF) > 0 and home.tries < 8 then
+        home.t = 0.6
+        return
+      end
       home = nil
       for r = 0, ROWS - 1 do holdTie(r, true) end
       for i = 1, SEGS do holdPack(i, true) end
@@ -315,7 +460,7 @@ end
 -- arms that fall on a bumper can fold a tip back; the net is not spread then
 local function checkTips()
   for side, name in pairs({r = "right", l = "left"}) do
-    if (pos("uga4" .. side) - pos("ugpv" .. side)):length() < geo.reach * TIP_BENT then setDamage(name .. " arm tip bent") end
+    if (pos("uga4" .. side) - pos("ugpv" .. side)):length() < geo.reach * TIP_BENT + ext.pos then setDamage(name .. " arm tip bent") end
   end
 end
 
@@ -323,6 +468,7 @@ local function updateArms(dt)
   if arm.motion == "lowering" then
     if arm.fraction > 0.93 and stateTime > 0.15 then
       arm.motion = "down"
+      lockDown(true)
       sound("stop")
       if state == S.DEPLOYING then setState(S.DEPLOYED) end
     elseif stateTime > LOWER_TIMEOUT and state == S.DEPLOYING then
@@ -340,6 +486,7 @@ local function updateArms(dt)
     setLinks(max(geo.shut, arm.link - RAISE_SPEED * dt))
     if arm.link <= geo.shut and arm.fraction < 0.04 then
       arm.motion = "up"
+      lockDown(false)
       holdLatch(true)
       sound("lock")
       if state == S.RAISING then startHoming() end   -- the officer folds the unused net back
@@ -467,22 +614,73 @@ local function updateCapture(dt)
   end
 end
 
+-- GE: shape of a vehicle the straps can touch, and where the caught one is now
+local function contactBody(key, owner, hull) contact.setBody(key, hull, owner) end
+local function contactPose(owner, ...) contact.setPose("target", owner, ...) end
+
+-- points that are kept out of bodywork: both edges of the tether, every net strap, each at its nodes and half way between
+local function contactPoints()
+  local map, list = beamstate.nodeNameMap, {}
+  local function strap(a, b)
+    list[#list + 1] = {a = map[a], b = map[b], f = 0}
+    list[#list + 1] = {a = map[a], b = map[b], f = 0.5}
+  end
+  for i = 0, SEGS - 1 do
+    for k = 0, 1 do strap("ugt" .. i .. "_" .. k, "ugt" .. i + 1 .. "_" .. k) end
+  end
+  for _, e in ipairs({0, COLS - 1}) do
+    strap("ugt" .. SEGS .. "_0", "ugy" .. e)
+    strap("ugy" .. e, "ugy" .. e .. "b")
+    strap("ugy" .. e .. "b", "ugn0_" .. e)
+    for r = 0, ROWS - 2 do strap("ugn" .. r .. "_" .. e, "ugn" .. r + 1 .. "_" .. e) end
+  end
+  for r = 0, ROWS - 1 do
+    for c = 0, COLS - 2 do strap("ugn" .. r .. "_" .. c, "ugn" .. r .. "_" .. c + 1) end
+  end
+  return list
+end
+
+local function strapsOut() return state == S.CAPTURED or state == S.CAPTURE_PENDING or state == S.TETHER_RELEASED or state == S.RECOVERING end
+
 -- physics step: retainers give way one by one as the net and the tether are pulled out
 local function update(dt)
-  if arm.motion ~= "up" then followArms() end
-  if state ~= S.CAPTURED and state ~= S.CAPTURE_PENDING and state ~= S.TETHER_RELEASED then return end
+  if arm.motion ~= "up" then
+    followArms()
+    if arm.locked then updateLock(dt) end
+    if ext.target ~= ext.pos then
+      ext.step = ext.step + dt
+      if ext.step >= 0.002 then moveSlide(ext.step) ext.step = 0 end
+    end
+  end
+  if not strapsOut() then return end
+  contact.update(dt)
   for i = 1, 2 do
     if hooks[i] and abs(obj:getBeamStress(beams.usgrappler_hook[i])) > HOOK_RELEASE then holdHook(i, false) end
   end
   if ties[0] and stress(beams.usgrappler_tie0) > TIE_RELEASE then holdTie(0, false) end
-  for i = SEGS, 1, -1 do
-    if pack[i] and stress(beams["usgrappler_pack" .. i]) > PACK_RELEASE then holdPack(i, false) end
+  local n = 0
+  for i = SEGS, 1, -1 do           -- the pack opens from its free end, so only the next few ties can be loaded
+    if pack[i] then
+      n = n + 1
+      if stress(packBeams[i]) > PACK_RELEASE then holdPack(i, false) end
+      if n == 4 then break end
+    end
   end
   if tetherHeld then
-    local b = beams.usgrappler_tether
+    local b, k = beams.usgrappler_tether, min(1, dt / LOAD_TIME)
     local f = max(0, obj:getBeamStress(b[1])) + max(0, obj:getBeamStress(b[2]))
-    measured.now = f
-    if f > measured.peak then measured.peak = f end
+    measured.now = measured.now + (f - measured.now) * k
+    if measured.now > measured.peak then measured.peak = measured.now end
+    -- the yoke tears when one of its edges stays overloaded
+    local fuse = beams.usgrappler_fuse
+    for i = 1, #fuse do
+      fuseLoad[i] = (fuseLoad[i] or 0) + (max(0, obj:getBeamStress(fuse[i])) - (fuseLoad[i] or 0)) * k
+      if fuseLoad[i] > FUSE_LOAD then
+        fuseLoad[i] = 0
+        for j = 1, #fuse do obj:breakBeam(fuse[j]) end
+        break
+      end
+    end
   end
 end
 
@@ -629,7 +827,7 @@ local LABEL = {STOWED = "Stowed, safe", ARMED = "Armed", DEPLOYING = "Arms dropp
 local function getStatus()
   local n, rungs = contacts()
   return {state = state, label = LABEL[state], reason = damage or reason, armed = netAboard() and state ~= S.STOWED and state ~= S.READY,
-    motion = arm.motion, arm = arm.fraction, tips = arm.open,
+    motion = arm.motion, arm = arm.fraction, tips = arm.open, extension = ext.pos, stroke = config.stroke, extending = ext.target ~= ext.pos, push = ext.force,
     net = netAboard() and "new" or state == S.FAULT and "check" or "used", target = (target or seek) and (target or seek).id, wheel = (target or seek) and (target or seek).wheel,
     confirmed = target ~= nil, attached = n, needed = MIN_COUPLERS, rungs = rungs,
     tension = measured.tension, peak = measured.peak, payout = measured.payout, length = measured.length, maxLength = EXTENDED,
@@ -640,7 +838,7 @@ end
 
 local function showStatus()
   local s = getStatus()
-  message(string.format("Tire net: %s%s. Net %s, tether %s, %.1f m out", s.label, s.reason and (" - " .. s.reason) or "", s.net, s.integrity, s.payout or 0))
+  message(string.format("Tire net: %s%s. Net %s, tether %s, %.1f m out, arms %d cm out", s.label, s.reason and (" - " .. s.reason) or "", s.net, s.integrity, s.payout or 0, ext.pos * 100 + 0.5))
 end
 
 -- Loose parts that are not on the vehicle at the moment are hidden: the straps while there is no net on this vehicle
@@ -659,7 +857,9 @@ end
 local function updateGFX(dt)
   stateTime = stateTime + dt
   updateArms(dt)
+  updateExtension()
   updateCapture(dt)
+  if strapsOut() then contact.scan(dt, attached) end
   updateTether(dt)
   updateHoming(dt)
   updateService(dt)
@@ -685,6 +885,7 @@ local function addMenu()
       add("arm", safe and "Tire net: arm" or "Tire net: make safe", safe and "lockClosed" or "lockOpened", toggleArmed)
     end
     add("deploy", arm.motion == "up" and "Tire net: deploy" or "Tire net: raise arms", "jointUnlocked", toggleDeploy)
+    if arm.motion == "down" then add("extend", ext.target ~= ext.pos and "Tire net: stop cylinder" or ext.pos > 0 and ext.dir > 0 and "Tire net: pull arms in" or "Tire net: extend arms", "jointUnlocked", toggleExtend) end
     if state == S.CAPTURED then add("release", "Tire net: release tether", "jointUnlocked", releaseTether) end
     if state == S.TETHER_RELEASED then add("recover", "Tire net: remove used net", "wrench", recoverNet) end
     if state == S.NET_SPENT then add("install", "Tire net: fit new net", "wrench", installNet) end
@@ -697,9 +898,13 @@ local function resetState()
   letGoOfWheel()
   state, stateTime, reason = S.STOWED, 0, nil
   arm.motion, arm.fraction, arm.open = "up", 0, 0
+  ext = {pos = 0, target = 0, dir = -1, force = 0, step = 0}
+  setSlide(0)
+  lockDown(false)
   tetherBroken, attempts, home, progress, meshesShown = false, 0, nil, 0, nil
   webbingGone, packed, damage = false, true, nil
   measured = {tension = 0, peak = 0, payout = 0, distance = 0, speed = 0, now = 0, length = STORED, lastPayout = 0}
+  fuseLoad = {}
   for r = 0, ROWS - 1 do holdTie(r, true) end
   for i = 1, SEGS do holdPack(i, true) end
   for i = 1, 2 do holdHook(i, true) end
@@ -711,10 +916,37 @@ local function resetState()
   updateMeshes()
 end
 
+-- Geometry of the beams that are driven, from the upright pose in the vehicle data.
+local function initMechanism()
+  local nodes = v.data.nodes
+  local function ends(cid, pattern)   -- the two ends, the one whose name fits the pattern last
+    local b = v.data.beams[cid]
+    local p, q = nodes[b.id1], nodes[b.id2]
+    if tostring(p.name):find(pattern) then p, q = q, p end
+    return vec3(p.pos), vec3(q.pos), tostring(q.name)
+  end
+  kin = {slide = {}, tip = {}, lock = {}}
+  for _, cid in ipairs(beams.usgrappler_slide) do
+    local p, q = ends(cid, "^uga[239]")
+    kin.slide[#kin.slide + 1] = {beam = cid, x = q.x - p.x, y = q.y - p.y, z = q.z - p.z}
+  end
+  for _, cid in ipairs(beams.usgrappler_tiplink) do
+    local p, q, name = ends(cid, "^uga[45]")
+    local pin = homePos("uga2" .. name:sub(-1))
+    local side = q.x > 0 and 1 or -1
+    kin.tip[#kin.tip + 1] = {beam = cid, side = side, x = (q.x - pin.x) * side, z = q.z - pin.z, y = q.y - p.y, hx = pin.x - p.x, hz = pin.z - p.z}
+  end
+  for _, cid in ipairs(beams.usgrappler_latch) do
+    local p, q = ends(cid, "^uga")
+    kin.lock[#kin.lock + 1] = {beam = cid, frame = p, point = q, home = (q - p):length(), goal = 0, rest = 0}
+  end
+end
+
 local function init(data)
   config.reloadTime = max(1, tonumber(data.reloadTime) or 300)
   config.recoverTime = max(1, tonumber(data.recoverTime) or 30)
   config.clearance = tonumber(data.clearance) or 0.13
+  config.stroke = tonumber(data.stroke) or 0.4
   beams = {}
   for tag, list in pairs(beamstate.tagBeamMap) do
     if tostring(tag):find("^usgrappler_") then beams[tag] = list end
@@ -734,13 +966,17 @@ local function init(data)
       webbingHome[#webbingHome + 1] = vec3(v.data.nodes[cid].pos)
     end
   end
-  local a, p, e = homePos("ugf3r"), homePos("ugpvr"), homePos("uga3r")
-  geo = {dx = e.x - a.x, ay = a.y, az = a.z, py = p.y, pz = p.z, ry = e.y - p.y, rz = e.z - p.z, tip0 = {}, cord0 = {}}
-  geo.reach = (homePos("uga4r") - p):length()
-  geo.shut = checkLength(0)
-  geo.open = checkLength(math.rad(96))
-  geo.tipOut = data.tipOut or 0.078
-  for i, b in ipairs(beams.usgrappler_tiplink) do geo.tip0[i] = obj:getBeamRefLength(b) end
+  geo = {top = homePos("ugf3r"), pivot = homePos("ugpvr"), elbow = homePos("uga3r"), slide = vec3(0, data.slideY or 0, data.slideZ or 1), cord0 = {}}
+  geo.reach = (homePos("uga4r") - geo.pivot):length()
+  geo.shut = checkLength(0, 0)
+  geo.open = checkLength(dropAngle(0), 0)
+  geo.tipSwing = data.tipSwing or 0.44
+  for i = 1, SEGS do packBeams[i] = beams["usgrappler_pack" .. i] end
+  initMechanism()
+  extensions.load("usGrapplerContact_tib688")
+  contact = extensions.usGrapplerContact_tib688
+  local p, q = vec3(v.data.nodes[map.ugpvr].pos), vec3(v.data.nodes[map.ugf2l].pos)
+  contact.setPoints(contactPoints(), map.ugpvr, p + vec3(-0.02, -0.04, -0.05), q + vec3(0.02, 0.1, 0.05))
   for i, b in ipairs(beams.usgrappler_cord) do geo.cord0[i] = obj:getBeamRefLength(b) end
   obj:queueGameEngineLua("extensions.load('usGrappler_tib688')")
   geCall("register", map)
@@ -762,6 +998,7 @@ M.toggleArmed = toggleArmed
 M.toggleDeploy = toggleDeploy
 M.deploy = deploy
 M.raise = raise
+M.toggleExtend = toggleExtend
 M.releaseTether = function(why) releaseTether(type(why) == "string" and why or nil) end
 M.recoverNet = recoverNet
 M.installNet = installNet
@@ -770,6 +1007,8 @@ M.getStatus = getStatus
 
 -- GE extension
 M.offer = offer
+M.contactBody = contactBody
+M.contactPose = contactPose
 M.targetInfo = targetInfo
 M.targetGone = targetGone
 

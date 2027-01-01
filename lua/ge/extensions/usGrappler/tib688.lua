@@ -10,7 +10,7 @@ local MIN_ALIGN = 0.64        -- cosine of the largest angle between both vehicl
 local MAX_TILT = 0.5          -- vertical part of the axle direction; more means the car lies on its side
 local AXLE_GAP = 0.5          -- m, wheels closer together than this belong to one axle
 local INFO_INTERVAL = 0.2
-local LEAD = "ugn5_"
+local LEAD, LAST = "ugn5_", "12"   -- front rung of the net and its last node
 
 local devices = {}            -- police id -> {nodes, webbing, state, target, trailer}
 local rearCache = {}          -- vehicle id -> rear wheels (false: none usable)
@@ -66,7 +66,7 @@ end
 
 -- Frame of the net opening. "Forward" comes from the pivot line of the frame, not from the soft net.
 local function netFrame(veh, n)
-  local r, l = nodePos(veh, n[LEAD .. "0"]), nodePos(veh, n[LEAD .. "6"])
+  local r, l = nodePos(veh, n[LEAD .. "0"]), nodePos(veh, n[LEAD .. LAST])
   local right = unit(nodePos(veh, n.ugpvr) - nodePos(veh, n.ugpvl))
   if not right or not valid(r) or not valid(l) then return end
   local fwd = unit(vec3(0, 0, 1):cross(right))
@@ -137,12 +137,38 @@ local function rememberTrailer(id)
   if type(reg) == "table" and not isNetNode(id, reg.node) then devices[id].trailer = reg end
 end
 
+-- what the strap contact needs: the shape of both vehicles once, then the position of the caught one in every frame
+local ON_WHEEL = {CAPTURE_PENDING = true, CAPTURED = true, TETHER_RELEASED = true, RECOVERING = true}
+
+local function sendShapes(id, d, oid)
+  if not d.ownShape then
+    d.ownShape = true
+    local hull = extensions.usGrapplerHull_tib688.get(id, false)
+    if hull then toPolice(id, "contactBody", "'own',0," .. hull) end
+  end
+  if d.shapeOf ~= oid then
+    d.shapeOf = oid
+    local hull = extensions.usGrapplerHull_tib688.get(oid, true)
+    if hull then toPolice(id, "contactBody", "'target'," .. oid .. "," .. hull) end
+  end
+end
+
+local function sendPose(police, id, d)
+  local other = d.shapeOf and getObjectByID(d.shapeOf)
+  if not other then return end
+  local o, x, y, z = extensions.usGrapplerHull_tib688.pose(d.shapeOf)
+  if not o or not valid(o) then return end
+  local v = vec3(other:getVelocity()) - vec3(police:getVelocity())
+  toPolice(id, "contactPose", d.shapeOf .. "," .. serialize(o - nodePos(police, d.nodes.ugpvr)) .. "," .. serialize(x) .. "," .. serialize(y) .. "," .. serialize(z) .. "," .. serialize(v))
+end
+
 local function onUpdate(dtReal, dtSim)
   infoTimer = infoTimer + dtReal
   local sendInfo = infoTimer > INFO_INTERVAL
   if sendInfo then infoTimer = 0 end
   for id, d in pairs(devices) do
     local police = getObjectByID(id)
+    if police and dtSim > 0 and ON_WHEEL[d.state] then sendPose(police, id, d) end
     if not police then
       devices[id] = nil
     elseif d.state == "DEPLOYED" or d.state == "CAPTURE_PENDING" then
@@ -150,6 +176,7 @@ local function onUpdate(dtReal, dtSim)
         local w, oid = findWheel(police, id, d.nodes)
         if w then
           if d.state == "DEPLOYED" then rememberTrailer(id) end
+          sendShapes(id, d, oid)
           toPolice(id, "offer", string.format("%d,%q,%q", oid, w.name, "ugnet" .. id))
         end
       end
@@ -174,7 +201,7 @@ local function register(id, nodes)
     if name:find("^ug") then d.nodes[name] = cid end
     if name:find("^ug[nty]%d") then d.webbing[cid] = true end
   end
-  if not (d.nodes[LEAD .. "0"] and d.nodes[LEAD .. "6"] and d.nodes.ugpvr and d.nodes.ugpvl) then
+  if not (d.nodes[LEAD .. "0"] and d.nodes[LEAD .. LAST] and d.nodes.ugpvr and d.nodes.ugpvl) then
     log("E", "usGrappler_tib688", "vehicle " .. id .. ": net nodes missing, detection off")
     return
   end
@@ -203,6 +230,7 @@ end
 local function forget(id)
   rearCache[id] = nil
   for pid, d in pairs(devices) do
+    if d.shapeOf == id then d.shapeOf = nil end
     if d.target == id then
       d.target = nil
       toPolice(pid, "targetGone")
@@ -232,7 +260,10 @@ M.onVehicleSpawned = forget
 M.onVehicleResetted = forget
 M.onVehicleDestroyed = onVehicleDestroyed
 M.onClientEndMission = onClientEndMission
-M.onExtensionLoaded = function() setExtensionUnloadMode(M, "manual") end
+M.onExtensionLoaded = function()
+  setExtensionUnloadMode(M, "manual")
+  extensions.load("usGrapplerHull_tib688")
+end
 M.register = register
 M.onState = onState
 M.showMeshes = showMeshes

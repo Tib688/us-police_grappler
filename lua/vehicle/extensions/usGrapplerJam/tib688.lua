@@ -10,6 +10,8 @@ local FULL_CONTACTS = 8               -- confirmed contact points for full stren
 
 local marks = {}                      -- owner -> {wheel data, tag}
 local jams = {}                       -- owner -> jam
+local presses = {}                    -- pull of the straps on the bodywork, collected until the next frame
+local bodyNodes
 
 local function findWheel(name)
   for i, wd in pairs(wheels.wheels) do
@@ -88,7 +90,40 @@ local function abandon(owner)
   end
 end
 
+-- A strap bends round the bodywork at (x, y, z) in design coordinates and presses on it with the force (fx, fy, fz).
+-- The four nearest body nodes share it.
+local function press(x, y, z, fx, fy, fz) presses[#presses + 1] = {vec3(x, y, z), vec3(fx, fy, fz)} end
+
+local function applyPresses(dt)
+  if not bodyNodes then
+    local wheel = {}
+    for _, wd in pairs(wheels.wheels) do
+      for _, key in ipairs({"treadNodes", "nodes", "hubNodes", "hubSideNodes"}) do
+        for _, n in pairs(type(wd[key]) == "table" and wd[key] or {}) do wheel[type(n) == "table" and n.cid or n] = true end
+      end
+    end
+    bodyNodes = {}
+    for _, n in pairs(v.data.nodes) do
+      if n.cid and n.collision ~= false and not wheel[n.cid] then bodyNodes[#bodyNodes + 1] = {cid = n.cid, pos = vec3(n.pos)} end
+    end
+  end
+  for _, p in ipairs(presses) do
+    local best = {}
+    for _, n in ipairs(bodyNodes) do
+      local d = n.pos:squaredDistance(p[1])
+      if #best < 4 or d < best[4].d then
+        local i = #best < 4 and #best + 1 or 4
+        while i > 1 and best[i - 1].d > d do best[i] = best[i - 1] i = i - 1 end
+        best[i] = {cid = n.cid, d = d}
+      end
+    end
+    for _, b in ipairs(best) do obj:applyForceVectorTime(b.cid, p[2] / #best, dt) end
+  end
+  table.clear(presses)
+end
+
 local function updateGFX(dt)
+  if presses[1] then applyPresses(dt) end
   for _, j in pairs(jams) do
     j.turned = j.turned + math.abs(j.wheel.angularVelocity or 0) * dt
     local wrap = clamp(j.turned - SLACK, 0, FULL - SLACK)
@@ -104,6 +139,7 @@ local function onReset()
     marks[owner] = nil
   end
   table.clear(jams)
+  table.clear(presses)
 end
 
 local function getStatus()
@@ -116,6 +152,7 @@ M.tag = tag
 M.untag = untag
 M.jam = jam
 M.release = release
+M.press = press
 M.abandon = abandon
 M.updateGFX = updateGFX
 M.onReset = onReset
