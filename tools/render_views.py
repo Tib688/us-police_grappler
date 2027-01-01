@@ -4,7 +4,8 @@ from mathutils import Vector as V
 import grappler_spec as G
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "art", "blender", "renders")
 VIEWS = {"stowed_front": ((0, -5.2, 1.05), (0, G.PY, .80), 50), "stowed_three_quarter": ((2.1, -4.7, 1.6), (0, G.PY, .78), 50), "stowed_rear": ((-1.9, .2, 1.5), (0, G.PY, .75), 50),
-         "detail_release": ((.75, -3.25, .95), (.25, G.PY, .62), 50), "detail_pivot": ((1.25, -3.1, .55), (.47, G.PY, .47), 60)}
+         "detail_release": ((.75, -3.25, .95), (.25, G.PY, .62), 50), "detail_pivot": ((1.25, -3.1, .55), (.47, G.PY, .47), 60),
+         "detail_cylinder": ((.45, -3.3, 1.25), (0, G.PY, .85), 50)}
 
 
 def run(names=None):

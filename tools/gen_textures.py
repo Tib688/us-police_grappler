@@ -30,24 +30,69 @@ def normal(h, strength):
     return np.stack([.5 - .5 * dx / l, .5 + .5 * dy / l, .5 + .5 / l], 2)
 
 
-def powder(n=512):
-    peel, grain, dust = noise(n, 9), noise(n, 3), noise(n, 120)
-    save("powder_n.normal.png", normal(peel * .5 + grain * .25, .09))
-    save("powder_r.data.png", .66 + .035 * peel + .05 * dust)
-    c = .165 + .006 * grain + .012 * np.maximum(dust, 0)
-    save("powder_b.color.png", np.stack([c, c, c * 1.03], 2))
+def lines(n, count, length, width, along=None):
+    """Random straight scratches, 0..1. along: main direction in radians, None for all directions."""
+    a = np.zeros((n, n))
+    for _ in range(count):
+        t = rng.uniform(0, math.pi) if along is None else along + rng.normal(0, .06); s = np.linspace(0, 1, int(length * 2)); l = length * rng.uniform(.3, 1)
+        x = rng.uniform(0, n) + np.cos(t) * l * s + rng.normal(0, 3) * s * s; y = rng.uniform(0, n) + np.sin(t) * l * s; g = rng.uniform(.3, 1) * np.sin(math.pi * s) ** .5
+        for o in np.arange(-width, width + .5, .5): np.maximum.at(a, ((y + o * np.cos(t)).astype(int) % n, (x - o * np.sin(t)).astype(int) % n), g * (1 - abs(o) / (width + .6)))
+    return a
 
 
-def steel(n=256):
-    streak = np.repeat(noise(n, 6)[:1], n, 0) * .6 + noise(n, 40) * .4; spang = noise(n, 24)
-    save("steel_n.normal.png", normal(streak, .12))
-    save("steel_r.data.png", .42 + .05 * spang + .04 * streak)
-    c = .80 + .035 * spang + .02 * streak
-    save("steel_b.color.png", np.stack([c, c, c * 1.015], 2))
+def spots(n, scale, share):
+    """Irregular patches that cover about this share of the surface, soft edge, 0..1."""
+    a = noise(n, scale) + .55 * noise(n, scale * 3) + .35 * noise(n, max(3, scale / 3)); return np.clip((a - np.quantile(a, 1 - share)) * 2.5, 0, 1)
+
+
+def rgb(c, gray): return gray[..., None] * np.array(c)
+
+
+def blend(a, b, k): return a * (1 - k[..., None]) + b * k[..., None]
+
+
+def powder(n=1024):
+    """Black powder coat on a used truck: orange peel, fine scratches, chips down to the steel, road dust in the hollows."""
+    peel, grain, dust = noise(n, 11), noise(n, 3), np.clip(noise(n, 210) * .5 + noise(n, 60) * .3 + .2, 0, 1)
+    fine, deep, chip = lines(n, 260, 150, .4), lines(n, 16, 260, 1.0), spots(n, 9, .0035)
+    bare = np.clip(chip + .8 * np.clip(deep - .45, 0, 1), 0, 1); rust = np.clip(spots(n, 14, .012) * 1.2 - bare, 0, 1) * (spots(n, 9, .03) > 0)
+    save("powder_n.normal.png", normal(peel * .5 + grain * .25 - 3.2 * bare - 1.0 * deep - .35 * fine, .09))
+    save("powder_r.data.png", .60 + .035 * peel + .16 * dust - .10 * fine - .22 * bare + .2 * rust)
+    c = rgb((1, 1, 1.03), .135 + .006 * grain + .035 * fine + .05 * deep)
+    c = blend(c, rgb((.30, .275, .24), 1 + .08 * grain), dust * .09); c = blend(c, rgb((.44, .44, .45), 1 + .05 * grain), bare); c = blend(c, rgb((.27, .13, .06), 1 + .15 * grain), rust * .55)
+    save("powder_b.color.png", c); save("powder_m.data.png", bare * .85)
+
+
+def steel(n=1024):
+    """Zinc-plated hardware: crystal pattern, drawing lines, dull stains and a few rust specks."""
+    streak = np.repeat(noise(n, 5)[:1], n, 0) * .55 + noise(n, 30) * .25; fine = lines(n, 420, 190, .4, math.pi / 2)
+    best = np.full((n, n), 1e9); tone = np.zeros((n, n)); y, x = np.mgrid[0:n, 0:n]
+    for _ in range(150):                                        # crystals: each has its own shade
+        cx, cy, v, e, t = rng.uniform(0, n), rng.uniform(0, n), rng.normal(), rng.uniform(.6, 1.5), rng.uniform(0, math.pi)
+        dx, dy = (x - cx + n / 2) % n - n / 2, (y - cy + n / 2) % n - n / 2; d = (dx * math.cos(t) + dy * math.sin(t)) ** 2 * e + (dy * math.cos(t) - dx * math.sin(t)) ** 2 / e
+        k = d < best; best[k] = d[k]; tone[k] = v
+    stain, rust = spots(n, 120, .22), spots(n, 12, .010) * (spots(n, 150, .35) > 0)
+    save("steel_n.normal.png", normal(streak * .8 - 1.4 * fine + .25 * tone - 1.2 * rust, .10))
+    save("steel_r.data.png", .36 + .035 * tone + .04 * streak + .13 * stain + .10 * fine + .35 * rust)
+    c = rgb((1, .995, .97), .74 + .030 * tone + .018 * streak - .07 * fine); c = blend(c, rgb((.62, .63, .62), 1 + .03 * tone), stain * .5); c = blend(c, rgb((.36, .17, .07), 1 + .1 * streak), rust * .8)
+    save("steel_b.color.png", c)
+
+
+def worn(n=512):
+    """Edges where the paint has gone: dark bare steel, rubbed bright, rust beginning in places."""
+    s, rub, rust = noise(n, 6), np.clip(.5 + .35 * noise(n, 40), 0, 1), spots(n, 26, .07)
+    c = blend(rgb((.15, .15, .155), 1 + .06 * s), rgb((.42, .42, .43), 1 + .05 * s), rub * .35); save("worn_b.color.png", blend(c, rgb((.25, .125, .06), 1 + .15 * s), rust * .3))
+    save("worn_r.data.png", .46 - .12 * rub + .06 * s + .3 * rust); save("worn_m.data.png", .8 - .7 * rust)
+
+
+def chrome(n=256):
+    """Ground and polished rods: very fine lines along the rod, a film of oil and dust."""
+    f = lines(n, 160, 120, .3, math.pi / 2); film = np.clip(.5 + .4 * noise(n, 60), 0, 1)
+    save("chrome_b.color.png", rgb((1, 1, 1.01), .66 - .05 * f - .07 * film)); save("chrome_r.data.png", .15 + .10 * f + .13 * film)
 
 
 def webbing():
-    n = 256; y, x = np.mgrid[0:n, 0:n] / n
+    n = 512; y, x = np.mgrid[0:n, 0:n] / n
     warp = 20; weft = 24
     col = np.floor(x * warp); u = (x * warp) % 1; v = (y * weft + .5 * (col % 2)) % 1
     yarn = np.sqrt(np.maximum(0, 1 - (2 * u - 1) ** 2)); h = yarn * (.55 + .45 * np.sin(math.pi * v) ** .6)      # yarns along the strap, passing over and under
@@ -105,5 +150,5 @@ def labels():
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    powder(); steel(); webbing(); perforated(); stitch(); labels()
+    powder(); steel(); worn(); chrome(); webbing(); perforated(); stitch(); labels()
     print("TEXTURES", sorted(f for f in os.listdir(OUT) if f.endswith(".png")))

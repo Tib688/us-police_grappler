@@ -13,7 +13,7 @@
         "baseColorMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_powder_b.color.png",
         "normalMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_powder_n.normal.png",
         "roughnessMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_powder_r.data.png",
-        "metallicFactor": 0.0
+        "metallicMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_powder_m.data.png"
       },
       {},
       {},
@@ -31,15 +31,10 @@
     "translucentBlendOp": "None",
     "Stages": [
       {
-        "baseColorFactor": [
-          0.16,
-          0.16,
-          0.165,
-          1
-        ],
+        "baseColorMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_worn_b.color.png",
         "normalMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_powder_n.normal.png",
-        "roughnessFactor": 0.38,
-        "metallicFactor": 0.6
+        "roughnessMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_worn_r.data.png",
+        "metallicMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_worn_m.data.png"
       },
       {},
       {},
@@ -85,7 +80,7 @@
         "baseColorMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_steel_b.color.png",
         "normalMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_steel_n.normal.png",
         "roughnessMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_steel_r.data.png",
-        "metallicFactor": 0.65
+        "metallicFactor": 0.8
       },
       {},
       {},
@@ -103,15 +98,10 @@
     "translucentBlendOp": "None",
     "Stages": [
       {
-        "baseColorFactor": [
-          0.58,
-          0.58,
-          0.6,
-          1
-        ],
+        "baseColorMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_chrome_b.color.png",
         "normalMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_steel_n.normal.png",
-        "roughnessFactor": 0.28,
-        "metallicFactor": 0.75
+        "roughnessMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_chrome_r.data.png",
+        "metallicFactor": 0.9
       },
       {},
       {},

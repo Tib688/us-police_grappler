@@ -19,9 +19,9 @@ N = {k: V(p) for d in G.nodes().values() for k, p in d.items()}
 random.seed(688)
 COLLECTIONS = ["FRAME", "MOUNTING", "ARMS", "PIVOTS", "ACTUATORS", "NET_STORAGE", "ARRESTING_NET", "TETHER", "FASTENERS", "DETAILS", "COLLISION", "LOD"]
 MATS = {  # name: (base color or texture, normal, roughness, metallic, opacity)
-    "black": ("powder_b.color.png", "powder_n.normal.png", "powder_r.data.png", .0, None), "worn": ((.16, .16, .165), "powder_n.normal.png", .38, .6, None),
-    "perf": ("powder_b.color.png", "powder_n.normal.png", "powder_r.data.png", .0, "perf_o.data.png"), "zinc": ("steel_b.color.png", "steel_n.normal.png", "steel_r.data.png", .65, None),
-    "steel": ((.58, .58, .60), "steel_n.normal.png", .28, .75, None), "rubber": ((.018, .018, .018), "powder_n.normal.png", .82, .0, None),
+    "black": ("powder_b.color.png", "powder_n.normal.png", "powder_r.data.png", "powder_m.data.png", None), "worn": ("worn_b.color.png", "powder_n.normal.png", "worn_r.data.png", "worn_m.data.png", None),
+    "perf": ("powder_b.color.png", "powder_n.normal.png", "powder_r.data.png", .0, "perf_o.data.png"), "zinc": ("steel_b.color.png", "steel_n.normal.png", "steel_r.data.png", .8, None),
+    "steel": ("chrome_b.color.png", "steel_n.normal.png", "chrome_r.data.png", .9, None), "rubber": ((.018, .018, .018), "powder_n.normal.png", .82, .0, None),
     "plastic": ((.022, .022, .024), "powder_n.normal.png", .55, .0, None), "net": ("net_b.color.png", "web_n.normal.png", "web_r.data.png", .0, None),
     "tether": ("tether_b.color.png", "web_n.normal.png", "web_r.data.png", .0, None), "red": ("red_b.color.png", "web_n.normal.png", "web_r.data.png", .0, None),
     "stitch": ("stitch_b.color.png", None, .8, .0, "stitch_o.data.png"), "thread": ((.72, .72, .69), None, .85, .0, None), "label": ("label_b.color.png", None, .45, .0, None)}
@@ -41,7 +41,8 @@ def material(name):
     else: b.inputs["Base Color"].default_value = (*base, 1)
     if isinstance(rough, str): t.links.new(tex(rough), b.inputs["Roughness"])
     else: b.inputs["Roughness"].default_value = rough
-    b.inputs["Metallic"].default_value = metal
+    if isinstance(metal, str): t.links.new(tex(metal), b.inputs["Metallic"])
+    else: b.inputs["Metallic"].default_value = metal
     if nrm:
         n = t.nodes.new("ShaderNodeNormalMap"); t.links.new(tex(nrm), n.inputs["Color"]); t.links.new(n.outputs[0], b.inputs["Normal"])
     if op:
@@ -53,10 +54,11 @@ def finish(bm, name, mesh, coll, mats, origin, uv=None, bevel=0, smooth=30):
     """bmesh in vehicle space -> object with its origin at `origin`."""
     o = V(origin); bmesh.ops.translate(bm, verts=bm.verts, vec=-o); bm.normal_update()
     lay = bm.loops.layers.uv.verify() if uv is None else None
-    if lay:                       # box projection, 3 texture repeats per metre
+    if lay:                       # box projection: 3 texture repeats per metre, more on small bright parts so that their surface shows
+        k = 14 if coll == "FASTENERS" else 6 if mats[0] in ("zinc", "steel") else 3
         for f in bm.faces:
             ax = max(range(3), key=lambda i: abs(f.normal[i])); a, b = [i for i in range(3) if i != ax]
-            for l in f.loops: l[lay].uv = ((l.vert.co[a] + o[a]) * 3, (l.vert.co[b] + o[b]) * 3)
+            for l in f.loops: l[lay].uv = ((l.vert.co[a] + o[a]) * k, (l.vert.co[b] + o[b]) * k)
     me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
     for m in mats: me.materials.append(material(m))
     for p in me.polygons: p.use_smooth = True
@@ -139,13 +141,27 @@ def ring(name, mesh, coll, c, axis, R, r=.0035, sq=1.0, mat="zinc", up=(0, 0, 1)
     return sweep(name, mesh, coll, mat, pts, r, 6, closed=True, origin=c)
 
 
-def bolt(name, mesh, c, axis, r=.008, mat="zinc", washer=True, head="hex"):
-    """Screw head with washer. r = half the width across flats, roughly."""
-    c, a = V(c), V(axis).normalized(); k = .0025 if washer else 0
-    if washer: lathe(name + "_washer", mesh, "FASTENERS", mat, c - a * .001, c + a * k, [(0, r * 1.5), (.8, r * 1.5), (1, r * 1.42)], 16)
+def thread(name, mesh, c, axis, r, length, mat="zinc", pitch=.0016):
+    """Threaded end that sticks out of a nut."""
+    c, a = V(c), V(axis).normalized(); n = max(2, int(length / pitch)); prof = [q for i in range(n) for q in ((i / n, r * .86), ((i + .5) / n, r))] + [(1 - .2 / n, r * .86), (1, r * .74)]
+    lathe(name + "_thread", mesh, "FASTENERS", mat, c, c + a * length, prof, 10)
+
+
+def bolt(name, mesh, c, axis, r=.008, mat="zinc", washer=True, head="hex", stud=0.0):
+    """Screw head with washer. r = half the width across flats, roughly. stud > 0: a nut with that much thread standing out."""
+    c, a = V(c), V(axis).normalized(); k = .0025 if washer else 0; big = washer and r >= .0065 and mat == "zinc"
+    if washer: lathe(name + "_washer", mesh, "FASTENERS", mat, c - a * .001, c + a * k, [(0, r * 1.62), (.8, r * 1.62), (1, r * 1.54)], 24)
+    if big:                       # spring washer: an open ring, cut at an angle
+        u = a.orthogonal().normalized(); w = a.cross(u); q = [c + a * (k + .0007 + .0005 * i / 14) + (u * math.cos(.2 + i * 5.95 / 14) + w * math.sin(.2 + i * 5.95 / 14)) * r * 1.13 for i in range(15)]
+        sweep(name + "_spring", mesh, "FASTENERS", "steel", q, r * .13, 5); k += .0019
     h = r * 1.1
-    if head == "hex": lathe(name, mesh, "FASTENERS", mat, c + a * k, c + a * (k + h), [(0, r * 1.1), (.78, r * 1.1), (1, r * .92)], 6)
-    else: lathe(name, mesh, "FASTENERS", mat, c + a * k, c + a * (k + h * .55), [(0, r * 1.05), (.5, r * .98), (1, r * .6)], 14)
+    if head == "hex":
+        lathe(name, mesh, "FASTENERS", mat, c + a * k, c + a * (k + h), [(0, r * 1.1), (.80, r * 1.1), (.93, r * 1.0), (1, r * .90)], 6)
+        if stud: thread(name, mesh, c + a * (k + h * .9), a, r * .58, stud, mat)
+        elif big: ring(name + "_rim", mesh, "FASTENERS", c + a * (k + h), a, r * .76, r * .045, mat=mat, up=a.orthogonal())      # raised rim round the dished top of the head
+    else:                         # button head with a socket for a hex key
+        lathe(name, mesh, "FASTENERS", mat, c + a * k, c + a * (k + h * .6), [(0, r * 1.05), (.35, r * 1.02), (.75, r * .82), (1, r * .56)], 16)
+        lathe(name + "_socket", mesh, "FASTENERS", "rubber", c + a * (k + h * .55), c + a * (k + h * .6 + .00015), [(0, r * .40), (1, r * .40)], 6)
 
 
 # ---- webbing ------------------------------------------------------------------------------------
@@ -199,14 +215,17 @@ def build_frame():
         lathe(f"Pivot_Bushing_{sd}", M, "PIVOTS", "plastic", (sx * .447, PY, PZ), (sx * .456, PY, PZ), [(0, .027), (1, .027)], 24)
         lathe(f"Pivot_Washer_{sd}", M, "PIVOTS", "zinc", (ox, PY, PZ), (ox + sx * .004, PY, PZ), [(0, .030), (1, .030)], 24)
         lathe(f"Pivot_LockNut_{sd}", M, "PIVOTS", "zinc", (ox + sx * .004, PY, PZ), (ox + sx * .024, PY, PZ), [(0, .021), (.6, .021), (.65, .016), (1, .015)], 6)
-        tube(f"Pivot_BoltEnd_{sd}", M, "PIVOTS", "steel", (ox + sx * .02, PY, PZ), (ox + sx * .031, PY, PZ), .010, 14)
+        thread(f"Pivot_BoltEnd_{sd}", M, (ox + sx * .021, PY, PZ), (sx, 0, 0), .0105, .013, "zinc", .002)
+        ring(f"Pivot_NylonInsert_{sd}", M, "PIVOTS", (ox + sx * .0235, PY, PZ), (1, 0, 0), .0125, .0016, mat="plastic")
+        lathe(f"Pivot_GreaseNipple_{sd}", M, "PIVOTS", "zinc", (sx * .474, PY - .032, PZ + .008), (sx * .474, PY - .045, PZ + .011), [(0, .0045), (.45, .0045), (.5, .0026), (.75, .0036), (1, .0022)], 10)
+        for i, (y, z) in enumerate(((.045, .50), (.045, .57), (.10, .50), (.10, .57))): bolt(f"Nut_Mount_{sd}{i}", M, (sx * .455, PY + y, z - .03), (-sx, 0, 0), .0095, stud=.007)
         # bracket to the chassis rail: channel, gusset, spacer, nuts on the inside
         br = [(.03, .35), (.45, .41), (.45, .50), (.12, .475), (.03, .445)]
         solid(f"Mount_RailPlate_{sd}", M, "MOUNTING", "black", [(sx * .452, PY + y, z) for y, z in br], (1, 0, 0), .010, [((sx * .452, PY + .40, .455), .008), ((sx * .452, PY + .30, .445), .008)])
         solid(f"Mount_RailFlange_{sd}", M, "MOUNTING", "black", [(sx * .43, PY + y, z) for y, z in ((.06, .346), (.45, .404), (.45, .412), (.06, .354))], (1, 0, 0), .05)
         solid(f"Mount_Gusset_{sd}", M, "MOUNTING", "black", [(sx * .44, PY + .13, .48), (sx * .44, PY + .13, .62), (sx * .44, PY + .145, .62), (sx * .44, PY + .30, .485)], (1, 0, 0), .008)
         box(f"Mount_Spacer_{sd}", M, "MOUNTING", "black", (sx * .475, PY + .075, .485), (.038, .11, .12))
-        for i, (y, z) in enumerate(((.40, .455), (.30, .445))): bolt(f"Bolt_Rail_{sd}{i}", M, (sx * .458, PY + y, z), (sx, 0, 0), .010); bolt(f"Nut_Rail_{sd}{i}", M, (sx * .446, PY + y, z), (-sx, 0, 0), .010)
+        for i, (y, z) in enumerate(((.40, .455), (.30, .445))): bolt(f"Bolt_Rail_{sd}{i}", M, (sx * .458, PY + y, z), (sx, 0, 0), .010); bolt(f"Nut_Rail_{sd}{i}", M, (sx * .446, PY + y, z), (-sx, 0, 0), .010, stud=.009)
         for i, (a, b) in enumerate((((.12, .476), (.28, .489)), ((.13, .50), (.13, .61)))): weld(f"Weld_Bracket_{sd}{i}", M, (sx * .446, PY + a[0], a[1]), (sx * .446, PY + b[0], b[1]))
         solid(f"Strut_LowerLug_{sd}", M, "ACTUATORS", "black", [(sx * .447, N["ugf6l"].y + y, N["ugf6l"].z + z) for y, z in ((-.018, -.018), (.018, -.022), (.05, .0), (.045, .03), (.0, .020), (-.018, .012))], (1, 0, 0), .006)
         # cross-tube end flanges and weld beads
@@ -224,6 +243,8 @@ def build_frame():
         finish(bm, name, M, "FRAME", ["perf"], (0, PY + y0, z0), uv=True)
     grille("Grille_PerforatedPanel_Upper", .815, 1.185, .130, .142); grille("Grille_PerforatedPanel_Lower", .712, .788, .133, .128)
     for z, y in ((.818, .129), (1.182, .141), (.714, .132), (.786, .127)): box(f"Grille_Edge_{int(z * 1000)}", M, "FRAME", "black", (0, PY + y, z), (.97, .008, .010))
+    for z, y, n in ((.818, .1235, 7), (1.182, .1355, 7), (.714, .1265, 5), (.786, .1215, 5)):        # the panels are screwed to their edge strips
+        for i in range(n): bolt(f"Screw_Grille_{int(z * 1000)}_{i}", M, ((i / (n - 1) - .5) * .88, PY + y, z), (0, -1, 0), .0042, washer=False, head="round")
     for sd, x0, x1 in (("R", -.155, -.195), ("L", .155, .195)): tube(f"Grille_Stiffener_{sd}", M, "FRAME", "black", (x0, PY + .115, .80), (x1, PY + .131, 1.19), .0085, 12)
     # shelf over the net bay: folded plate with a front lip
     solid("Storage_Shelf", M, "NET_STORAGE", "black", [(0, PY + y, z) for y, z in ((.13, .775), (-.018, .728), (-.022, .698), (-.016, .697), (-.012, .722), (.13, .767))], (1, 0, 0), .955)
@@ -254,7 +275,7 @@ def build_frame():
     box("Actuator_Bracket", M, "ACTUATORS", "black", (.06, y + .008, z + .032), (.045, .050, .020)); ring("Actuator_Clamp", M, "ACTUATORS", (.06, y, z), (1, 0, 0), .0255, .003)
     sweep("Actuator_Cable", M, "DETAILS", "rubber", [V((.213, y, z)).lerp(V((.44, PY + .11, .56)), k / 12) + V((0, .03 * math.sin(k / 12 * math.pi), -.045 * math.sin(k / 12 * math.pi))) for k in range(13)], .005, 8)
     lathe("Latch_Lever", M, "ACTUATORS", "zinc", (-.20, y, z), (-.153, y, z), [(0, .006), (1, .006)], 10)
-    for sd, sx in (("R", -1), ("L", 1)): sweep(f"Loom_{sd}", M, "DETAILS", "rubber", [(sx * .435, PY + .105, .56 + k * .02) for k in range(8)] + [(sx * .43, PY + .115 + k * .01, .715 + .004 * k) for k in range(5)], .0055, 8)
+    for sd, sx in (("R", -1), ("L", 1)): sweep(f"Loom_{sd}", M, "DETAILS", "rubber", [(sx * .435, PY + .105, .56 + k * .02) for k in range(8)] + [(sx * .43, PY + .115 + k * .01, .715 + .004 * k) for k in range(5)], .0055, 8); [ring(f"Loom_Tie_{sd}{i}", M, "DETAILS", (sx * .435, PY + .105, z), (0, 0, 1), .0068, .0013, mat="plastic", up=(1, 0, 0)) for i, z in enumerate((.585, .645))]
 
 
 TUBES = ((.13, 1.205, .021), (.118, .80, .021), (.095, .53, .019))
@@ -299,7 +320,7 @@ def build_arms():
         lathe(f"Arm_PivotEar_{sd}", M, "PIVOTS", "black", (sx * .418, PY, PZ), (sx * .447, PY, PZ), [(0, .036), (1, .036)], 26, bevel=.0012)
         e = N["uga2l"] if sx > 0 else N["uga2r"]
         # elbow pin, parallel to the arm's short side: the tip turns about it
-        lathe(f"Elbow_Pin_{sd}", MS, "PIVOTS", "zinc", e + V((0, .004, 0)), e + V((0, .070, 0)), [(0, .010), (1, .010)], 16); bolt(f"Elbow_PinHead_{sd}", MS, e + V((0, -.004, 0)), (0, -1, 0), .012); bolt(f"Elbow_LockNut_{sd}", MS, e + V((0, .068, 0)), (0, 1, 0), .011)
+        lathe(f"Elbow_Pin_{sd}", MS, "PIVOTS", "zinc", e + V((0, .004, 0)), e + V((0, .070, 0)), [(0, .010), (1, .010)], 16); bolt(f"Elbow_PinHead_{sd}", MS, e + V((0, -.004, 0)), (0, -1, 0), .012); bolt(f"Elbow_LockNut_{sd}", MS, e + V((0, .068, 0)), (0, 1, 0), .011, stud=.008)
         tube(f"Elbow_Bushing_{sd}", MS, "PIVOTS", "plastic", e + V((0, .010, 0)), e + V((0, .060, 0)), .0145, 16)
         box(f"Elbow_StopBlock_{sd}", MS, "PIVOTS", "black", e + V((-sx * .018, .035, -.050)), (.016, .030, .022)); box(f"Elbow_StopPad_{sd}", MS, "PIVOTS", "rubber", e + V((-sx * .018, .035, -.037)), (.014, .026, .005))
         for i, s in enumerate((G.S_ELBOW - .17, G.S_ELBOW - .12)): bolt(f"Bolt_ArmInner_{sd}{i}", M, arm_pt(s, sx, .038) - V((sx * .037, 0, 0)), (-sx, 0, 0), .007)
@@ -323,10 +344,16 @@ def build_arms():
     c0, c1 = .085, .545; A, B = g(c0, 0, .040), g(c1, 0, .040)
     lathe("Cylinder_Barrel", M, "ACTUATORS", "black", A, B, [(0, .019), (.02, .0225), (.95, .0225), (.955, .026), (1, .026)], 26); lathe("Cylinder_Gland", M, "ACTUATORS", "zinc", B, B + u * .012, [(0, .019), (.7, .019), (1, .015)], 22)
     lathe("Cylinder_Rod", MS, "ACTUATORS", "steel", g(G.S_TAIL + .03, 0, .040), g(.652, 0, .040), [(0, .0115), (1, .0115)], 20)
+    for i in range(4):            # tie rods of the cylinder with their nuts
+        q = [(-1, -1), (1, -1), (1, 1), (-1, 1)][i]; o = lambda s: g(s, q[0] * .0195, .040 + q[1] * .0195)
+        tube(f"Cylinder_TieRod_{i}", M, "ACTUATORS", "zinc", o(c0 + .004), o(c1 - .002), .0028, 8); bolt(f"Cylinder_TieRodNut_{i}", M, o(c1 + .001), u, .0052, washer=False, stud=.004)
+    for i, s in enumerate((c0 + .006, c1 - .010)): box(f"Cylinder_Head_{i}", M, "ACTUATORS", "black", g(s, 0, .040), (.052, .052, .016), Matrix((V((1, 0, 0)), u.cross(V((1, 0, 0))), u)).transposed(), .002)
     box("Cylinder_RearLug", M, "ACTUATORS", "black", g(c0 - .012, 0, .026), (.030, .040, .026)); tube("Cylinder_RearPin", M, "ACTUATORS", "zinc", g(c0 - .010, -.026, .040), g(c0 - .010, .026, .040), .006, 12)
     box("Cylinder_RodEye", MS, "ACTUATORS", "zinc", g(.655, 0, .040), (.026, .028, .030)); box("Cylinder_RodLug", MS, "ACTUATORS", "black", g(.655, 0, .012), (.040, .050, .030))
     for i, s in enumerate((c0 + .035, c1 - .045)):   # hose ports and the two hoses, led to the pivot line
         lathe(f"Cylinder_Port_{i}", M, "FASTENERS", "zinc", g(s, .020, .040), g(s, .036, .040), [(0, .008), (1, .008)], 6)
+        lathe(f"Cylinder_HoseFitting_{i}", M, "FASTENERS", "zinc", g(s, .035, .040), g(s, .045, .040), [(0, .0092), (.85, .0092), (1, .0075)], 6)
+        lathe(f"Cylinder_HoseCrimp_{i}", M, "FASTENERS", "steel", g(s - .024, .0605 + .016 * i, .0362), g(s - .048, .0603 + .016 * i, .030), [(0, .0070), (.1, .0080), (.3, .0080), (.36, .0072), (.42, .0080), (.64, .0080), (.7, .0072), (.76, .0080), (.9, .0080), (1, .0068)], 12)
         sweep(f"Cylinder_Hose_{i}", M, "DETAILS", "rubber", [g(s, .036, .040), g(s - .004, .052, .040), g(s - .025, .060 + .016 * i, .036)] + [g(s - .025 - (s - .070) * k / 6, .060 + .016 * i, .030) for k in range(1, 7)] + [g(.020, .070 + .016 * i, .016), g(-.005, .080 + .016 * i, -.02)], .0058, 8)
     for i, s in enumerate((.20, .42)): box(f"Cylinder_HoseClip_{i}", M, "DETAILS", "zinc", g(s, .068, .030), (.040, .016, .010), bevel=.0008)
     # front plate: closes the net bay when up, carries the net as a tray when down
@@ -453,7 +480,8 @@ def write_materials():
         if nrm: s["normalMap"] = web + nrm
         if isinstance(rough, str): s["roughnessMap"] = web + rough
         else: s["roughnessFactor"] = rough
-        s["metallicFactor"] = metal
+        if isinstance(metal, str): s["metallicMap"] = web + metal
+        else: s["metallicFactor"] = metal
         m = {"name": f"{G.PREFIX}_{name}", "mapTo": f"{G.PREFIX}_{name}", "class": "Material", "version": 1.5, "materialTag0": "beamng", "materialTag1": "vehicle", "dynamicCubemap": True, "translucentBlendOp": "None"}
         if op: s["opacityMap"] = web + op; m.update(alphaTest=True, alphaRef=110)
         if name in ("perf", "stitch", "label", "net", "tether", "red"): m["doubleSided"] = True
