@@ -55,6 +55,8 @@ for m in ("pickup", "roamer"):
     act = json.load(open(f"vehicles/{m}/input_actions_usgrappler_tib688.json")); keys = json.load(open(f"vehicles/{m}/inputmaps/keyboard_usgrappler_tib688.json"))["bindings"]
     for a, d in act.items(): need(re.search(r"\.(\w+)\(\)$", d["onDown"]).group(1) in exported, f"{m}: action {a} calls a missing function")
     need({b["action"] for b in keys} == set(act) and len({b["control"] for b in keys}) == len(keys), f"{m}: key bindings do not match the actions")
+    on = re.search(r'"actionsEnabled":\[\["id"\],(.*)\],\n', open(f"vehicles/{m}/usgrappler_tib688_{m}.jbeam", encoding="utf8").read())
+    need(on and set(re.findall(r'"(\w+)"', on[1])) == set(act), f"{m}: the game drops keys of actions that are not in actionsEnabled")
     for pc in glob.glob(f"vehicles/{m}/*.pc"):
         need(f"usgrappler_tib688_{m}" in json.load(open(pc))["parts"].values(), pc + " has no tire net"); n = os.path.splitext(os.path.basename(pc))[0]; need(os.path.isfile(f"vehicles/{m}/info_{n}.json") and os.path.isfile(f"vehicles/{m}/{n}.jpg"), pc + ": info or picture missing")
     info.append(f"{m}: {len(nodes)} nodes, {beams} beams, {len(part['flexbodies']) - 1} flexbodies")

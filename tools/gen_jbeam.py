@@ -1,6 +1,6 @@
 """Writes the grappler JBeam for every vehicle in grappler_spec.HOSTS. Run: python tools/gen_jbeam.py
 Stiffness, strength and damping values are game tuning (docs/PHYSICS.md), not published data."""
-import itertools, math, os
+import itertools, json, math, os
 import grappler_spec as G
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
@@ -36,6 +36,9 @@ def build(model):
     w('        ["$usgrappler_reload","range","s","Tire Net",300,5,600,"Net replacement time","Time to fit a new net. The maker states about five minutes."],')
     w('        ["$usgrappler_recover","range","s","Tire Net",30,2,300,"Net removal time","Time to cut a used net out of a wheel. No published figure."],\n    ],')
     w(f'    "controller":[["fileName"],["usGrappler_tib688",{{"name":"usGrappler_tib688","clearance":{H["clearance"]},"reloadTime":"$usgrappler_reload","recoverTime":"$usgrappler_recover","tipSwing":{swing:.5f},"stroke":{G.STROKE},"slideY":{u[1]:.5f},"slideZ":{u[2]:.5f}}}]],')
+    # the game drops the key of every vehicle action that no part lists here
+    keys = json.load(open(os.path.join(ROOT, "vehicles/pickup/input_actions_usgrappler_tib688.json"), encoding="utf8"))
+    w(f'    "actionsEnabled":[["id"],{",".join(json.dumps([k]) for k in keys)}],')
     off = f',[],{{"pos":{{"x":0,"y":{dy},"z":0}}}}' if dy else ''
     w('    "flexbodies":[\n        ["mesh","[group]:","nonFlexMaterials"],')
     for mesh, groups in G.flexbodies():

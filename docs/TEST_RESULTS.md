@@ -8,6 +8,10 @@ The one that fails is `strap_contact`. It needs less than half as many strap pie
 0.67, 0.71, 0.48, 0.70 with; 0.97, 1.56, 1.43, 1.27 without. Two of them pass. The contact halves the crossings, but not reliably by more. Its code is the same
 as in 2.1, where the runs gave 0.27 to 0.82 with and 1.29 to 1.94 without.
 
+**Keys (2.2.1):** 2.2 passed `key_actions` although no key worked, because that test only looked whether the keys were registered. Pressing them for real:
+0 of 16 worked in 2.2, 16 of 16 in 2.2.1 (eight keys, D-Series and Roamer). The table below is the run of 2.2. For 2.2.1, which only adds the list of
+actions to the part, `key_actions`, `spawn_stowed`, `capture_left` and `two_units` were run again.
+
 BeamMP cases are separate: [MULTIPLAYER.md](MULTIPLAYER.md).
 
 **Static check: no problems**; all 30 engine calls used exist in the game's own source.

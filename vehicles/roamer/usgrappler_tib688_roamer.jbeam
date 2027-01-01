@@ -8,6 +8,7 @@
         ["$usgrappler_recover","range","s","Tire Net",30,2,300,"Net removal time","Time to cut a used net out of a wheel. No published figure."],
     ],
     "controller":[["fileName"],["usGrappler_tib688",{"name":"usGrappler_tib688","clearance":0.13,"reloadTime":"$usgrappler_reload","recoverTime":"$usgrappler_recover","tipSwing":0.44131,"stroke":0.4,"slideY":-0.08789,"slideZ":0.99613}]],
+    "actionsEnabled":[["id"],["usgrappler_arm"],["usgrappler_deploy"],["usgrappler_raise"],["usgrappler_extend"],["usgrappler_release"],["usgrappler_recover"],["usgrappler_install"],["usgrappler_status"]],
     "flexbodies":[
         ["mesh","[group]:","nonFlexMaterials"],
         ["usgrappler_frame",["usgrappler_frame"],[],{"pos":{"x":0,"y":-0.05,"z":0}}],

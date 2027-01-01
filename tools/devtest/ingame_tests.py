@@ -492,8 +492,8 @@ def strap_contact():
 
 @case
 def key_actions():
-    """All eight actions are registered with their keys"""
-    police(); r = json.loads(lua("""local o={} for _,d in pairs(core_input_bindings.bindings) do for _,b in ipairs(d.contents.bindings) do if tostring(b.action):find('usgrappler_') then o[b.action]=b.control end end end return jsonEncode(o)"""))
+    """All eight actions have their keys, and the game has not switched them off. Real key presses: key_press_test.py"""
+    police(); r = json.loads(lua("""local o={} for _,d in pairs(core_input_bindings.bindings) do for _,b in ipairs(d.contents.bindings) do if tostring(b.action):find('usgrappler_') and not b.unused then o[b.action]=b.control end end end return jsonEncode(o)"""))
     want = {b["action"].split("__")[-1]: b["control"] for b in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../vehicles/pickup/inputmaps/keyboard_usgrappler_tib688.json")))["bindings"]}
     got = {k.split("__")[-1]: x for k, x in r.items()}; return got == want, got
 

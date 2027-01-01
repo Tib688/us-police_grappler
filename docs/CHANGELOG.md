@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.2.1
+
+### Fixed
+
+- **None of the eight keys worked.** The game drops the key of a vehicle action that no part lists in `actionsEnabled`, and the unit's part did not list them.
+  2.2 has this fault for certain; the list was never there in 2.0 and 2.1 either. The old test only looked whether the keys were registered, not whether they were active.
+  It now checks both, the static check looks for the list, and `tools/devtest/key_press_test.py` presses the keys for real.
+
 ## 2.2
 
 ### Added
