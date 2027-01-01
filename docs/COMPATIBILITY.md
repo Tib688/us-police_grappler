@@ -11,6 +11,6 @@ Built and tested on BeamNG.drive 0.41.0.0 (build 332972), Windows. Other version
 - The unit takes the place of other front accessories such as bull bars.
 - These are stand-ins for the full-frame trucks the real unit is sold for. Nothing here means the manufacturer approves them.
 - **Targets**: any vehicle with two axles, tires and tread nodes. All rear axles count on trucks with more than two axles. Trailers, props and vehicles lying on their side are ignored.
-- **Keys**: G, K and their Shift/Alt variants with G, H and K are free in the stock keyboard map. They can be changed under Options > Controls.
+- **Keys**: G, K and their Shift/Alt variants with G, H and K (Alt+K since 2.1) are free in the stock keyboard map. They can be changed under Options > Controls.
 - **Other mods**: all names carry `tib688`. The mod changes no game file.
-- **Multiplayer (BeamMP)**: not verified. Detection runs in the local game only.
+- **Multiplayer**: several players on one PC should work, BeamMP does not work between players yet. Neither was tested. Details: [MULTIPLAYER.md](MULTIPLAYER.md).

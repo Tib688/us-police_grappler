@@ -10,7 +10,9 @@
 | `tools/gen_textures.py`, `gen_sounds.py` | Textures and sounds, all synthesised |
 | `lua/vehicle/controller/usGrappler_tib688.lua` | Runs in the police vehicle: state machine, latch, retainers, couplers, measurements, service |
 | `lua/ge/extensions/usGrappler/tib688.lua` | Runs in the game engine: finds the rear wheel in front of the net, cleans up when vehicles go |
-| `lua/vehicle/extensions/usGrapplerJam/tib688.lua` | Runs in the caught vehicle: marks the tread, brakes the wrapped wheel |
+| `lua/vehicle/extensions/usGrapplerJam/tib688.lua` | Runs in the caught vehicle: marks the tread, brakes the wrapped wheel, takes the push of straps on the body |
+| `lua/ge/extensions/usGrapplerHull/tib688.lua` | Runs in the game engine: outline of a vehicle's bodywork and its position, for the strap contact |
+| `lua/vehicle/extensions/usGrapplerContact/tib688.lua` | Runs in the police vehicle: keeps the straps out of bodywork |
 | `ui/modules/apps/UsGrapplerTib688` | Panel. Displays what the controller sends, no logic |
 | `tools/static_check.py`, `tools/devtest/` | Checks without and with the game |
 
@@ -23,6 +25,13 @@
 5. Only then does the wheel get wrap friction, in proportion to the contacts and to how far it has turned.
 
 Front wheels, bodywork and other cars never carry the tag, so the net cannot hold on to them.
+
+## Strap contact
+
+1. When a wheel is first offered, the GE extension builds the outline of the rear of that vehicle and sends it to the controller, once.
+2. While the net is on a wheel it sends that vehicle's position, direction and speed in every frame, measured from a node of the unit.
+3. The contact carries the position forward in every physics step, looks only at strap points near the body and pushes them out.
+4. Once per frame the sum of those forces goes to the other vehicle, which applies it. So nothing is pulled out of thin air.
 
 ## States
 
@@ -44,6 +53,8 @@ All calls were looked up in the game's own Lua source (`static_check.py <game fo
 | Need | Interface |
 |---|---|
 | Force in a strap | `obj:getBeamStress`. A hanging 500 kg mass read 4905 N, so the value is in newtons |
+| Contact force on a strap or on the body | `obj:applyForceVector`, `obj:applyForceVectorTime` |
+| Cylinder | `obj:setBeamLength` on the beams between fixed and sliding part |
 | Strap that tears open at constant force | JBeam `beamDeform` with `deformLimitStress` and `deformLimitExpansion` |
 | Paid-out length | `obj:getBeamRestLength` |
 | Latching to one wheel | `obj:setNodeTag`, `obj:attachCoupler`, hooks `onCouplerAttached` / `onCouplerDetached` |

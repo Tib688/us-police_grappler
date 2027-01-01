@@ -25,5 +25,5 @@ which the cars never met would count as a pass.
 
 ## 3. By hand
 
-Press all seven keys on both vehicles, listen to the sounds, add the panel through the UI apps editor, drive a pursuit on a real
+Press all eight keys on both vehicles, listen to the sounds, add the panel through the UI apps editor, drive a pursuit on a real
 map with curves and traffic.

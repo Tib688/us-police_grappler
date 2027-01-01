@@ -5,6 +5,7 @@ them. The net catches one rear tire of the car ahead, winds itself around the wh
 vehicles down. Everything is simulated: arms, net and tether are physical parts, not animations.
 
 ![Deployed](docs/images/deployed_pickup.jpg)
+![Arms extended](docs/images/extended_pickup.jpg)
 ![Caught wheel](docs/images/caught_wheel.jpg)
 
 Unofficial. No maker's name or logo is used, and no manufacturer is involved. Built and tested on BeamNG.drive 0.41.0.0.
@@ -25,6 +26,7 @@ For the panel: Escape menu > UI Apps > add "Police Tire Net".
 | Shift+G | Arm / make safe (pulls or fits the safety pins) |
 | G | Lower the arms |
 | K | Raise the arms (standing still) |
+| Alt+K | Push the lowered arms out by up to 40 cm, or pull them in. Press while moving to stop half way |
 | Alt+G | Release the tether |
 | Shift+H | Remove the used net from the wheel (standing still) |
 | Alt+H | Fit a new net (standing still, arms up) |
@@ -32,22 +34,27 @@ For the panel: Escape menu > UI Apps > add "Police Tire Net".
 
 1. Arm, then lower the arms about 10 m behind the car. Dropped onto its bumper, they can bend.
 2. Close in slowly with a rear tire between your headlights, up to 1.1 m off line.
-3. Once it is caught, brake smoothly.
-4. Release the tether. With both vehicles standing and less than 15 m apart, remove the net. Raise the arms, fit a new net.
+3. Rear wheels far in front of the bumper (vans, long pickups)? Push the arms out with Alt+K.
+4. Once it is caught, brake smoothly.
+5. Release the tether. With both vehicles standing and less than 15 m apart, remove the net. Raise the arms, fit a new net.
 
 Each net works once. A new one takes 5 minutes, as the maker states. To shorten it: tuning menu > "Net replacement time" and "Net removal time".
 
 ## Known limitations
 
-- The webbing creases in straight facets around the wheel and does not collide with itself.
+- The webbing creases in straight facets around the wheel and does not collide with other webbing.
+- A strap can still cut short across a body corner now and then. Much rarer than in 2.0, not gone.
+- Straps go round the undamaged shape of the other car, even where its body is dented or missing.
+- The hydraulic arm extension is a game feature. No real unit with one was found.
 - No reduced-detail models at a distance.
 - Strut force, tear force and cable strength are not published. Those values are tuned to match reported results.
-- Not tested: multiplayer, other game versions, curved or angled pursuits. Full list: [TEST_RESULTS](docs/TEST_RESULTS.md).
+- BeamMP: a catch is not passed on to the other player yet. See [MULTIPLAYER](docs/MULTIPLAYER.md).
+- Not tested: several players on one PC, other game versions, curved or angled pursuits. Full list: [TEST_RESULTS](docs/TEST_RESULTS.md).
 
 ## Documentation
 
 [Research and sources](docs/REAL_WORLD_RESEARCH.md) · [Audit of v1](docs/AUDIT_REPORT.md) · [Architecture](docs/TECHNICAL_ARCHITECTURE.md) ·
-[Physics](docs/PHYSICS.md) · [Blender model](docs/BLENDER_MODEL.md) · [Compatibility](docs/COMPATIBILITY.md) ·
+[Physics](docs/PHYSICS.md) · [Blender model](docs/BLENDER_MODEL.md) · [Compatibility](docs/COMPATIBILITY.md) · [Multiplayer](docs/MULTIPLAYER.md) ·
 [Test plan](docs/TEST_PLAN.md) · [Test results](docs/TEST_RESULTS.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Changelog](docs/CHANGELOG.md)
 
 ## Rebuild

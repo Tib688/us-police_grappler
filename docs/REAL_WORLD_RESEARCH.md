@@ -113,3 +113,9 @@ principle only; its figures are not used here.
 | N3 | The Auto Wire, 2026-09-08, prices and vehicles | https://theautowire.com/ | medium |
 | N4 | Albuquerque Police SOP 2-101, drafts of 2022-11-16 and 2022-12-28 | cabq.gov, direct links returned 404 | excerpts only |
 | N5 | NASA, energy-absorbing tear webbing | https://ntrs.nasa.gov/citations/19730010159 | high, background only |
+
+## 8. Arm extension
+
+None of the sources above shows or mentions arms that extend. The hydraulic cylinder of version 2.1 was added at the request of the
+mod's author, for cars whose rear wheels sit far in front of the bumper. Stroke, speed and force are game values. Whether a maker offers or
+plans such a thing: unknown.

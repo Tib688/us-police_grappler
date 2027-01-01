@@ -6,15 +6,15 @@ Project: [`art/blender/usgrappler_tib688.blend`](../art/blender/usgrappler_tib68
 
 ## Contents
 
-457 objects, about 62,500 triangles, 58 exported meshes, real metres, front of the truck towards -Y.
+531 objects, about 65,300 triangles, 71 exported meshes, real metres, front of the truck towards -Y.
 
 | Collection | Holds |
 |---|---|
 | FRAME, MOUNTING | Side plates, cross members, perforated screen, brackets to the chassis |
-| ARMS, PIVOTS, ACTUATORS | Arms, folding tips, link bars, pivot pins, gas struts, latch |
+| ARMS, PIVOTS, ACTUATORS | Arms in a fixed and a sliding part with guide tubes, hydraulic cylinder with hoses, folding tips, link bars, pivot pins, gas struts, latch |
 | NET_STORAGE | Tray, front plate, retainers |
 | ARRESTING_NET | 6 rungs, side straps, rear loops, clips, stitching, short steel cables with hooks |
-| TETHER | 14 strap segments and the folded pack |
+| TETHER | 26 strap segments and the folded pack |
 | FASTENERS, DETAILS | Bolts, nuts, pins with flags, loom, generic warning label |
 | COLLISION | The JBeam collision triangles as wire meshes, for checking |
 | LOD | Reduced versions of the big steel meshes |
@@ -41,4 +41,5 @@ No maker's name, logo or serial plate is reproduced.
 ## What is estimated
 
 Overall proportions come from scaling photos on the reported 52 in rung (about 10 % uncertainty). Plate thickness, bolt sizes,
-the inside of the net bay, the latch and the strut mounts are plausible guesses. See [REAL_WORLD_RESEARCH.md](REAL_WORLD_RESEARCH.md).
+the inside of the net bay, the latch and the strut mounts are plausible guesses. The guide tubes and the
+hydraulic cylinder are not copied from anything: no real unit with them was found. See [REAL_WORLD_RESEARCH.md](REAL_WORLD_RESEARCH.md).

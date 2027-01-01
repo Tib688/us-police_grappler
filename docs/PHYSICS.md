@@ -9,17 +9,40 @@
 - The drop angle is fitted when deploying, from the height of the pivot above the road, so the tips stop about 10 cm up.
 - The tips hinge on the elbow pin. A link bar swings them out while the arms fall.
 - Lifting stops if a link carries more than 4 kN.
+- Fixed and sliding part of each arm are fully connected sets of beams at 801 kN/m, the tips 1 MN/m, so the arms do not flex visibly.
+  While the arms are down, the latch beams hold them against the stops with at most 900 N per beam. Above that they give way and come back.
+- Under full braking the nose of the truck dives and the tips scrape the road. That movement is real contact, not flex.
+
+## Arm extension
+
+**A game feature, added on request. No published unit has it.** See REAL_WORLD_RESEARCH.md section 8.
+
+- One hydraulic cylinder in the middle pushes the front half of both arms out by up to 0.40 m, at 0.20 m/s, with at most 6 kN.
+- It works only with the arms down. When it meets more than its force it stops and stays there; it does not push through.
+- The drop angle opens slightly with the stroke (0.15 m more clearance per metre), because long arms dip further when the truck leans.
+- The last two folds of the tether are let go from 0.15 m, so the net can follow. Raising the arms pulls the cylinder in first.
+
+## Straps against bodywork
+
+The engine tests **nodes** against triangles. A tight strap has nothing between two nodes, so it could saw through the corner of a bumper.
+A separate contact closes that gap (`usGrapplerHull`, `usGrapplerContact`):
+
+- The shape comes from the other vehicle's own collision triangles: how far they reach to both sides, back and down, on a 5 cm grid.
+- Each strap is checked at its nodes and half way between, in every physics step. A point inside is pushed out to the nearest face with
+  120 kN/m and 35 Ns/m, at most 9 kN. The body gets the opposite force at the same place, on its four nearest nodes.
+- Left free: the room round the tires, where the net winds up, and the net bay of the unit itself.
+- The shape is the **undamaged** one. A strap still goes round a bumper that has been torn off.
 
 ## Net
 
-- 6 rungs of 7 nodes, side straps, rear loops. Straps carry tension only; there are no diagonals, so the ladder folds and wraps freely.
+- 6 rungs of 13 nodes, side straps, rear loops. Straps carry tension only; there are no diagonals, so the ladder folds and wraps freely.
 - Packed in the tray with slack where the real strap is folded. Retainers hold it: rungs 2 to 6 come free once the tray has opened, the rear rung at 450 N per strap.
 - The cables from the tips are separate parts. Their hooks open at 700 N and the cables stay on the arms.
   The hook beam is 2 cm long, so it has a wide length limit: with the engine's default limit it broke and could not be used for a second net.
 
 ## Capture
 
-- Coupler radius 15 cm, strength 30 kN per contact, at most 18 requested; more can latch in the same step.
+- Coupler radius 15 cm, strength 60 kN per contact (more than both edges of the fuse together, so the tether tears before the net peels off the tire), at most 18 requested; more can latch in the same step.
 - Confirmed from 4 contacts on 2 rungs within 1.5 s. Otherwise the attempt is undone.
 - Wrap friction grows like a rope round a drum: `exp(0.45 * angle)`, starting after 0.2 turns, full after 1.1 turns, 9000 Nm with 8 or more contacts. The wheel therefore slows over about one turn.
 
@@ -28,20 +51,21 @@
 | Quantity | Value | Basis |
 |---|---|---|
 | Stored / extended | 4.55 m / 9.1 m | reported, see REAL_WORLD_RESEARCH.md section 4 |
-| Segments | 14, each two edges | resolution |
-| Tear force | 5 kN per edge, 10 kN in all, rising 0.6 % per segment | tuned so that the stopping distance matches the reported one |
+| Segments | 26, each two edges | resolution |
+| Tear force | 5 kN per edge, 10 kN in all, rising 0.3 % per segment | tuned so that the stopping distance matches the reported one |
 | Energy taken by the stitching | about 45 kJ (10 kN x 4.55 m) | follows from the above |
-| After full extension | elastic, 90 kN/m per edge and segment | tuned |
-| Fuse at the net end | 22 kN per strap edge | tuned |
+| After full extension | elastic, 130 kN/m per edge and segment | tuned |
+| Fuse at the net end | 22 kN per strap edge, averaged over 10 ms | tuned |
 
 The engine does the yielding inside its 2000 Hz step, so payout does not depend on the frame rate. The force shown in
-the panel is read from the first segment, not calculated. Layers leave the folded stack one by one at 260 N per tie.
+the panel is read from the first segment, averaged over 10 ms, not calculated. Layers leave the folded stack one by one at 260 N per tie.
 
 After a release the strap keeps its stretched length. Only a new net or a vehicle reset restores it.
 
 ## Known simplifications
 
 - Net nodes that touch the tread stick to it; real webbing slides until it jams.
-- Webbing does not collide with itself.
+- Webbing collides with the unit, but not with other webbing.
+- Straps see bodywork as a smooth outline on a 5 cm grid, so small gaps and holes in it count as closed.
 - The wrap torque is applied in one step per rendered frame, not per physics step.
 - Brake lines, axle and suspension suffer only what the engine's own beams do under the load.

@@ -1,5 +1,28 @@
 # Changelog
 
+## 2.1
+
+### Added
+
+- **Arm extension**: a hydraulic cylinder pushes the lowered arms out by up to 40 cm (Alt+K), for cars whose wheels sit far from the bumper.
+  A game feature, not copied from a real unit. New sound, new line in the panel.
+- **Straps against bodywork**: black and yellow straps now go round bumpers and body corners and pull on them. Passing through is much rarer, not ruled out.
+
+### Changed
+
+- **Arms** are stiff: fully braced parts, and held down while lowered. They no longer wobble.
+- Net and tether have about twice as many nodes, so they bend round corners more closely.
+- The tether tears at the same load as before, but only if the load lasts. Single computing steps no longer count.
+- Collision surfaces follow real sheet metal only. The open space between the arms is open.
+- Textures ship as DDS.
+
+### Fixed
+
+- The anchor of the tether at the truck could shake itself loose during hard swerves.
+- The rear loops of the net were under tension while folded.
+- After a hard pull the net could peel off the tire point by point before its fuse opened. The tether is now the weakest link.
+- A folded net is checked strap by strap. Any that ended up outside the tray is put back, so it cannot block the arms.
+
 ## 2.0
 
 Complete rebuild. Full list of v1 problems: [AUDIT_REPORT.md](AUDIT_REPORT.md).
