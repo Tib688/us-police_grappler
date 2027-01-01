@@ -1,0 +1,20 @@
+{
+  "bindings": [
+    {
+      "control": "shift g",
+      "action": "usgrappler_arm"
+    },
+    {
+      "control": "g",
+      "action": "usgrappler_deploy"
+    },
+    {
+      "control": "alt g",
+      "action": "usgrappler_release"
+    },
+    {
+      "control": "shift h",
+      "action": "usgrappler_reload"
+    }
+  ]
+}
