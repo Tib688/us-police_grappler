@@ -1,0 +1,4 @@
+First public release (version 2.1).
+- Lowered arms extend by up to 40 cm with a hydraulic cylinder (Alt+K)
+- Straps and tether go round bumpers and body corners and rarely pass through them
+- Stiffer arms, finer net and tether

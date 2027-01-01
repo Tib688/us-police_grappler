@@ -1,0 +1,35 @@
+[B]A front bumper that stops a fleeing car with a net.[/B] Two arms drop in front of the police truck with a webbing net between them. The net catches one rear tire of the car ahead, winds itself around the wheel and locks it. A tear-open tether then slows both vehicles down.
+
+Arms, net, straps and tether are physical parts (nodes and beams), not animations. What you see is what the simulation does, including misses, bent arm tips and a torn tether.
+
+[SIZE=5][B]What you get[/B][/SIZE]
+[LIST]
+[*]A "Police Tire Net Bumper (US)" part for the [B]Gavril D-Series[/B] and [B]Gavril Roamer[/B] (front bumper accessory slot)
+[*]Two ready configurations: D-Series "Ranger Tire Net" and Roamer "Sheriff Tire Net"
+[*]Lowered arms that extend by up to 40 cm with a hydraulic cylinder, for vans and long pickups
+[*]Straps that go round bumpers and body corners and pull on them
+[*]A tether that tears open from 4.5 m to 9 m at about 10 kN to soften the stop
+[*]A net works once. Remove it, then fit a new one (times can be changed in the tuning menu)
+[*]Optional panel: Escape menu > UI Apps > "Police Tire Net"
+[/LIST]
+
+[SIZE=5][B]How to use[/B][/SIZE]
+[LIST=1]
+[*][B]Shift+G[/B]: arm the unit
+[*][B]G[/B]: lower the arms, about 10 m behind the car
+[*][B]Alt+K[/B]: extend the arms, if the rear wheels sit far in front of the bumper
+[*]Close in slowly with one rear tire of the car between your headlights
+[*]Once it is caught, brake smoothly
+[*][B]Alt+G[/B]: release the tether. Standing still: [B]Shift+H[/B] removes the used net, [B]K[/B] raises the arms, [B]Alt+H[/B] fits a new net
+[/LIST]
+[B]Shift+K[/B] shows the state. All keys can be changed under Options > Controls (search "tire net").
+
+[SIZE=5][B]Good to know[/B][/SIZE]
+[LIST]
+[*]Only rear wheels can be caught
+[*]Do not drop the arms onto a bumper, the tips can bend
+[*]A new net takes 5 minutes by default, like the real thing. Tuning menu > "Net replacement time"
+[*]Tested with stock vehicles on BeamNG.drive 0.41. In BeamMP a catch is not passed on to the other player yet
+[/LIST]
+
+Unofficial fan work. Modelled from public photos of US police equipment, without any maker's name or logo. No manufacturer is involved. The hydraulic arm extension is a game feature, not copied from a real unit.
