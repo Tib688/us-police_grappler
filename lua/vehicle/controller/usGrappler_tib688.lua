@@ -1,214 +1,641 @@
--- Police tire-net bumper: arms, net clips and energy-absorbing tether.
--- Detection of the target wheel is done in GE Lua (usGrappler_tib688.lua) because
--- only GE sees both vehicles in the same frame.
--- Values marked TUNED are game tuning, not published specifications.
+-- Police tire-net bumper: state machine, arms, net retainers, tether and couplers.
+-- The mechanism itself is JBeam (see docs/PHYSICS.md). This file only does what the officer, the latch,
+-- the retainers and the release unit do, and it reads the real beam forces.
+-- usGrappler_tib688 (GE) decides which wheel the net may take; the engine's couplers decide if it did.
+-- TUNED marks game values that are not published specifications.
 
 local M = {}
 M.type = "auxiliary"
 M.defaultOrder = 1000
 
-local logTag = "usGrappler_tib688"
 local min, max, abs = math.min, math.max, math.abs
 
-local DEPLOY_TIME = 0.9      -- s, TUNED (no published figure)
-local RAISE_TIME = 3.0       -- s, TUNED
-local TETHER_LENGTH = 9.1    -- m, 30 ft, published
-local TETHER_SPRING = 30000  -- N/m per leg, TUNED
-local TETHER_DAMP = 60       -- Ns/m per leg, TUNED
-local PAYOUT_FORCE = 10000   -- N total, energy-absorbing payout, TUNED
-local BREAK_FORCE = 60000    -- N total, TUNED
-local CLIP_FORCE = 900       -- N per clip beam, TUNED
-local RETRY_TIME = 0.15       -- s between latch attempts, TUNED
-local CLIP_SPRING, CLIP_DAMP = 12000, 30
-local LATCH_SPRING, LATCH_DAMP = 250000, 400
-local LEASH = 14             -- m, past this a released net is taken out of the simulation
+local ROWS, COLS, SEGS = 6, 7, 14
+local STORED, EXTENDED = 4.55, 9.1   -- m, reported 15 ft stitched and 30 ft extended
 
--- stowed -> deployed angle of the arms, and geometry needed to drive the actuator
-local ARM_LENGTH = 1.02      -- m, pivot to tip, same as tools/gen_jbeam.py
-local TIP_CLEARANCE = 0.13   -- m above the road before the arms sag a few cm, TUNED
-local deployAngle = math.rad(96)
+local LATCH_SPRING, LATCH_DAMP = 160000, 250
+local TIE_SPRING, TIE_DAMP = 4000, 8
+local PACK_SPRING, PACK_DAMP = 3000, 6
+local CORD_SPRING, CORD_DAMP = 5000, 14
+local RELEASE_SPRING, RELEASE_DAMP = 300000, 20
+local PIVOT_TO_TIP = 0.94            -- m, with the tips swung out
+local HOOK = 0.14                    -- m, cable between arm tip and net corner
+local LOWER_TIMEOUT = 5              -- s before a drop that does not finish counts as blocked, TUNED
+local RAISE_SPEED = 0.28             -- m/s of the check link: an officer lifting the arms, TUNED
+local RAISE_LIMIT = 4000             -- N per link, more means something holds the arms down, TUNED
+local CORD_RELEASE = 700             -- N at an arm tip: the snap hook lets go, TUNED
+local TIE_RELEASE = 450              -- N per retainer strap of the rear rung, TUNED
+local PACK_RELEASE = 260             -- N per tie around the folded tether, TUNED
 
-local state            -- "stowed" | "lowering" | "deployed" | "raising"
-local armed = false
-local netState = "ready"  -- "ready" | "caught" | "spent"
-local armFraction = 0  -- 0 stowed, 1 deployed
-local act, latch, clips, tether = {}, {}, {}, {}
-local clipsHeld = true
-local paidOut = 0
-local tetherForce, peakForce = 0, 0
-local target = nil     -- {id, wheel, count}
-local attached = {}
-local pending = {}        -- [net cid] = {target cid, radius}, retried until the tread node comes round
-local netNodes, netHome = {}, {}
-local edgeCids = {}
-local stepActive = false
-local actGeo = {}
-local retryTimer = 0
-local reloadPending = false
-local leashTimer = 0
-local homeMoved = false
-local homeTimer = nil    -- counts down to moving the net nodes back to the arms
-local sentPaidOut = 0
+local COUPLER_RADIUS = 0.15          -- m, webbing has to come this close to the tread, TUNED
+local COUPLER_STRENGTH = 30000       -- N per contact point, TUNED
+local COUPLER_LOCK, COUPLER_SPEED = 0.03, 20
+local LATCH_INTERVAL = 0.06          -- s, repeating sooner restarts the engine's latching
+local MIN_COUPLERS, MIN_RUNGS = 4, 2 -- confirmed contacts needed before the capture counts, TUNED
+local MAX_COUPLERS = 18
+local PENDING_TIME = 1.5             -- s to reach that minimum
+local MAX_ATTEMPTS = 3
+local WRAP_TIME = 4                  -- s after the capture during which more webbing may bite
+local LOST_DISTANCE = 250            -- m, a released net further away than this is given up
+
+local S = {STOWED = "STOWED", ARMED = "ARMED", DEPLOYING = "DEPLOYING", DEPLOYED = "DEPLOYED", RAISING = "RAISING",
+  CAPTURE_PENDING = "CAPTURE_PENDING", CAPTURED = "CAPTURED", TETHER_RELEASED = "TETHER_RELEASED", NET_SPENT = "NET_SPENT",
+  RECOVERING = "RECOVERING", RELOADING = "RELOADING", READY = "READY", FAULT = "FAULT"}
+
+-- every legal change of state; anything else is refused and logged
+local NEXT = {
+  STOWED = {ARMED = true, FAULT = true},
+  ARMED = {STOWED = true, DEPLOYING = true, FAULT = true},
+  DEPLOYING = {DEPLOYED = true, RAISING = true, FAULT = true},
+  DEPLOYED = {RAISING = true, CAPTURE_PENDING = true, NET_SPENT = true, FAULT = true},
+  RAISING = {ARMED = true, DEPLOYING = true, FAULT = true},
+  CAPTURE_PENDING = {DEPLOYED = true, CAPTURED = true, NET_SPENT = true, FAULT = true},
+  CAPTURED = {TETHER_RELEASED = true, NET_SPENT = true, FAULT = true},
+  TETHER_RELEASED = {RECOVERING = true, NET_SPENT = true},
+  RECOVERING = {TETHER_RELEASED = true, NET_SPENT = true},
+  NET_SPENT = {RELOADING = true},
+  RELOADING = {NET_SPENT = true, READY = true},
+  READY = {STOWED = true, ARMED = true},
+  FAULT = {RAISING = true},
+}
+
+local config = {reloadTime = 300, recoverTime = 30, clearance = 0.13}
+local state, stateTime = S.STOWED, 0
+local reason                          -- text for the last fault or failure
+local beams = {}                      -- tag -> beam cids
+local net, tether = {}, {}            -- node cids: net[row][col], tether[i][edge]
+local webbing, webbingHome = {}, {}   -- all strap nodes and their packed positions
+local rowOf = {}
+local geo = {}
+local arm = {motion = "up", fraction = 0, link = 0, open = 0}
+local ties, pack, cords = {}, {}, {}  -- true while a retainer still holds
+local tetherHeld, tetherBroken = true, false
+local seek                            -- {id, wheel, tag}: wheel offered by GE
+local target                          -- {id, wheel, count, rungs}: wheel with confirmed contact
+local attached = {}                   -- net cid -> target cid
+local attempts, latchTimer, offerTimer = 0, 0, 0
+local measured = {tension = 0, peak = 0, payout = 0, distance = 0, speed = 0}
+local progress = 0                    -- 0..1 of a running recovery or net change
+local home                            -- timer while straps are put back in the tray
+local webbingGone, packed = false, true -- strap taken away / straps lie folded in the tray
+local damage                          -- text of a broken part, cleared by a vehicle reset only
+local meshesShown
+local statusTimer = 0
 local menuAdded = false
 
-local function message(text)
-  guihooks.message(text, 4, "usGrappler_tib688")
+local function message(text) guihooks.message(text, 5, "usGrappler_tib688") end
+
+local function geCall(fn, ...)
+  local a = {}
+  for i = 1, select("#", ...) do a[i] = serialize((select(i, ...))) end
+  obj:queueGameEngineLua(string.format("if extensions.usGrappler_tib688 then extensions.usGrappler_tib688.%s(%d%s) end", fn, objectId, #a > 0 and ("," .. table.concat(a, ",")) or ""))
 end
 
-local function geCall(fn, args)
-  obj:queueGameEngineLua(string.format("if extensions.usGrappler_tib688 then extensions.usGrappler_tib688.%s(%d, %s) end", fn, objectId, args))
+local function toTarget(id, fn, args)
+  obj:queueObjectLuaCommand(id, string.format("extensions.load('usGrapplerJam_tib688') extensions.usGrapplerJam_tib688.%s(%d%s)", fn, objectId, args or ""))
 end
 
--- folded net behind the front plate while stowed, open net once the arms are on their way down
-local shown
-local function updateMeshes()
-  local want = (netState == "gone" or netState == "fitting") and "none" or (netState ~= "ready" or armFraction > 0.15) and "net" or "fold"
-  if want ~= shown then
-    shown = want
-    geCall("showNet", string.format("%q", want))
+local function sound(name, node, volume, pitch)
+  if M.sound then M.sound(name, node, volume, pitch) end
+end
+
+local function setState(new, why)
+  if new == state then return true end
+  if not NEXT[state][new] then
+    log("E", "usGrappler_tib688", "refused " .. state .. " -> " .. new)
+    return false
   end
+  log("I", "usGrappler_tib688", state .. " -> " .. new .. (why and (" (" .. why .. ")") or ""))
+  state, stateTime, reason = new, 0, why
+  geCall("onState", new, target and target.id or 0)
+  statusTimer = 0
+  return true
 end
 
-local function tagged(tag)
-  return beamstate.tagBeamMap[tag] or {}
+local function springs(list, spring, damp)
+  for i = 1, #(list or {}) do obj:setBeamSpringDamp(list[i], spring, damp, -1, -1) end
 end
 
--- actuator length when the arms have turned by angle a around the pivot line
-local function actuatorLength(g, a)
-  local c, s = math.cos(a), math.sin(a)
-  -- forward is -Y: an upright arm falls towards -Y
-  local y = g.ry * c - g.rz * s
-  local z = g.ry * s + g.rz * c
-  local dy, dz = g.py + y - g.ay, g.pz + z - g.az
-  return math.sqrt(g.dx * g.dx + dy * dy + dz * dz)
+local function stress(list)
+  local m = 0
+  for i = 1, #list do m = max(m, abs(obj:getBeamStress(list[i]))) end
+  return m
 end
 
-local function applyArms()
-  local f = armFraction
-  local eased = f * f * (3 - 2 * f)
-  for i = 1, #act do
-    obj:setBeamLength(act[i], actuatorLength(actGeo[i], eased * deployAngle))
-  end
+local function pos(name) return vec3(obj:getNodePosition(beamstate.nodeNameMap[name])) end
+local function homePos(name) return vec3(v.data.nodes[beamstate.nodeNameMap[name]].pos) end
+
+-- arms --------------------------------------------------------------------------------------------
+
+-- distance frame top -> elbow once the arm has turned by angle a (radians) about the pivot line
+local function checkLength(a)
+  local g, c, s = geo, math.cos(a), math.sin(a)
+  local y, z = g.ry * c - g.rz * s, g.ry * s + g.rz * c
+  return math.sqrt(g.dx * g.dx + (g.py + y - g.ay) ^ 2 + (g.pz + z - g.az) ^ 2)
 end
 
-local function setLatch(on)
-  for i = 1, #latch do
-    obj:setBeamSpringDamp(latch[i], on and LATCH_SPRING or 0, on and LATCH_DAMP or 0, -1, -1)
-  end
-end
-
-local function setClips(on)
-  clipsHeld = on
-  for i = 1, #clips do
-    obj:setBeamSpringDamp(clips[i], on and CLIP_SPRING or 0, on and CLIP_DAMP or 0, -1, -1)
-  end
-end
-
-local function setTether(on)
-  for i = 1, #tether do
-    obj:setBeamSpringDamp(tether[i], on and TETHER_SPRING or 0, on and TETHER_DAMP or 0, -1, -1)
-  end
-  stepActive = on
-end
-
-local function notifyGE(what)
-  geCall("onState", string.format("%q, %s", what, serialize(edgeCids)))
-end
-
--- A real unit is fitted so the arms stop just above the road; the trucks here sit at different heights.
-local function fitDeployAngle()
-  local p = vec3(obj:getNodePosition(beamstate.nodeNameMap.ugpvr)) + vec3(obj:getPosition())
+-- a real unit is fitted so that the tips stop just above the road
+local function fitDrop()
+  local p = pos("ugpvr") + vec3(obj:getPosition())
   local h = p.z - obj:getSurfaceHeightBelow(p)
-  if h > 0.1 and h < 0.9 then
-    deployAngle = math.rad(90) + math.asin(clamp((h - 0.05 - TIP_CLEARANCE) / ARM_LENGTH, 0, 0.3))
+  local a = math.rad(96)
+  if h > 0.1 and h < 0.9 then a = math.rad(90) + math.asin(clamp((h - 0.05 - config.clearance) / PIVOT_TO_TIP, 0, 0.3)) end
+  geo.open = checkLength(a)
+end
+
+local function holdLatch(on) springs(beams.usgrappler_latch, on and LATCH_SPRING or 0, on and LATCH_DAMP or 0) end
+
+local function setLinks(length)
+  arm.link = length
+  for _, b in ipairs(beams.usgrappler_check) do obj:setBeamLength(b, length) end
+end
+
+-- link bars and pull-out cords are driven by the turning arms, so their length is a function of the arm position
+local function followArms()
+  local len = 0
+  for _, b in ipairs(beams.usgrappler_check) do len = len + obj:getBeamLength(b) end
+  local f = clamp((len / #beams.usgrappler_check - geo.shut) / (geo.open - geo.shut), 0, 1.1)
+  arm.fraction = f
+  local t = clamp((f - 0.45) / 0.45, 0, 1)
+  t = t * t * (3 - 2 * t)
+  arm.open = t
+  for i, b in ipairs(beams.usgrappler_tiplink) do obj:setBeamLength(b, geo.tip0[i] + t * geo.tipOut) end
+  local k = clamp((f - 0.2) / 0.75, 0, 1)
+  for i, b in ipairs(beams.usgrappler_cord) do
+    if cords[i] then obj:setBeamLength(b, geo.cord0[i] + (HOOK - geo.cord0[i]) * k) end
   end
 end
+
+local function holdTie(r, on)
+  ties[r] = on
+  springs(beams["usgrappler_tie" .. r], on and TIE_SPRING or 0, on and TIE_DAMP or 0)
+end
+
+local function holdPack(i, on)
+  pack[i] = on
+  springs(beams["usgrappler_pack" .. i], on and PACK_SPRING or 0, on and PACK_DAMP or 0)
+end
+
+local function holdCord(i, on)
+  cords[i] = on
+  obj:setBeamSpringDamp(beams.usgrappler_cord[i], 0, 0, on and CORD_SPRING or 0, on and CORD_DAMP or 0)
+end
+
+local function holdTether(on)
+  tetherHeld = on
+  springs(beams.usgrappler_release, on and RELEASE_SPRING or 0, on and RELEASE_DAMP or 0)
+end
+
+local function netAboard()
+  return state == S.STOWED or state == S.ARMED or state == S.DEPLOYING or state == S.DEPLOYED or state == S.RAISING or state == S.READY
+end
+
+local function speed() return obj:getVelocity():length() end
 
 local function toggleArmed()
-  armed = not armed
-  message(armed and "Tire net armed" or "Tire net safe")
+  if state == S.STOWED or state == S.READY then
+    if setState(S.ARMED) then message("Tire net armed") sound("lock") end
+  elseif state == S.ARMED then
+    if setState(S.STOWED) then message("Tire net safe") sound("lock") end
+  elseif netAboard() then message("Raise the arms before making it safe")
+  else message("No usable net on board") end
 end
 
-local function setDeployed(want)
-  if want then
-    if not armed then message("Arm the tire net first") return end
-    if state == "stowed" or state == "raising" then
-      if state == "stowed" then fitDeployAngle() end
-      setLatch(false)
-      state = "lowering"
-      if sounds then sounds.playSoundOnceFollowNode("event:>Vehicle>Hydraulics>Release_01", netNodes[1], 0.6) end
-    end
-  elseif state == "deployed" or state == "lowering" then
-    state = "raising"
-    notifyGE("idle")
+local function deploy()
+  if state == S.STOWED or state == S.READY then message("Arm the tire net first") return end
+  if state ~= S.ARMED and state ~= S.RAISING then
+    if not netAboard() then message("No usable net on board") end
+    return
   end
+  if home then return end
+  if damage then message("Tire net damaged: " .. damage) return end
+  if state == S.ARMED then fitDrop() end
+  if not setState(S.DEPLOYING) then return end
+  holdLatch(false)
+  setLinks(geo.open)
+  arm.motion = "lowering"
+  sound("release") sound("strut")
+end
+
+local function raise()
+  if state == S.CAPTURE_PENDING or state == S.CAPTURED then message("Release the tether first") return end
+  if arm.motion ~= "down" and arm.motion ~= "lowering" then return end
+  if speed() > 1.5 then message("Stop before lifting the arms") return end
+  if damage then message("Tire net damaged: " .. damage) return end
+  if state == S.DEPLOYED or state == S.DEPLOYING or state == S.FAULT then
+    if not setState(S.RAISING) then return end
+  end
+  arm.motion = "raising"
+  arm.link = geo.shut + arm.fraction * (geo.open - geo.shut)
+  sound("hinge")
 end
 
 local function toggleDeploy()
-  setDeployed(not (state == "deployed" or state == "lowering"))
+  if arm.motion == "down" or arm.motion == "lowering" then raise() else deploy() end
 end
 
-local function freeTarget()
-  if not target then return end
+-- packed strap positions, carried along with the frame and the arms
+local function frameOf(get)
+  local o = get("ugpvr")
+  local x = (get("ugpvl") - o):normalized()
+  local z = x:cross(get("ugf3r") - o):normalized()
+  return o, x, z, z:cross(x)
+end
+
+local function packWebbing()
+  local o, x, y, z = frameOf(pos)
+  local ho, hx, hy, hz = frameOf(homePos)
+  for i, cid in ipairs(webbing) do
+    local d = webbingHome[i] - ho
+    obj:setNodePosition(cid, o + x * d:dot(hx) + y * d:dot(hy) + z * d:dot(hz))
+  end
+  for _, b in ipairs(beams.usgrappler_tether) do obj:setBeamLengthRefRatio(b, 1) end
+end
+
+-- couplers let go a little after detachCoupler and a moved node lands one step late,
+-- so the straps are moved after a pause and the retainers tighten gradually
+local function startHoming()
+  for r = 0, ROWS - 1 do holdTie(r, false) end
+  for i = 1, SEGS do holdPack(i, false) end
+  for i = 1, 2 do holdCord(i, false) end
+  holdTether(false)
+  home = {t = 0}
+end
+
+local function updateHoming(dt)
+  if not home then return end
+  home.t = home.t + dt
+  if home.t > 0.2 and not home.moved then
+    home.moved = true
+    packWebbing()
+  elseif home.t > 0.27 then
+    local k = clamp((home.t - 0.27) / 0.5, 0, 1) ^ 2
+    for r = 0, ROWS - 1 do springs(beams["usgrappler_tie" .. r], max(50, k * TIE_SPRING), TIE_DAMP) end
+    for i = 1, SEGS do springs(beams["usgrappler_pack" .. i], max(50, k * PACK_SPRING), PACK_DAMP) end
+    springs(beams.usgrappler_release, max(50, k * RELEASE_SPRING), RELEASE_DAMP)
+    if k >= 1 then
+      home = nil
+      for r = 0, ROWS - 1 do holdTie(r, true) end
+      for i = 1, SEGS do holdPack(i, true) end
+      for i = 1, 2 do holdCord(i, true) end
+      holdTether(true)
+      packed = true
+      followArms()
+      if state == S.RAISING then setState(S.ARMED) end
+    end
+  end
+end
+
+local function updateArms(dt)
+  if arm.motion == "lowering" then
+    if arm.fraction > 0.93 and stateTime > 0.15 then
+      arm.motion = "down"
+      sound("stop")
+      if state == S.DEPLOYING then setState(S.DEPLOYED) end
+    elseif stateTime > LOWER_TIMEOUT and state == S.DEPLOYING then
+      arm.motion = "down"
+      setState(S.FAULT, "arms blocked")
+      message("Arms blocked")
+    end
+  elseif arm.motion == "raising" then
+    if stress(beams.usgrappler_check) > RAISE_LIMIT then
+      arm.motion = "down"
+      if state == S.RAISING then setState(S.FAULT, "arms held down") end
+      message("The arms are held down")
+      return
+    end
+    setLinks(max(geo.shut, arm.link - RAISE_SPEED * dt))
+    if arm.link <= geo.shut and arm.fraction < 0.04 then
+      arm.motion = "up"
+      holdLatch(true)
+      sound("lock")
+      if state == S.RAISING then startHoming() end   -- the officer folds the unused net back
+    end
+  end
+  -- the front plate has opened far enough: the folded net is free to be pulled out
+  if arm.motion == "lowering" and arm.fraction > 0.3 and ties[1] then
+    packed = false
+    for r = 1, ROWS - 1 do holdTie(r, false) end
+    sound("net")
+  end
+end
+
+-- net and wheel -----------------------------------------------------------------------------------
+
+local function dropLatching()
+  for _, row in pairs(net) do
+    for _, cid in pairs(row) do
+      if not attached[cid] then obj:detachCoupler(cid, 0) end
+    end
+  end
+end
+
+-- let go of the wheel altogether. The jam ends only where the net really leaves the wheel.
+local function letGoOfWheel()
   for cid in pairs(attached) do obj:detachCoupler(cid, 0) end
-  obj:queueObjectLuaCommand(target.id, string.format(
-    "if extensions.usGrapplerJam_tib688 then extensions.usGrapplerJam_tib688.release(%d, %d) end", objectId, target.wheel))
   table.clear(attached)
-  table.clear(pending)
-  target = nil
+  if seek then toTarget(seek.id, "untag") end
+  if target then toTarget(target.id, "release") end
+  seek, target = nil, nil
 end
 
--- Real unit: the third switch drops the tether only; the net stays jammed in the wheel.
-local function releaseTether(reason)
-  if netState ~= "caught" then return end
-  setTether(false)
-  geCall("showTether", "nil")
-  netState = "spent"
-  message(reason or "Tether released")
-  notifyGE("idle")
+-- GE: this rear wheel is in front of the net now. Only its tread carries our tag.
+local function offer(id, wheel, tag)
+  if state ~= S.DEPLOYED or attempts >= MAX_ATTEMPTS then return end
+  offerTimer = 0.3
+  if seek and seek.id == id and seek.wheel == wheel then return end
+  if seek then toTarget(seek.id, "untag") end
+  seek = {id = id, wheel = wheel, tag = tag}
+  toTarget(id, "tag", string.format(",%q,%q", wheel, tag))
+  latchTimer = 0
 end
 
--- put the net nodes back between the arms, whatever angle the arms are at
-local function moveNetHome()
-  local function frame(pos)
-    local o = pos(beamstate.nodeNameMap.ugpvr)
-    local x = (pos(beamstate.nodeNameMap.ugpvl) - o):normalized()
-    local z = x:cross(pos(beamstate.nodeNameMap.uga3r) - o):normalized()
-    return o, x, z:cross(x), z
+local function contacts()
+  local n, rungs = 0, {}
+  for cid in pairs(attached) do n = n + 1 rungs[rowOf[cid]] = true end
+  return n, tableSize(rungs)
+end
+
+local function netStillHung() return ties[0] and cords[1] and cords[2] end
+
+local function captureFailed(why)
+  attempts = attempts + 1
+  letGoOfWheel()
+  log("W", "usGrappler_tib688", "capture attempt " .. attempts .. " failed: " .. why)
+  if netStillHung() and attempts < MAX_ATTEMPTS then
+    setState(S.DEPLOYED, why)
+  else
+    setState(S.NET_SPENT, "net pulled off without holding")
+    message("The net came off without holding")
   end
-  local o, x, y, z = frame(function(cid) return vec3(obj:getNodePosition(cid)) end)
-  local lo, lx, ly, lz = frame(function(cid) return vec3(v.data.nodes[cid].pos) end)
-  for i, cid in ipairs(netNodes) do
-    local d = netHome[i] - lo
-    obj:setNodePosition(cid, o + x * d:dot(lx) + y * d:dot(ly) + z * d:dot(lz))
+end
+
+local function onCouplerAttached(nodeId, obj2id, obj2nodeId)
+  if not rowOf[nodeId] or not seek or obj2id ~= seek.id then return end
+  attached[nodeId] = obj2nodeId
+  if state == S.DEPLOYED then setState(S.CAPTURE_PENDING) end
+  local n, rungs = contacts()
+  if state == S.CAPTURE_PENDING and n >= MIN_COUPLERS and rungs >= MIN_RUNGS then
+    target = {id = seek.id, wheel = seek.wheel}
+    if setState(S.CAPTURED) then
+      message("Net caught the rear wheel")
+      sound("tension", nodeId)
+    end
+  end
+  if state == S.CAPTURED then
+    target.count, target.rungs = n, rungs
+    toTarget(target.id, "jam", string.format(",%q,%d", target.wheel, n))
   end
 end
 
--- couplers let go a little after detachCoupler, so the move itself waits
-local function placeNetHome()
-  setClips(false)
-  homeTimer = 0.2
+local function onCouplerDetached(nodeId)
+  if not attached[nodeId] then return end
+  attached[nodeId] = nil
+  if target then
+    target.count, target.rungs = contacts()
+    toTarget(target.id, "jam", string.format(",%q,%d", target.wheel, target.count))
+  end
 end
 
-local function reloadNet()
-  if homeTimer then reloadPending = true return end
-  if netState == "ready" or netState == "fitting" then return end
-  if obj:getVelocity():length() > 1 then message("Stop before fitting a new net") return end
-  freeTarget()
-  setTether(false)
-  geCall("showTether", "nil")
-  if armFraction > 0 then
-    state, reloadPending = "raising", true
+local function updateCapture(dt)
+  if seek and (state == S.DEPLOYED or state == S.CAPTURE_PENDING or (state == S.CAPTURED and stateTime < WRAP_TIME)) then
+    latchTimer = latchTimer - dt
+    if latchTimer <= 0 and tableSize(attached) < MAX_COUPLERS then
+      latchTimer = LATCH_INTERVAL
+      for _, row in pairs(net) do
+        for _, cid in pairs(row) do
+          if not attached[cid] then obj:attachCoupler(cid, seek.tag, COUPLER_STRENGTH, COUPLER_RADIUS, COUPLER_LOCK, COUPLER_SPEED, 0) end
+        end
+      end
+    end
+  end
+  if state == S.DEPLOYED and seek then
+    offerTimer = offerTimer - dt
+    if offerTimer <= 0 then
+      dropLatching()
+      toTarget(seek.id, "untag")
+      seek = nil
+    end
+  elseif state == S.CAPTURE_PENDING then
+    if stateTime > PENDING_TIME then captureFailed("too few contacts") end
+  elseif state == S.CAPTURED then
+    if stateTime >= WRAP_TIME and seek then
+      dropLatching()
+      seek = nil
+    end
+    if tableSize(attached) == 0 then
+      letGoOfWheel()
+      setState(S.NET_SPENT, "net torn off")
+      message("The net tore off the wheel")
+    elseif tetherBroken then
+      M.releaseTether("tether failed")
+    end
+  end
+end
+
+-- physics step: retainers give way one by one as the net and the tether are pulled out
+local function update(dt)
+  if arm.motion ~= "up" then followArms() end
+  if state ~= S.CAPTURED and state ~= S.CAPTURE_PENDING and state ~= S.TETHER_RELEASED then return end
+  for i = 1, 2 do
+    if cords[i] and abs(obj:getBeamStress(beams.usgrappler_cord[i])) > CORD_RELEASE then holdCord(i, false) end
+  end
+  if ties[0] and stress(beams.usgrappler_tie0) > TIE_RELEASE then holdTie(0, false) end
+  for i = SEGS, 1, -1 do
+    if pack[i] and stress(beams["usgrappler_pack" .. i]) > PACK_RELEASE then holdPack(i, false) end
+  end
+  if tetherHeld then
+    local b = beams.usgrappler_tether
+    local f = max(0, obj:getBeamStress(b[1])) + max(0, obj:getBeamStress(b[2]))
+    measured.now = f
+    if f > measured.peak then measured.peak = f end
+  end
+end
+
+local function updateTether(dt)
+  local rest = 0
+  for _, b in ipairs(beams.usgrappler_tether) do rest = rest + obj:getBeamRestLength(b) end
+  measured.length = rest * 0.5
+  measured.payout = max(0, measured.length - STORED)
+  measured.tension = measured.tension + ((tetherHeld and measured.now or 0) - measured.tension) * min(1, dt * 12)
+  if state == S.CAPTURED then
+    if measured.payout > (measured.lastPayout or 0) + 0.15 then
+      measured.lastPayout = measured.payout
+      sound("payout", nil, 0.5 + 0.5 * min(1, measured.tension / 10000))
+    end
+  end
+end
+
+local function releaseTether(why)
+  if state ~= S.CAPTURED then
+    if state == S.CAPTURE_PENDING then message("Nothing confirmed on the wheel yet") end
     return
   end
-  reloadPending = false
-  placeNetHome()
-  netState, paidOut, peakForce = "fitting", 0, 0
+  holdTether(false)
+  for i = 1, SEGS do holdPack(i, false) end
+  for i = 1, 2 do holdCord(i, false) end
+  holdTie(0, false)
+  dropLatching()
+  if seek then toTarget(seek.id, "untag") end
+  seek = nil
+  measured.now = 0
+  setState(S.TETHER_RELEASED, why)
+  message(why and "Tether failed" or "Tether released")
+  sound(why and "snap" or "release")
 end
 
-local function attachPending()
-  for cid, l in pairs(pending) do
-    obj:attachExternalCoupler(cid, target.id, l[1], 60000, l[2], 0.05, 1000, 0)
+-- used and new nets -------------------------------------------------------------------------------
+
+local function recoverNet()
+  if state == S.CAPTURED or state == S.CAPTURE_PENDING then message("Release the tether first") return end
+  if state ~= S.TETHER_RELEASED then
+    if netAboard() then message("The net has not been used") end
+    return
+  end
+  if speed() > 0.5 or measured.speed > 0.5 then message("Both vehicles have to stand still") return end
+  if measured.distance > 15 then message("Too far from the net") return end
+  progress = 0
+  if setState(S.RECOVERING) then message("Removing the net from the wheel") end
+end
+
+local function installNet()
+  if state ~= S.NET_SPENT then
+    if state == S.RELOADING then message("A new net is being fitted")
+    elseif netAboard() then message("The fitted net has not been used")
+    else message("Recover the used net first") end
+    return
+  end
+  if target or next(attached) then message("The net is still on a wheel") return end
+  if arm.motion ~= "up" then message("Raise the arms first") return end
+  if speed() > 0.3 then message("Stop before fitting a new net") return end
+  if damage then message("Tire net damaged: " .. damage) return end
+  progress = 0
+  if setState(S.RELOADING) then
+    webbingGone = true
+    message(string.format("Fitting a new net (%d s)", config.reloadTime))
+    sound("reload")
+  end
+end
+
+local function updateService(dt)
+  if webbingGone and not packed and not home and arm.motion == "up" and speed() < 0.3 then startHoming() end
+  if state == S.TETHER_RELEASED then
+    if measured.distance > LOST_DISTANCE then
+      -- the wheel keeps its jam: in reality the net stays in it
+      for cid in pairs(attached) do obj:detachCoupler(cid, 0) end
+      table.clear(attached)
+      toTarget(target.id, "abandon")
+      target, webbingGone = nil, true
+      setState(S.NET_SPENT, "net left on the other vehicle")
+    end
+  elseif state == S.RECOVERING then
+    if speed() > 0.5 or measured.speed > 0.5 then
+      setState(S.TETHER_RELEASED, "moved")
+      message("Net removal interrupted")
+      return
+    end
+    progress = progress + dt / config.recoverTime
+    if progress >= 1 then
+      letGoOfWheel()
+      webbingGone = true
+      setState(S.NET_SPENT, "net recovered")
+      message("Used net removed. It cannot be used again")
+    end
+  elseif state == S.RELOADING then
+    if speed() > 0.3 then
+      setState(S.NET_SPENT, "moved while fitting")
+      message("Net change interrupted")
+      return
+    end
+    progress = progress + dt / config.reloadTime
+    if progress >= 1 and packed then
+      webbingGone = false
+      tetherBroken, attempts = false, 0
+      measured.peak, measured.tension, measured.now, measured.lastPayout = 0, 0, 0, 0
+      setState(S.READY)
+      message("New net fitted")
+      sound("lock")
+    end
+  elseif state == S.READY and stateTime > 3 then
+    setState(S.STOWED)
+  end
+end
+
+-- GE tells the distance to the caught vehicle and its speed, and when it disappears
+local function targetInfo(distance, sp) measured.distance, measured.speed = distance, sp end
+
+local function targetGone()
+  if not seek and not target then return end
+  table.clear(attached)
+  seek, target = nil, nil
+  if state == S.CAPTURE_PENDING or state == S.CAPTURED or state == S.TETHER_RELEASED or state == S.RECOVERING then
+    setState(S.NET_SPENT, "other vehicle gone")
+  end
+end
+
+local function onDamage(id)
+  local b = v.data.beams[id]
+  if not b then return end
+  if b.tag == "usgrappler_fuse" or b.tag == "usgrappler_release" then
+    if tetherHeld and not tetherBroken then
+      tetherBroken = true
+      log("W", "usGrappler_tib688", string.format("tether broke between %s and %s", v.data.nodes[b.id1].name, v.data.nodes[b.id2].name))
+    end
+  elseif type(b.breakGroup) == "string" and b.breakGroup:find("^usgrappler_") and not damage then
+    damage = b.breakGroup:gsub("usgrappler_", ""):gsub("_r$", " right"):gsub("_l$", " left") .. " broken"
+    message("Tire net damaged: " .. damage)
+    log("W", "usGrappler_tib688", damage)
+    -- a broken bracket does not open the net round the wheel, so a capture goes on
+    if NEXT[state].FAULT and state ~= S.CAPTURE_PENDING and state ~= S.CAPTURED then setState(S.FAULT, damage) end
+  end
+end
+
+-- information -------------------------------------------------------------------------------------
+
+local LABEL = {STOWED = "Stowed, safe", ARMED = "Armed", DEPLOYING = "Arms dropping", DEPLOYED = "Net down", RAISING = "Arms lifting",
+  CAPTURE_PENDING = "Contact", CAPTURED = "Wheel caught", TETHER_RELEASED = "Tether released", NET_SPENT = "Net used",
+  RECOVERING = "Removing net", RELOADING = "Fitting new net", READY = "New net ready", FAULT = "Fault"}
+
+local function getStatus()
+  local n, rungs = contacts()
+  return {state = state, label = LABEL[state], reason = damage or reason, armed = netAboard() and state ~= S.STOWED and state ~= S.READY,
+    motion = arm.motion, arm = arm.fraction, tips = arm.open,
+    net = netAboard() and "new" or state == S.FAULT and "check" or "used", target = (target or seek) and (target or seek).id, wheel = (target or seek) and (target or seek).wheel,
+    confirmed = target ~= nil, attached = n, needed = MIN_COUPLERS, rungs = rungs,
+    tension = measured.tension, peak = measured.peak, payout = measured.payout, length = measured.length, maxLength = EXTENDED,
+    integrity = tetherBroken and "failed" or tetherHeld and "intact" or "released", hung = netStillHung() and true or false,
+    distance = target and measured.distance or nil, progress = (state == S.RECOVERING or state == S.RELOADING) and progress or nil,
+    remaining = state == S.RELOADING and (1 - progress) * config.reloadTime or state == S.RECOVERING and (1 - progress) * config.recoverTime or nil}
+end
+
+local function showStatus()
+  local s = getStatus()
+  message(string.format("Tire net: %s%s. Net %s, tether %s, %.1f m out", s.label, s.reason and (" - " .. s.reason) or "", s.net, s.integrity, s.payout or 0))
+end
+
+-- the strap meshes are hidden while there is no net on this vehicle or in a wheel
+local function updateMeshes()
+  local want = not webbingGone
+  if want ~= meshesShown then
+    meshesShown = want
+    geCall("showWebbing", want)
+  end
+end
+
+local function updateGFX(dt)
+  stateTime = stateTime + dt
+  updateArms(dt)
+  updateCapture(dt)
+  updateTether(dt)
+  updateHoming(dt)
+  updateService(dt)
+  updateMeshes()
+  electrics.values.usgrappler_armed = (state ~= S.STOWED and state ~= S.READY and netAboard()) and 1 or 0
+  electrics.values.usgrappler_deployed = arm.fraction
+  statusTimer = statusTimer - dt
+  if statusTimer <= 0 and playerInfo.firstPlayerSeated then
+    statusTimer = 0.1
+    guihooks.trigger("UsGrapplerStatus", getStatus())
   end
 end
 
@@ -216,197 +643,98 @@ local function addMenu()
   if menuAdded then return end
   menuAdded = true
   core_quickAccess.addEntry({level = "/root/playerVehicle/vehicleFeatures/", generator = function(entries)
-    local down = state == "deployed" or state == "lowering"
-    table.insert(entries, {title = armed and "Tire net: make safe" or "Tire net: arm", icon = armed and "lockOpened" or "lockClosed", uniqueID = "usgrappler_arm", onSelect = function() M.toggleArmed() return {"reload"} end})
-    table.insert(entries, {title = down and "Tire net: raise" or "Tire net: deploy", icon = "jointUnlocked", uniqueID = "usgrappler_deploy", onSelect = function() M.toggleDeploy() return {"reload"} end})
-    if netState == "caught" then
-      table.insert(entries, {title = "Tire net: release tether", icon = "jointUnlocked", uniqueID = "usgrappler_release", onSelect = function() M.releaseTether() return {"reload"} end})
+    local function add(id, title, icon, fn)
+      table.insert(entries, {title = title, icon = icon, uniqueID = "usgrappler_" .. id, onSelect = function() fn() return {"reload"} end})
     end
-    if netState ~= "ready" then
-      table.insert(entries, {title = "Tire net: fit new net", icon = "wrench", uniqueID = "usgrappler_reload", onSelect = function() M.reloadNet() return {"reload"} end})
+    if netAboard() then
+      local safe = state == S.STOWED or state == S.READY
+      add("arm", safe and "Tire net: arm" or "Tire net: make safe", safe and "lockClosed" or "lockOpened", toggleArmed)
     end
+    add("deploy", arm.motion == "up" and "Tire net: deploy" or "Tire net: raise arms", "jointUnlocked", toggleDeploy)
+    if state == S.CAPTURED then add("release", "Tire net: release tether", "jointUnlocked", releaseTether) end
+    if state == S.TETHER_RELEASED then add("recover", "Tire net: remove used net", "wrench", recoverNet) end
+    if state == S.NET_SPENT then add("install", "Tire net: fit new net", "wrench", installNet) end
   end})
 end
 
--- called from GE: pairs = { {netNodeName, targetNodeCid}, ... }
-local function capture(targetId, wheelIndex, links)
-  if netState ~= "ready" or state ~= "deployed" then return end
-  netState = "caught"
-  target = {id = targetId, wheel = wheelIndex, count = 0}
-  for _, l in ipairs(links) do
-    local cid = beamstate.nodeNameMap[l[1]]
-    if cid then
-      pending[cid] = {l[2], l[3] or 0.3}
-    end
-  end
-  attachPending()
-  retryTimer = RETRY_TIME
-  paidOut = 0
-  for i = 1, #tether do paidOut = max(paidOut, obj:getBeamLength(tether[i])) end
-  setTether(true)
-  sentPaidOut = paidOut
-  geCall("showTether", string.format("%.2f", paidOut))
-  message("Net caught a wheel")
-  log("I", logTag, "capture: target " .. targetId .. " wheel " .. wheelIndex .. " links " .. #links)
-end
-
-local function onCouplerAttached(nodeId, obj2id, obj2nodeId)
-  if target and obj2id == target.id then
-    attached[nodeId] = obj2nodeId
-    pending[nodeId] = nil
-    target.count = target.count + 1
-  end
-end
-
-local function onCouplerDetached(nodeId)
-  attached[nodeId] = nil
-end
-
--- physics step: software rope. Tension only, pays out at a constant force until the
--- full length is out, then holds until it breaks.
-local function update(dt)
-  if not stepActive then return end
-  local total, longest = 0, 0
-  for i = 1, #tether do
-    local len = obj:getBeamLength(tether[i])
-    total = total + max(0, len - paidOut) * TETHER_SPRING
-    longest = max(longest, len)
-  end
-  if total > PAYOUT_FORCE and paidOut < TETHER_LENGTH then
-    paidOut = min(TETHER_LENGTH, paidOut + (total - PAYOUT_FORCE) / (TETHER_SPRING * #tether))
-  end
-  for i = 1, #tether do
-    obj:setBeamLength(tether[i], min(obj:getBeamLength(tether[i]), paidOut))
-  end
-  tetherForce = total
-  if total > peakForce then peakForce = total end
-end
-
-local function updateGFX(dt)
-  if state == "lowering" then
-    armFraction = min(1, armFraction + dt / DEPLOY_TIME)
-    applyArms()
-    if armFraction >= 1 then state = "deployed"; if netState == "ready" then notifyGE("hunting") end end
-  elseif state == "raising" then
-    armFraction = max(0, armFraction - dt / RAISE_TIME)
-    applyArms()
-    if armFraction <= 0 then
-      state = "stowed"
-      setLatch(true)
-      if reloadPending then reloadNet() end
-    end
-  end
-  if netState == "caught" then
-    -- repeating the call restarts the engine's latching, so give each try some time
-    retryTimer = retryTimer - dt
-    if retryTimer <= 0 then retryTimer = RETRY_TIME attachPending() end
-    if clipsHeld then
-      for i = 1, #clips do
-        if abs(obj:getBeamStress(clips[i])) > CLIP_FORCE then setClips(false) break end
-      end
-    end
-    if tetherForce > BREAK_FORCE then releaseTether("Tether snapped") end
-  end
-  if netState == "spent" and target then
-    -- the engine keeps our net nodes tied to the other car: let go once it drives away
-    leashTimer = leashTimer + dt
-    if leashTimer > 0.25 then
-      leashTimer = 0
-      if obj:getNodePosition(netNodes[1]):length() > LEASH then
-        for cid in pairs(attached) do obj:detachCoupler(cid, 0) end
-        table.clear(attached)
-        target = nil
-        netState = "gone"
-        placeNetHome()
-      end
-    end
-  end
-  if stepActive and abs(paidOut - sentPaidOut) > 0.02 then
-    sentPaidOut = paidOut
-    geCall("showTether", string.format("%.2f", paidOut))
-  end
-  if homeTimer then
-    homeTimer = homeTimer - dt
-    if homeTimer <= 0 and not homeMoved then
-      homeMoved = true
-      moveNetHome()
-    elseif homeTimer < -0.05 and homeTimer > -0.6 then
-      -- the move lands a step late, so the clips tighten gradually afterwards
-      local k = clamp((-homeTimer - 0.05) / 0.5, 0, 1)
-      for i = 1, #clips do obj:setBeamSpringDamp(clips[i], 200 + k * k * (CLIP_SPRING - 200), CLIP_DAMP, -1, -1) end
-    elseif homeTimer <= -0.6 then
-      homeTimer, homeMoved = nil, false
-      setClips(true)
-      if netState == "fitting" then netState = "ready" message("New net fitted") end
-      if reloadPending and armFraction <= 0 then reloadNet() end
-    end
-  end
-  updateMeshes()
-  electrics.values.usgrappler_armed = armed and 1 or 0
-  electrics.values.usgrappler_deployed = armFraction
-  electrics.values.usgrappler_tether = paidOut
-  electrics.values.usgrappler_force = stepActive and tetherForce or 0
-end
+-- start and reset ---------------------------------------------------------------------------------
 
 local function resetState()
-  state, armed, netState, armFraction = "stowed", false, "ready", 0
-  paidOut, tetherForce, peakForce = 0, 0, 0
-  reloadPending, sentPaidOut, shown, homeTimer, homeMoved = false, 0, nil, nil, false
-  freeTarget()
-  setTether(false)
-  geCall("showTether", "nil")
-  setClips(true)
-  setLatch(true)
-  applyArms()
+  letGoOfWheel()
+  state, stateTime, reason = S.STOWED, 0, nil
+  arm.motion, arm.fraction, arm.open = "up", 0, 0
+  tetherBroken, attempts, home, progress, meshesShown = false, 0, nil, 0, nil
+  webbingGone, packed, damage = false, true, nil
+  measured = {tension = 0, peak = 0, payout = 0, distance = 0, speed = 0, now = 0, length = STORED, lastPayout = 0}
+  for r = 0, ROWS - 1 do holdTie(r, true) end
+  for i = 1, SEGS do holdPack(i, true) end
+  for i = 1, 2 do holdCord(i, true) end
+  holdTether(true)
+  holdLatch(true)
+  setLinks(geo.shut)
+  followArms()
+  geCall("onState", state, 0)
   updateMeshes()
-  notifyGE("idle")
 end
 
-local function init(jbeamData)
-  deployAngle = math.rad(jbeamData.deployAngle or 96)
-  act, latch = tagged("usgrappler_act"), tagged("usgrappler_latch")
-  clips, tether = tagged("usgrappler_clip"), tagged("usgrappler_tether")
-  table.clear(netNodes) table.clear(netHome) table.clear(actGeo) table.clear(edgeCids)
-  local pv = v.data.nodes[beamstate.nodeNameMap.ugpvr].pos
-  for i, cid in ipairs(act) do
-    local b = v.data.beams[cid]
-    local na, np = v.data.nodes[b.id1], v.data.nodes[b.id2]
-    if tostring(na.name):find("^uga") then na, np = np, na end  -- the engine may reorder beam ends
-    local a, p = na.pos, np.pos
-    actGeo[i] = {dx = p.x - a.x, ay = a.y, az = a.z, py = pv.y, pz = pv.z, ry = p.y - pv.y, rz = p.z - pv.z}
+local function init(data)
+  config.reloadTime = max(1, tonumber(data.reloadTime) or 300)
+  config.recoverTime = max(1, tonumber(data.recoverTime) or 30)
+  config.clearance = tonumber(data.clearance) or 0.13
+  beams = {}
+  for tag, list in pairs(beamstate.tagBeamMap) do
+    if tostring(tag):find("^usgrappler_") then beams[tag] = list end
   end
-  for _, n in pairs(v.data.nodes) do
-    if n.name and tostring(n.name):find("^ugn%d") then
-      netNodes[#netNodes + 1] = n.cid
-      netHome[#netHome + 1] = vec3(n.pos)
+  local map = beamstate.nodeNameMap
+  table.clear(webbing) table.clear(webbingHome) table.clear(rowOf)
+  for r = 0, ROWS - 1 do
+    net[r] = {}
+    for c = 0, COLS - 1 do
+      local cid = map["ugn" .. r .. "_" .. c]
+      net[r][c], rowOf[cid] = cid, r
     end
   end
-  for name, cid in pairs(beamstate.nodeNameMap) do
-    if tostring(name):find("^ugn%d") or name == "ugf1" then edgeCids[name] = cid end
+  for name, cid in pairs(map) do
+    if tostring(name):find("^ug[nty]%d") then
+      webbing[#webbing + 1] = cid
+      webbingHome[#webbingHome + 1] = vec3(v.data.nodes[cid].pos)
+    end
   end
+  local a, p, e = homePos("ugf3r"), homePos("ugpvr"), homePos("uga3r")
+  geo = {dx = e.x - a.x, ay = a.y, az = a.z, py = p.y, pz = p.z, ry = e.y - p.y, rz = e.z - p.z, tip0 = {}, cord0 = {}}
+  geo.shut = checkLength(0)
+  geo.open = checkLength(math.rad(96))
+  geo.tipOut = data.tipOut or 0.078
+  for i, b in ipairs(beams.usgrappler_tiplink) do geo.tip0[i] = obj:getBeamRefLength(b) end
+  for i, b in ipairs(beams.usgrappler_cord) do geo.cord0[i] = obj:getBeamRefLength(b) end
   obj:queueGameEngineLua("extensions.load('usGrappler_tib688')")
+  geCall("register", map)
   addMenu()
   resetState()
-end
-
-local function getStatus()
-  return {state = state, armed = armed, net = netState, arm = armFraction, paidOut = paidOut,
-    force = tetherForce, peak = peakForce, attached = tableSize(attached), pending = tableSize(pending), clips = clipsHeld,
-    target = target and target.id}
 end
 
 M.init = init
 M.reset = resetState
 M.update = update
 M.updateGFX = updateGFX
+M.beamBroken = onDamage
 M.onCouplerAttached = onCouplerAttached
 M.onCouplerDetached = onCouplerDetached
+
+-- operator
 M.toggleArmed = toggleArmed
 M.toggleDeploy = toggleDeploy
-M.setDeployed = setDeployed
-M.releaseTether = releaseTether
-M.reloadNet = reloadNet
-M.capture = capture
+M.deploy = deploy
+M.raise = raise
+M.releaseTether = function(why) releaseTether(type(why) == "string" and why or nil) end
+M.recoverNet = recoverNet
+M.installNet = installNet
+M.showStatus = showStatus
 M.getStatus = getStatus
+
+-- GE extension
+M.offer = offer
+M.targetInfo = targetInfo
+M.targetGone = targetGone
 
 return M

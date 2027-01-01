@@ -1,53 +1,120 @@
--- Runs in the caught vehicle: the net winds round the tire and locks that one wheel.
+-- Runs in the caught vehicle. Marks the tread of the wheel a net may take, and brakes that wheel as the
+-- webbing winds up between tire, axle and body. One entry per police vehicle, so several nets can work at once.
 local M = {}
 
-local JAM_START = 0.35 * 2 * math.pi  -- rad turned before the webbing tightens, TUNED
-local JAM_FULL = 1.1 * 2 * math.pi    -- rad turned when the wheel is locked, TUNED
-local JAM_TORQUE = 9000               -- Nm, TUNED
-local jams = {}
+local SLACK = 0.2 * 2 * math.pi       -- rad the wheel turns before the webbing tightens, TUNED
+local FULL = 1.1 * 2 * math.pi        -- rad until the wrap is at its tightest, TUNED
+local GRIP = 0.45                     -- growth of the wrap friction per radian (rope round a drum), TUNED
+local MAX_TORQUE = 9000               -- Nm at full wrap, TUNED
+local FULL_CONTACTS = 8               -- confirmed contact points for full strength, TUNED
 
--- Shaft devices rewrite wheel.frictionTorque from their own friction every physics step,
--- so the drag has to go into the device; free wheels take it directly.
-local function findDevice(w)
-  for _, d in pairs(powertrain.getDevices()) do
-    if d.wheel == w and d.friction then return d end
+local marks = {}                      -- owner -> {wheel data, tag}
+local jams = {}                       -- owner -> jam
+
+local function findWheel(name)
+  for i, wd in pairs(wheels.wheels) do
+    if wd.name == name then return wd, i end
   end
 end
 
-local function setTorque(j, torque)
-  if j.device then j.device.friction = j.base + torque else j.wheel.frictionTorque = j.base + torque end
+local function setTags(wd, tag)
+  for _, cid in pairs(wd.treadNodes or {}) do
+    obj:setNodeTag(type(cid) == "table" and cid.cid or cid, tag)
+  end
 end
 
-local function jam(ownerId, wheelIndex)
-  local w = wheels.wheels[wheelIndex]
-  if not w or jams[wheelIndex] then return end
-  local d = findDevice(w)
-  jams[wheelIndex] = {owner = ownerId, turned = 0, wheel = w, device = d, base = d and d.friction or w.frictionTorque or 0}
-  log("I", "usGrapplerJam_tib688", "net in wheel " .. tostring(w.name))
+local function untag(owner)
+  if marks[owner] then
+    setTags(marks[owner].wheel, "")
+    marks[owner] = nil
+  end
 end
 
-local function release(ownerId, wheelIndex)
-  local j = jams[wheelIndex]
-  if not j or j.owner ~= ownerId then return end
-  setTorque(j, 0)
-  jams[wheelIndex] = nil
+local function tag(owner, name, text)
+  untag(owner)
+  for _, m in pairs(marks) do if m.wheel.name == name then return end end   -- another net already works on this wheel
+  for _, j in pairs(jams) do if j.wheel.name == name then return end end
+  local wd = findWheel(name)
+  if not wd or not wd.treadNodes or not next(wd.treadNodes) then
+    log("W", "usGrapplerJam_tib688", "no tread nodes on wheel " .. tostring(name))
+    return
+  end
+  marks[owner] = {wheel = wd, tag = text}
+  setTags(wd, text)
+end
+
+-- shaft devices rewrite wheel.frictionTorque from their own friction every physics step,
+-- so the drag goes into the device; a wheel without one takes it directly
+local function setDrag(j, torque)
+  local t, k = j.device or j.wheel, j.device and "friction" or "frictionTorque"
+  t[k] = (t[k] or 0) + torque - j.torque     -- only our own share changes
+  j.torque = torque
+end
+
+local function jam(owner, name, contacts)
+  local j = jams[owner]
+  if not j then
+    local wd = findWheel(name)
+    if not wd then return end
+    local device
+    for _, d in pairs(powertrain.getDevices()) do
+      if d.wheel == wd and d.friction then device = d end
+    end
+    j = {wheel = wd, device = device, torque = 0, turned = 0, name = name}
+    jams[owner] = j
+    log("I", "usGrapplerJam_tib688", "net in wheel " .. name)
+  end
+  j.contacts = contacts
+end
+
+local function release(owner)
+  untag(owner)
+  if jams[owner] then
+    setDrag(jams[owner], 0)
+    jams[owner] = nil
+  end
+end
+
+-- the police vehicle is gone but its net stays wound round the wheel
+local function abandon(owner)
+  untag(owner)
+  if jams[owner] then
+    jams["left" .. tostring(owner) .. jams[owner].name] = jams[owner]
+    jams[owner] = nil
+  end
 end
 
 local function updateGFX(dt)
   for _, j in pairs(jams) do
     j.turned = j.turned + math.abs(j.wheel.angularVelocity or 0) * dt
-    local k = clamp((j.turned - JAM_START) / (JAM_FULL - JAM_START), 0, 1)
-    setTorque(j, k * k * JAM_TORQUE)
+    local wrap = clamp(j.turned - SLACK, 0, FULL - SLACK)
+    local k = (math.exp(GRIP * wrap) - 1) / (math.exp(GRIP * (FULL - SLACK)) - 1)
+    setDrag(j, k * MAX_TORQUE * clamp((j.contacts or 0) / FULL_CONTACTS, 0, 1))
   end
 end
 
 local function onReset()
-  for _, j in pairs(jams) do setTorque(j, 0) end
+  for _, j in pairs(jams) do setDrag(j, 0) end
+  for owner in pairs(marks) do
+    setTags(marks[owner].wheel, "")
+    marks[owner] = nil
+  end
   table.clear(jams)
 end
 
+local function getStatus()
+  local o = {}
+  for owner, j in pairs(jams) do o[tostring(owner)] = {wheel = j.name, torque = j.torque, turned = j.turned, contacts = j.contacts} end
+  return o
+end
+
+M.tag = tag
+M.untag = untag
 M.jam = jam
 M.release = release
+M.abandon = abandon
 M.updateGFX = updateGFX
 M.onReset = onReset
+M.onExtensionUnloaded = onReset
+M.getStatus = getStatus
 return M
