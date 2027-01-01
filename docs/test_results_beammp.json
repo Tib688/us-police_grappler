@@ -1,0 +1,1187 @@
+{
+ "arms_follow": {
+  "what": "Arms down, cylinder out, stop half way, in, arms up, safe: the copy does the same",
+  "ok": true,
+  "evidence": {
+   "steps": [
+    [
+     "armed",
+     true,
+     "ARMED",
+     "ARMED",
+     0,
+     0
+    ],
+    [
+     "down",
+     true,
+     "DEPLOYED",
+     "DEPLOYED",
+     1.0,
+     0
+    ],
+    [
+     "half out",
+     true,
+     "DEPLOYED",
+     "DEPLOYED",
+     1.0,
+     0.21
+    ],
+    [
+     "in",
+     true,
+     "DEPLOYED",
+     "DEPLOYED",
+     1.0,
+     0
+    ],
+    [
+     "up",
+     true,
+     "ARMED",
+     "ARMED",
+     0.0,
+     0
+    ],
+    [
+     "safe",
+     true,
+     "STOWED",
+     "STOWED",
+     0.0,
+     0
+    ]
+   ],
+   "half_out_m": [
+    0.206,
+    0.206
+   ],
+   "net": {
+    "messages": 16,
+    "bytes": 3341,
+    "teleports": 0
+   }
+  },
+  "instability": 0,
+  "errors": [],
+  "seconds": 21
+ },
+ "copy_is_passive": {
+  "what": "Keys used on another player's police car do nothing, and a copy never looks for a wheel by itself",
+  "ok": true,
+  "evidence": {
+   "states": [
+    "STOWED",
+    "STOWED",
+    "STOWED",
+    "STOWED",
+    "STOWED",
+    "STOWED",
+    "STOWED"
+   ],
+   "copy": {
+    "state": "STOWED",
+    "payout": 0.0,
+    "peak": 0,
+    "extension": 0,
+    "motion": "up",
+    "arm": 0,
+    "integrity": "intact",
+    "net": "new",
+    "attached": 0
+   }
+  },
+  "instability": 0,
+  "errors": [],
+  "seconds": 15
+ },
+ "capture": {
+  "what": "Catch over the network, 50 ms: the other driver's real wheel is braked and their car is stopped",
+  "ok": true,
+  "evidence": {
+   "police": {
+    "state": "CAPTURED",
+    "wheel": "RR",
+    "payout": 4.55,
+    "peak": 21628.97,
+    "extension": 0,
+    "motion": "down",
+    "arm": 1.0,
+    "integrity": "intact",
+    "net": "used",
+    "attached": 32
+   },
+   "copy": {
+    "state": "CAPTURED",
+    "wheel": "RR",
+    "payout": 4.55,
+    "peak": 24102.53,
+    "extension": 0,
+    "motion": "down",
+    "arm": 1.0,
+    "integrity": "intact",
+    "net": "used",
+    "attached": 27
+   },
+   "jam_on_real_target": {
+    "21913": {
+     "contacts": 32,
+     "turned": 11.203261018092,
+     "wheel": "RR",
+     "torque": 9000
+    }
+   },
+   "net": {
+    "messages": 23,
+    "couplers": 66,
+    "bytes": 5293,
+    "teleports": 0
+   },
+   "fps": 61,
+   "way_in_2s_m": 0.04,
+   "worst_error_m": 0.57,
+   "log": [
+    [
+     "DEPLOYING",
+     "DEPLOYING",
+     0,
+     14.4,
+     11.5,
+     {
+      "0-0": 0.57,
+      "1-0": 0.47
+     },
+     [
+      11.7,
+      12.8
+     ]
+    ],
+    [
+     "DEPLOYED",
+     "DEPLOYED",
+     0,
+     14.6,
+     11.7,
+     {
+      "0-0": 0.12,
+      "1-0": 0.11
+     },
+     [
+      6.7,
+      6.4
+     ]
+    ],
+    [
+     "CAPTURED",
+     "CAPTURED",
+     28,
+     7.5,
+     14.1,
+     {
+      "0-0": 0.11,
+      "1-0": 0.1
+     },
+     [
+      9.2,
+      9.0
+     ]
+    ],
+    [
+     "CAPTURED",
+     "CAPTURED",
+     27,
+     7.0,
+     4.0,
+     {
+      "0-0": 0.02,
+      "1-0": 0.04
+     },
+     [
+      13.9,
+      13.9
+     ]
+    ],
+    [
+     "CAPTURED",
+     "CAPTURED",
+     27,
+     1.0,
+     0.8,
+     {
+      "0-0": 0.1,
+      "1-0": 0.08
+     },
+     [
+      14.1,
+      14.2
+     ]
+    ]
+   ]
+  },
+  "instability": 0,
+  "errors": [],
+  "seconds": 28
+ },
+ "capture_30_fps": {
+  "what": "The same catch with both PCs at 30 frames per second, where the copies run further ahead",
+  "ok": true,
+  "evidence": {
+   "police": {
+    "state": "CAPTURED",
+    "wheel": "RR",
+    "payout": 4.55,
+    "peak": 17122.56,
+    "extension": 0,
+    "motion": "down",
+    "arm": 1.0,
+    "integrity": "intact",
+    "net": "used",
+    "attached": 32
+   },
+   "copy": {
+    "state": "CAPTURED",
+    "wheel": "RR",
+    "payout": 4.55,
+    "peak": 21001.49,
+    "extension": 0,
+    "motion": "down",
+    "arm": 1.0,
+    "integrity": "intact",
+    "net": "used",
+    "attached": 27
+   },
+   "jam_on_real_target": {
+    "22341": {
+     "contacts": 32,
+     "turned": 9.0217893434505,
+     "wheel": "RR",
+     "torque": 9000
+    }
+   },
+   "net": {
+    "messages": 21,
+    "couplers": 66,
+    "bytes": 4819,
+    "teleports": 2
+   },
+   "fps": 31,
+   "way_in_2s_m": 2.92,
+   "worst_error_m": 0.56,
+   "log": [
+    [
+     "DEPLOYING",
+     "DEPLOYING",
+     0,
+     14.3,
+     11.4,
+     {
+      "0-0": 0.06,
+      "1-0": 0.08
+     },
+     [
+      11.7,
+      11.7
+     ]
+    ],
+    [
+     "DEPLOYED",
+     "DEPLOYED",
+     0,
+     14.6,
+     11.7,
+     {
+      "0-0": 0.47,
+      "1-0": 0.39
+     },
+     [
+      5.5,
+      4.7
+     ]
+    ],
+    [
+     "CAPTURED",
+     "CAPTURED",
+     29,
+     6.5,
+     12.4,
+     {
+      "0-0": 0.11,
+      "1-0": 0.4
+     },
+     [
+      10.7,
+      10.2
+     ]
+    ],
+    [
+     "CAPTURED",
+     "CAPTURED",
+     28,
+     4.1,
+     3.2,
+     {
+      "0-0": 0.21,
+      "1-0": 0.14
+     },
+     [
+      12.3,
+      12.1
+     ]
+    ]
+   ]
+  },
+  "instability": 0,
+  "errors": [],
+  "seconds": 28
+ },
+ "repeat": {
+  "what": "Ten catches in a row at 25, 30, 45, 60 and 90 frames per second, with changing delay and side offset",
+  "ok": true,
+  "evidence": {
+   "fps_delay_police_copy_wheel": [
+    [
+     25,
+     30,
+     "CAPTURED",
+     "CAPTURED",
+     true
+    ],
+    [
+     30,
+     60,
+     "CAPTURED",
+     "CAPTURED",
+     true
+    ],
+    [
+     45,
+     100,
+     "CAPTURED",
+     "CAPTURED",
+     true
+    ],
+    [
+     60,
+     30,
+     "CAPTURED",
+     "CAPTURED",
+     true
+    ],
+    [
+     90,
+     60,
+     "CAPTURED",
+     "CAPTURED",
+     true
+    ],
+    [
+     25,
+     100,
+     "CAPTURED",
+     "CAPTURED",
+     true
+    ],
+    [
+     30,
+     30,
+     "CAPTURED",
+     "CAPTURED",
+     true
+    ],
+    [
+     45,
+     60,
+     "CAPTURED",
+     "CAPTURED",
+     true
+    ],
+    [
+     60,
+     100,
+     "CAPTURED",
+     "CAPTURED",
+     true
+    ],
+    [
+     90,
+     30,
+     "CAPTURED",
+     "CAPTURED",
+     true
+    ]
+   ]
+  },
+  "instability": 0,
+  "errors": [],
+  "seconds": 155
+ },
+ "capture_no_link": {
+  "what": "Control: the same chase with the messages of the unit blocked. The other driver feels nothing, so the case above measures the link",
+  "ok": true,
+  "evidence": {
+   "police": {
+    "state": "CAPTURED",
+    "wheel": "RR",
+    "payout": 4.55,
+    "peak": 54475.31,
+    "extension": 0,
+    "motion": "down",
+    "arm": 1.0,
+    "integrity": "intact",
+    "net": "used",
+    "attached": 31
+   },
+   "copy": {
+    "state": "STOWED",
+    "payout": 0.0,
+    "peak": 0,
+    "extension": 0,
+    "motion": "up",
+    "arm": 0.0,
+    "integrity": "intact",
+    "net": "new",
+    "attached": 0
+   },
+   "jam_on_real_target": {},
+   "net": {
+    "messages": 0,
+    "couplers": 32,
+    "bytes": 0,
+    "teleports": 0
+   },
+   "fps": 61,
+   "way_in_2s_m": 46.27
+  },
+  "instability": 0,
+  "errors": [],
+  "seconds": 22
+ },
+ "capture_slow_net": {
+  "what": "Catch with 150 ms delay, 40 ms jitter and 10 % lost position packets",
+  "ok": true,
+  "evidence": {
+   "police": {
+    "state": "CAPTURED",
+    "wheel": "RR",
+    "payout": 3.87,
+    "peak": 5458.89,
+    "extension": 0,
+    "motion": "down",
+    "arm": 1.0,
+    "integrity": "intact",
+    "net": "used",
+    "attached": 28
+   },
+   "copy": {
+    "state": "CAPTURED",
+    "wheel": "RR",
+    "payout": 3.8,
+    "peak": 10733.46,
+    "extension": 0,
+    "motion": "down",
+    "arm": 1.0,
+    "integrity": "intact",
+    "net": "used",
+    "attached": 30
+   },
+   "jam_on_real_target": {
+    "27454": {
+     "contacts": 28,
+     "turned": 5.5925548098194,
+     "wheel": "RR",
+     "torque": 4628.2058544951
+    }
+   },
+   "net": {
+    "messages": 21,
+    "couplers": 65,
+    "bytes": 4820,
+    "teleports": 0
+   },
+   "fps": 61,
+   "way_in_2s_m": 0.8,
+   "worst_error_m": 1.53,
+   "log": [
+    [
+     "DEPLOYING",
+     "STOWED",
+     0,
+     14.4,
+     11.5,
+     {
+      "0-0": 1.53,
+      "1-0": 1.31
+     },
+     [
+      10.7,
+      13.9
+     ]
+    ],
+    [
+     "DEPLOYED",
+     "DEPLOYED",
+     0,
+     14.6,
+     11.7,
+     {
+      "0-0": 0.05,
+      "1-0": 0.01
+     },
+     [
+      6.7,
+      6.8
+     ]
+    ],
+    [
+     "CAPTURED",
+     "CAPTURED",
+     30,
+     9.6,
+     14.1,
+     {
+      "0-0": 0.09,
+      "1-0": 0.06
+     },
+     [
+      7.5,
+      7.4
+     ]
+    ],
+    [
+     "CAPTURED",
+     "CAPTURED",
+     30,
+     9.7,
+     7.9,
+     {
+      "0-0": 0.26,
+      "1-0": 0.2
+     },
+     [
+      11.8,
+      12.0
+     ]
+    ],
+    [
+     "CAPTURED",
+     "CAPTURED",
+     30,
+     6.7,
+     6.7,
+     {
+      "0-0": 0.27,
+      "1-0": 0.1
+     },
+     [
+      12.3,
+      12.5
+     ]
+    ]
+   ]
+  },
+  "instability": 0,
+  "errors": [],
+  "seconds": 28
+ },
+ "capture_other_cars": {
+  "what": "Catch with another police car and a small car that keeps pulling: on the other driver's PC the two stay tied together",
+  "ok": true,
+  "evidence": {
+   "police": {
+    "state": "CAPTURED",
+    "wheel": "RR",
+    "payout": 4.55,
+    "peak": 27131.95,
+    "extension": 0,
+    "motion": "down",
+    "arm": 1.0,
+    "integrity": "intact",
+    "net": "used",
+    "attached": 31
+   },
+   "copy": {
+    "state": "CAPTURED",
+    "wheel": "RR",
+    "payout": 4.55,
+    "peak": 25626.13,
+    "extension": 0,
+    "motion": "down",
+    "arm": 1.0,
+    "integrity": "intact",
+    "net": "used",
+    "attached": 32
+   },
+   "jam_on_real_target": {
+    "27988": {
+     "contacts": 31,
+     "turned": 6.7604352477557,
+     "wheel": "RR",
+     "torque": 8358.1191919033
+    }
+   },
+   "net": {
+    "messages": 19,
+    "couplers": 64,
+    "bytes": 4374,
+    "teleports": 0
+   },
+   "fps": 61,
+   "distance_m": [
+    14.4,
+    13.3,
+    13.7,
+    13.9
+   ],
+   "worst_error_m": 0.45
+  },
+  "instability": 0,
+  "errors": [],
+  "seconds": 26
+ },
+ "hard_pull": {
+  "what": "Police car brakes fully, the other driver keeps full throttle: both PCs agree on how it ends",
+  "ok": true,
+  "evidence": {
+   "police": {
+    "state": "CAPTURED",
+    "wheel": "RR",
+    "payout": 4.55,
+    "peak": 33187.45,
+    "extension": 0,
+    "motion": "down",
+    "arm": 1.0,
+    "integrity": "intact",
+    "net": "used",
+    "attached": 30
+   },
+   "copy": {
+    "state": "CAPTURED",
+    "wheel": "RR",
+    "payout": 4.55,
+    "peak": 36428.16,
+    "extension": 0,
+    "motion": "down",
+    "arm": 1.0,
+    "integrity": "intact",
+    "net": "used",
+    "attached": 26
+   },
+   "jam_on_real_target": {
+    "28494": {
+     "contacts": 30,
+     "turned": 7.8984408141238,
+     "wheel": "RR",
+     "torque": 9000
+    }
+   },
+   "net": {
+    "messages": 18,
+    "couplers": 62,
+    "bytes": 4109,
+    "teleports": 0
+   },
+   "fps": 62,
+   "way_in_2s_m": 0.17,
+   "worst_error_m": 0.46,
+   "log": [
+    [
+     "DEPLOYING",
+     "DEPLOYING",
+     0,
+     14.4,
+     11.5,
+     {
+      "0-0": 0.46,
+      "1-0": 0.36
+     },
+     [
+      11.7,
+      12.5
+     ]
+    ],
+    [
+     "DEPLOYED",
+     "DEPLOYED",
+     0,
+     14.6,
+     11.7,
+     {
+      "0-0": 0.12,
+      "1-0": 0.11
+     },
+     [
+      6.7,
+      6.4
+     ]
+    ],
+    [
+     "CAPTURED",
+     "CAPTURED",
+     26,
+     5.7,
+     14.1,
+     {
+      "0-0": 0.17,
+      "1-0": 0.13
+     },
+     [
+      10.3,
+      10.0
+     ]
+    ],
+    [
+     "CAPTURED",
+     "CAPTURED",
+     26,
+     3.8,
+     2.5,
+     {
+      "0-0": 0.16,
+      "1-0": 0.09
+     },
+     [
+      13.3,
+      13.1
+     ]
+    ],
+    [
+     "CAPTURED",
+     "CAPTURED",
+     26,
+     1.0,
+     1.4,
+     {
+      "0-0": 0.09,
+      "1-0": 0.03
+     },
+     [
+      12.7,
+      12.6
+     ]
+    ]
+   ]
+  },
+  "instability": 0,
+  "errors": [],
+  "seconds": 25
+ },
+ "full_service": {
+  "what": "Catch, release, remove the net, the other driver drives off, lift the arms, fit a new net: the copy and the other driver's wheel follow each step",
+  "ok": true,
+  "evidence": {
+   "steps": [
+    [
+     "caught",
+     true,
+     "CAPTURED",
+     "CAPTURED",
+     true
+    ],
+    [
+     "released",
+     true,
+     "TETHER_RELEASED",
+     "TETHER_RELEASED",
+     true
+    ],
+    [
+     "removed",
+     true,
+     "NET_SPENT",
+     "NET_SPENT",
+     false
+    ],
+    [
+     "drives off",
+     true,
+     "NET_SPENT",
+     "NET_SPENT",
+     false
+    ],
+    [
+     "arms up",
+     true,
+     "NET_SPENT",
+     "NET_SPENT",
+     false
+    ],
+    [
+     "new net",
+     true,
+     "STOWED",
+     "STOWED",
+     false
+    ]
+   ],
+   "apart_before_m": 13.7,
+   "net_reach_m": [
+    0.91,
+    0.91
+   ],
+   "net": {
+    "messages": 45,
+    "couplers": 119,
+    "bytes": 10569,
+    "teleports": 0
+   }
+  },
+  "instability": 0,
+  "errors": [],
+  "seconds": 50
+ },
+ "second_catch": {
+  "what": "After a net change the unit catches the same driver again",
+  "ok": true,
+  "evidence": {
+   "police": {
+    "state": "CAPTURED",
+    "wheel": "RR",
+    "payout": 0.72,
+    "peak": 9677.35,
+    "extension": 0,
+    "motion": "down",
+    "arm": 1.0,
+    "integrity": "intact",
+    "net": "used",
+    "attached": 32
+   },
+   "copy": {
+    "state": "CAPTURED",
+    "wheel": "RR",
+    "payout": 1.58,
+    "peak": 687.2,
+    "extension": 0,
+    "motion": "down",
+    "arm": 1.0,
+    "integrity": "intact",
+    "net": "used",
+    "attached": 31
+   },
+   "jam_on_real_target": {
+    "23226": {
+     "contacts": 32,
+     "turned": 4.3996597133349,
+     "wheel": "RR",
+     "torque": 2387.2575266931
+    }
+   },
+   "net": {
+    "messages": 60,
+    "couplers": 186,
+    "bytes": 14212,
+    "teleports": 2
+   },
+   "fps": 62
+  },
+  "instability": 0,
+  "errors": [],
+  "seconds": 64
+ },
+ "tether_tears": {
+  "what": "The fuse of the police driver's unit opens (opened by the test): the copy lets go as well, the net stays on the wheel",
+  "ok": true,
+  "evidence": {
+   "police": {
+    "state": "TETHER_RELEASED",
+    "wheel": "RR",
+    "payout": 4.55,
+    "reason": "tether failed",
+    "peak": 14666.37,
+    "extension": 0,
+    "motion": "down",
+    "arm": 1.0,
+    "integrity": "failed",
+    "net": "used",
+    "attached": 25
+   },
+   "copy": {
+    "state": "TETHER_RELEASED",
+    "wheel": "RR",
+    "payout": 4.55,
+    "reason": "tether failed",
+    "peak": 19837.74,
+    "extension": 0,
+    "motion": "down",
+    "arm": 1.0,
+    "integrity": "released",
+    "net": "used",
+    "attached": 29
+   },
+   "jam_on_real_target": {
+    "29815": {
+     "contacts": 25,
+     "turned": 5.9339651591431,
+     "wheel": "RR",
+     "torque": 5524.1026463794
+    }
+   },
+   "net": {
+    "messages": 12,
+    "couplers": 64,
+    "bytes": 2719,
+    "teleports": 0
+   },
+   "fps": 62
+  },
+  "instability": 0,
+  "errors": [],
+  "seconds": 19
+ },
+ "copy_reset": {
+  "what": "The copy of the police car is reset alone, as after a teleport: it takes up the running catch again",
+  "ok": true,
+  "evidence": {
+   "police": {
+    "state": "CAPTURED",
+    "wheel": "RR",
+    "payout": 4.03,
+    "peak": 1590.81,
+    "extension": 0,
+    "motion": "down",
+    "arm": 1.0,
+    "integrity": "intact",
+    "net": "used",
+    "attached": 32
+   },
+   "copy": {
+    "state": "CAPTURED",
+    "wheel": "RR",
+    "payout": 0.0,
+    "peak": 18.78,
+    "extension": 0,
+    "motion": "down",
+    "arm": 1.0,
+    "integrity": "intact",
+    "net": "used",
+    "attached": 0
+   },
+   "jam_on_real_target": {
+    "30228": {
+     "contacts": 32,
+     "turned": 0.032770405773864,
+     "wheel": "RR",
+     "torque": 0
+    }
+   },
+   "net": {
+    "messages": 18,
+    "couplers": 91,
+    "bytes": 4109,
+    "teleports": 2
+   },
+   "fps": 62,
+   "just_after": {
+    "state": "CAPTURED",
+    "wheel": "RR",
+    "payout": 0.0,
+    "peak": 18.78,
+    "extension": 0,
+    "motion": "lowering",
+    "arm": 0.25,
+    "integrity": "intact",
+    "net": "used",
+    "attached": 0
+   }
+  },
+  "instability": 0,
+  "errors": [],
+  "seconds": 25
+ },
+ "copy_arms_blocked": {
+  "what": "On the other PC a car stands in the way of the falling arms, on the police driver's PC it does not: the arms still come up again together",
+  "ok": true,
+  "evidence": {
+   "lowered": [
+    1.0,
+    0.58
+   ],
+   "raised": [
+    {
+     "state": "ARMED",
+     "payout": 0.0,
+     "peak": 0,
+     "extension": 0,
+     "motion": "up",
+     "arm": 0.0,
+     "integrity": "intact",
+     "net": "new",
+     "attached": 0
+    },
+    {
+     "state": "ARMED",
+     "payout": 0.0,
+     "peak": 0,
+     "extension": 0,
+     "motion": "up",
+     "arm": 0.0,
+     "integrity": "intact",
+     "net": "new",
+     "attached": 0
+    }
+   ]
+  },
+  "instability": 0,
+  "errors": [],
+  "seconds": 22
+ },
+ "police_reset": {
+  "what": "The police driver resets their car during a catch: the other driver's wheel is free again, the copy is ready for use",
+  "ok": true,
+  "evidence": {
+   "police": {
+    "state": "STOWED",
+    "payout": 0.0,
+    "peak": 0,
+    "extension": 0,
+    "motion": "up",
+    "arm": 0.0,
+    "integrity": "intact",
+    "net": "new",
+    "attached": 0
+   },
+   "copy": {
+    "state": "STOWED",
+    "payout": 0.0,
+    "peak": 0,
+    "extension": 0,
+    "motion": "up",
+    "arm": 0.0,
+    "integrity": "intact",
+    "net": "new",
+    "attached": 0
+   },
+   "jam_on_real_target": {},
+   "net": {
+    "messages": 14,
+    "couplers": 127,
+    "bytes": 3095,
+    "teleports": 1
+   },
+   "fps": 61,
+   "net_reach_m": [
+    0.91,
+    0.91
+   ]
+  },
+  "instability": 0,
+  "errors": [],
+  "seconds": 20
+ },
+ "police_reset_missed": {
+  "what": "The same, but the other PC never hears of the reset: its copy puts everything back by itself",
+  "ok": true,
+  "evidence": {
+   "police": {
+    "state": "STOWED",
+    "payout": 0.0,
+    "peak": 0,
+    "extension": 0,
+    "motion": "up",
+    "arm": 0,
+    "integrity": "intact",
+    "net": "new",
+    "attached": 0
+   },
+   "copy": {
+    "state": "STOWED",
+    "payout": 0.0,
+    "peak": 0,
+    "extension": 0,
+    "motion": "up",
+    "arm": 0.0,
+    "integrity": "intact",
+    "net": "new",
+    "attached": 0
+   },
+   "jam_on_real_target": {},
+   "net": {
+    "messages": 13,
+    "couplers": 128,
+    "bytes": 2885,
+    "teleports": 2
+   },
+   "fps": 61,
+   "net_reach_m": [
+    0.91,
+    0.92
+   ]
+  },
+  "instability": 0,
+  "errors": [],
+  "seconds": 23
+ },
+ "target_reset": {
+  "what": "The caught driver resets their car: both units see that the net is lost, nothing stays on the wheel",
+  "ok": true,
+  "evidence": {
+   "police": {
+    "state": "NET_SPENT",
+    "payout": 4.55,
+    "reason": "net torn off",
+    "peak": 20676.2,
+    "extension": 0,
+    "motion": "down",
+    "arm": 1.0,
+    "integrity": "intact",
+    "net": "used",
+    "attached": 0
+   },
+   "copy": {
+    "state": "NET_SPENT",
+    "payout": 4.55,
+    "reason": "net torn off",
+    "peak": 24872.85,
+    "extension": 0,
+    "motion": "down",
+    "arm": 1.0,
+    "integrity": "intact",
+    "net": "used",
+    "attached": 0
+   },
+   "jam_on_real_target": {},
+   "net": {
+    "messages": 15,
+    "couplers": 124,
+    "bytes": 3388,
+    "teleports": 1
+   },
+   "fps": 61
+  },
+  "instability": 0,
+  "errors": [],
+  "seconds": 21
+ },
+ "target_leaves": {
+  "what": "The caught driver leaves the session: their cars disappear",
+  "ok": true,
+  "evidence": {
+   "police": {
+    "state": "NET_SPENT",
+    "payout": 4.55,
+    "reason": "other vehicle gone",
+    "peak": 21389.79,
+    "extension": 0,
+    "motion": "down",
+    "arm": 1.0,
+    "integrity": "intact",
+    "net": "used",
+    "attached": 0
+   },
+   "copy": {
+    "state": "CAPTURED",
+    "payout": 4.55,
+    "peak": 27616.2,
+    "extension": 0,
+    "motion": "down",
+    "arm": 1.0,
+    "integrity": "intact",
+    "net": "used",
+    "attached": 0
+   }
+  },
+  "instability": 0,
+  "errors": [],
+  "seconds": 17
+ }
+}

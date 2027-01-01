@@ -74,6 +74,12 @@ local function netFrame(veh, n)
   return (r + l) * 0.5, fwd, right, (r - l):length() * 0.5
 end
 
+-- BeamMP: another player drives this vehicle, here is only a copy of it
+local function isOtherPlayers(id)
+  local mp = rawget(_G, "MPVehicleGE")
+  return mp and mp.getServerVehicleID and mp.getServerVehicleID(id) and not mp.isOwn(id) or false
+end
+
 local function findWheel(police, id, n)
   local mid, fwd, right, half = netFrame(police, n)
   if not mid or half < 0.3 then return end
@@ -171,13 +177,13 @@ local function onUpdate(dtReal, dtSim)
     if police and dtSim > 0 and ON_WHEEL[d.state] then sendPose(police, id, d) end
     if not police then
       devices[id] = nil
-    elseif d.state == "DEPLOYED" or d.state == "CAPTURE_PENDING" then
+    elseif not d.copy and (d.state == "DEPLOYED" or d.state == "CAPTURE_PENDING") then
       if dtSim > 0 then
         local w, oid = findWheel(police, id, d.nodes)
         if w then
           if d.state == "DEPLOYED" then rememberTrailer(id) end
           sendShapes(id, d, oid)
-          toPolice(id, "offer", string.format("%d,%q,%q", oid, w.name, "ugnet" .. id))
+          toPolice(id, "offer", string.format("%d,%q,%q,%s", oid, w.name, "ugnet" .. id, tostring(isOtherPlayers(oid))))
         end
       end
     elseif sendInfo and d.target and d.target > 0 then
@@ -208,8 +214,15 @@ local function register(id, nodes)
   devices[id] = d
 end
 
-local function onState(id, state, target)
-  if devices[id] then devices[id].state, devices[id].target = state, target end
+-- copy: the unit belongs to another player (BeamMP). It looks for no wheel, its net is told which one to take
+local function onState(id, state, target, copy)
+  local d = devices[id]
+  if not d then return end
+  d.state, d.target, d.copy = state, target, copy
+  if copy and ON_WHEEL[state] and target > 0 then
+    rememberTrailer(id)
+    sendShapes(id, d, target)
+  end
 end
 
 local function showMeshes(id, straps, thread, pins)

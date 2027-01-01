@@ -10,7 +10,7 @@ Rien n'a été envoyé. Ce dossier contient tout ce que le formulaire demande ; 
 | `icon_96.png` | « Upload Resource Icon » (96 x 96, taille demandée par BeamNG) |
 | `screenshots/` | Bouton « Upload Images » (2 images au minimum) |
 | `description_bbcode.txt` | Champ « Description » |
-| `update_notes_2.1.txt` | Notes de version |
+| `update_notes_2.2.txt` | Notes de version |
 
 ## Champs du formulaire
 
@@ -18,7 +18,7 @@ Rien n'a été envoyé. Ce dossier contient tout ce que le formulaire demande ; 
 |---|---|
 | Title | `US Police Tire Net` |
 | Tag line | `Front bumper that catches a rear wheel with a physical net (D-Series, Roamer)` |
-| Version | `2.1` |
+| Version | `2.2` |
 | Category | celle des pièces de véhicules (la liste n'est visible qu'une fois connecté) |
 | Tags | par exemple `police`, `bumper`, `d-series`, `roamer`, `pursuit`, à choisir parmi ceux proposés |
 | URL | laisser vide au premier envoi |

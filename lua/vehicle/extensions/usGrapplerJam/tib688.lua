@@ -67,6 +67,7 @@ local function jam(owner, name, contacts)
     j = {wheel = wd, device = device, torque = 0, turned = 0, name = name}
     jams[owner] = j
     log("I", "usGrapplerJam_tib688", "net in wheel " .. name)
+    if playerInfo.firstPlayerSeated then guihooks.message("A police tire net caught your rear wheel", 6, "usGrapplerJam_tib688") end
   end
   j.contacts = contacts
   j.most = math.max(j.most or 0, contacts)

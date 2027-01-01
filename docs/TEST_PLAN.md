@@ -15,6 +15,8 @@ engine call used is found in the game's own Lua source. The folder is optional; 
 2. Copy `tools/devtest/lua` and `tools/devtest/vehicles` into `mods/unpacked/usgrappler_devtest/` there.
 3. Start `BeamNG.drive.x64.exe -userpath <folder> -enablemcp -level smallgrid/info.json`.
 4. `cd tools/devtest`, then `python ingame_tests.py list`, and `python ingame_tests.py -o results.json <case> ...`.
+5. BeamMP cases: also copy the folder `lua/vehicle/extensions/BeamMP` out of your `BeamMP.zip` into `mods/unpacked/beammp_ve/lua/vehicle/extensions/` of the
+   test folder (it is BeamMP's, not part of this repository; not BeamMP itself, only these scripts). Then `python beammp_tests.py list` and so on.
 
 Each case spawns the vehicles, drives them with real velocities and inputs, reads the unit's own state and the game log, and
 fails on any Lua error of the mod or any physics instability. The test configuration `ugfast` shortens the net change to 6 s;

@@ -498,11 +498,8 @@ def key_actions():
     got = {k.split("__")[-1]: x for k, x in r.items()}; return got == want, got
 
 
-if __name__ == "__main__":
-    a = sys.argv[1:]; out = None
-    if a[:1] == ["-o"]: out, a = a[1], a[2:]
-    if a == ["list"]: print("\n".join(f"{k:24s}{f.__doc__.strip()}" for k, f in CASES.items())); sys.exit()
-    for n in a:
+def run(names, out=None):
+    for n in names:
         call("get_logs", {"lines": 1}); call("get_instability"); t0 = time.time()
         try: ok, ev = CASES[n]()
         except Exception as e: ok, ev = False, "test script: " + repr(e)
@@ -514,3 +511,10 @@ if __name__ == "__main__":
         if out:
             d = json.load(open(out)) if os.path.exists(out) else {}
             d[n] = {"what": CASES[n].__doc__.strip(), "ok": ok, "evidence": ev, "instability": inst, "errors": errs[:5], "seconds": round(time.time() - t0)}; json.dump(d, open(out, "w"), indent=1)
+
+
+if __name__ == "__main__":
+    a = sys.argv[1:]; out = None
+    if a[:1] == ["-o"]: out, a = a[1], a[2:]
+    if a == ["list"]: print("\n".join(f"{k:24s}{f.__doc__.strip()}" for k, f in CASES.items())); sys.exit()
+    run(a, out)

@@ -1,51 +1,95 @@
 # Multiplayer
 
-Study of 2027-01-01. **Nothing here was tested with two players.** Sources: the source code of BeamNG.drive 0.41.0.0 and of the installed
-BeamMP 4.23.2 (its release notes name BeamNG 0.41). Conclusions about BeamMP come from reading code, not from a session.
+State of 2027-01-01, version 2.2, BeamNG.drive 0.41.0.0, BeamMP 4.23.2.
+**Simulated with BeamMP's own vehicle scripts in one game. Not yet played by two people on a real server.**
+
+## BeamMP: how to use it
+
+1. Server: put `us_police_tire_net_tib688.zip` in `Resources/Client`. No server plugin is needed. Every player gets the same version from there.
+2. Players: remove other copies of this mod from their own mods folder.
+3. Every player: leave BeamMP's option that **simplifies other players' vehicles off**. It replaces D-Series and Roamer with models without the unit,
+   so that player sees and feels nothing of a catch.
+4. Drive as in single player.
+
+### First test with two players
+
+| Step | Police driver | Other driver should see |
+|---|---|---|
+| 1 | Shift+G, G | Arms drop on the police truck |
+| 2 | Alt+K twice | Arms extend and stop at the same length |
+| 3 | Catch at about 50 km/h, brake smoothly | Message "A police tire net caught your rear wheel", the wheel drags, the strap pulls their car back |
+| 4 | Alt+G | Strap lets go, the net stays on the wheel |
+| 5 | Both stand still: Shift+H | After 30 s the wheel turns freely |
+| 6 | K, Alt+H | Arms up, later a new net |
+
+If something differs, `beamng.log` of both PCs and both pings are what is needed.
+
+## BeamMP: how it works
+
+Every player's PC simulates its own copy of all cars. Without a link, the police driver's net would hold a copy, and the other driver would drive on.
+
+- **One unit decides**: the one on the police driver's PC. Only it looks for wheels, decides about a catch, releases, tears and counts time.
+- **It sends what it is doing**, not which key was pressed: state, arm movement, cylinder position, caught vehicle and wheel, number of latched points.
+  A new message goes out on every change, and every second while the unit is in use (every 5 s while stowed), about 220 bytes each. That also covers lost
+  messages, resets and players who join later.
+- **The copies follow** with their own physics. Each latches its net to the same wheel. So the wheel drag and the pull are real on the caught driver's PC too.
+  Their fuse is off: the real unit decides when the tether tears.
+- **Wider latching between players**: 0.15 m plus the way driven in 0.06 s, 1 m at most, on both PCs. BeamMP predicts where a car should be by now, and that
+  is off by a fixed time, so by more at speed. With 0.15 m alone the truck's copy bumped the other car away before the net reached it (6 of 6 tries at
+  30 frames per second). At 50 km/h it is 1 m. A game value, not a real one. Single player keeps 0.15 m.
+- **Transport**: BeamMP's interface for mod controllers (`onBeamMPLoadControllerSyncFunctions`, `controllerSyncVE.addControllerTypes`). Code:
+  `lua/vehicle/extensions/usGrapplerNet/tib688.lua`, and `lead`, `follow`, `updateCopy` in the controller. Without BeamMP none of it runs.
+
+## BeamMP: what was tested
+
+`tools/devtest/beammp_tests.py` puts two "PCs" side by side in one game: the police car with a copy of the target, and 60 m away the target with a copy of the
+police car. BeamMP 4.23.2's own vehicle scripts run in all four cars and move the copies. Only the network between them is replaced: 50 ms delay, 10 ms jitter,
+2 % lost position packets. Frame rate 60 unless stated.
+
+<!-- results -->
+**18 of 18 cases pass** on the built ZIP. Raw data: [test_results_beammp.json](test_results_beammp.json).
+
+| Case | What it does | Result | Measured |
+|---|---|---|---|
+| `arms_follow` | Arms down, cylinder out, stop half way, in, arms up, safe: the copy does the same | PASS | stopped at 20.6 and 20.6 cm |
+| `copy_is_passive` | Keys used on another player's police car do nothing, and a copy never looks for a wheel by itself | PASS | as expected |
+| `capture` | Catch over the network, 50 ms: the other driver's real wheel is braked and their car is stopped | PASS | copies at most 0.57 m off, other driver's car moves 0.0 m in the 2 s after the run |
+| `capture_30_fps` | The same catch with both PCs at 30 frames per second, where the copies run further ahead | PASS | copies at most 0.56 m off, other driver's car moves 2.9 m in the 2 s after the run |
+| `repeat` | Ten catches in a row at 25, 30, 45, 60 and 90 frames per second, with changing delay and side offset | PASS | as expected |
+| `capture_no_link` | Control: the same chase with the messages of the unit blocked. The other driver feels nothing, so the case above measures the link | PASS | other driver's car moves 46.3 m in the 2 s after the run |
+| `capture_slow_net` | Catch with 150 ms delay, 40 ms jitter and 10 % lost position packets | PASS | copies at most 1.53 m off, other driver's car moves 0.8 m in the 2 s after the run |
+| `capture_other_cars` | Catch with another police car and a small car that keeps pulling: on the other driver's PC the two stay tied together | PASS | copies at most 0.45 m off, at most 14.4 m apart |
+| `hard_pull` | Police car brakes fully, the other driver keeps full throttle: both PCs agree on how it ends | PASS | copies at most 0.46 m off, ends in CAPTURED on both, peak 33 kN |
+| `full_service` | Catch, release, remove the net, the other driver drives off, lift the arms, fit a new net: the copy and the other driver's wheel follow each step | PASS | 6 steps as expected, furthest net point 0.91 and 0.91 m from the frame |
+| `second_catch` | After a net change the unit catches the same driver again | PASS | as expected |
+| `tether_tears` | The fuse of the police driver's unit opens (opened by the test): the copy lets go as well, the net stays on the wheel | PASS | as expected |
+| `copy_reset` | The copy of the police car is reset alone, as after a teleport: it takes up the running catch again | PASS | as expected |
+| `copy_arms_blocked` | On the other PC a car stands in the way of the falling arms, on the police driver's PC it does not: the arms still come up again together | PASS | arms 100 % and 57 % down, then both up |
+| `police_reset` | The police driver resets their car during a catch: the other driver's wheel is free again, the copy is ready for use | PASS | furthest net point 0.91 and 0.91 m from the frame |
+| `police_reset_missed` | The same, but the other PC never hears of the reset: its copy puts everything back by itself | PASS | furthest net point 0.91 and 0.92 m from the frame |
+| `target_reset` | The caught driver resets their car: both units see that the net is lost, nothing stays on the wheel | PASS | as expected |
+| `target_leaves` | The caught driver leaves the session: their cars disappear | PASS | as expected |
+<!-- end -->
+
+What this cannot show: a real server and launcher, real internet, two different frame rates, and how it feels to the caught driver.
+
+## BeamMP: known limits
+
+- At 150 ms the two PCs differed by up to about 2 m for moments at 50 km/h. The catch still held. Not tested beyond that.
+- In 3 of 25 simulated catches the caught car stopped right against the truck, on its lowered arms, with the strap hardly pulled out (0 of 10 in single player).
+  The car is stopped, but the arms cannot come up. Back the truck out first; that step itself was not reached in a test.
+- At 25 frames per second the margin is small. With a reach of 0.7 m instead of 1 m at 50 km/h, 5 of 5 catches missed. Higher speeds were not tested.
+- A player who joins during a catch, or whose copy of the police car is reset alone, sees the state and the braked wheel, but the straps are not on the wheel.
+- The tear-open stitching gives way separately on each PC. Strap lengths differed by up to a few decimetres.
+- BeamMP announces each latched strap point to the other players, who ignore it. That is some 50 to 100 small extra packets per catch.
 
 ## Several players on one PC (the game's own multiseat)
 
-Should work as it is:
-
-- The game runs a key's command in the vehicle of the player whose device was used, so each player controls their own unit.
-- Every unit keeps its own state. Two units catching two cars at once is a test case (`two_units`).
-
-Gaps:
+Should work as it is, not tested with two people: the game runs a key's command in the vehicle of the player whose device was used, and every unit keeps its own
+state. Two units catching two cars at once is a test case (`two_units`). Gaps:
 
 | Gap | Reason | Work |
 |---|---|---|
 | The panel shows player 1 only | The controller sends it only while `playerInfo.firstPlayerSeated` | Send for every seated player, one panel or block each |
 | Messages do not say whose unit they mean | One shared message area | Put the player or vehicle name in front when several play |
 | No keys on a gamepad | Only keyboard defaults are shipped | The second player binds them under Options > Controls, or ship gamepad defaults |
-
-## BeamMP
-
-**Version 2.1 does not work between players.** Every player's PC simulates its own copy of all cars. BeamMP sends position, inputs and
-`electrics`, but not what a mod's controller does.
-
-| What happens now | Why |
-|---|---|
-| Others see the arms stay up | Keys act on the officer's own copy only. `usgrappler_deployed` is sent along with the other `electrics`, but nothing reads it |
-| The officer sees a catch, the other driver feels nothing | The net latches to the officer's copy of that car. BeamMP keeps moving this copy to where its driver really is |
-| The tether may tear for no visible reason | Those position corrections pull on it |
-| Latched webbing is not repeated elsewhere | BeamMP repeats couplers only from a vehicle's own JBeam list; webbing is coupled from Lua. It is ignored, without an error |
-
-### What is needed
-
-BeamMP has an interface for this: a vehicle extension answers the hook `onBeamMPLoadControllerSyncFunctions` and registers controller
-functions with `controllerSyncVE.addControllerTypes`. BeamMP then sends the calls of the owner to all copies. It also translates a vehicle
-number placed in `vehID`. No server plugin is needed for that.
-
-1. Send results, not key presses: arms down, arms up, extension, safe or armed, net state. A toggle could end up reversed on a copy.
-2. Only the officer's own vehicle looks for wheels and decides about a catch. Copies must never decide.
-3. Send the catch as vehicle, wheel and time. Every PC then latches its own net to that wheel, also the PC of the caught driver. That one matters:
-   only there are the wheel lock and the pull real.
-4. Only the officer's own vehicle may open the fuse, release or remove the net. On copies the fuse is off.
-5. Allow for delay: on other PCs the wheel is not exactly where it was. Copies need a wider latch radius or a few retries.
-6. Send the whole state again after a reset and when somebody joins.
-7. Leave all of this out when BeamMP is not running.
-
-Open questions that only a session can answer: how strongly the position corrections fight the tether, what delay is still usable, and
-whether the option that simplifies other players' cars removes the unit.
-
-Needed for a test: a BeamMP server with the ZIP in `Resources/Client`, and two players on two PCs.

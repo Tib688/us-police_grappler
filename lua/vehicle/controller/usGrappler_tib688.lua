@@ -47,6 +47,7 @@ local MAX_COUPLERS = 18
 local PENDING_TIME = 1.5             -- s to reach that minimum
 local MAX_ATTEMPTS = 3
 local WRAP_TIME = 4                  -- s after the capture during which more webbing may bite
+local LOOSE_TIME, LOOSE_MAX = 0.06, 1 -- s, m: between two players (BeamMP) each PC has the other car a little ahead or behind. The reach grows by this way, TUNED
 local LOST_DISTANCE = 250            -- m, a released net further away than this is given up
 
 local S = {STOWED = "STOWED", ARMED = "ARMED", DEPLOYING = "DEPLOYING", DEPLOYED = "DEPLOYED", RAISING = "RAISING",
@@ -97,8 +98,14 @@ local statusTimer = 0
 local menuAdded = false
 local fuseLoad = {}                   -- N on each strap edge of the yoke, averaged over LOAD_TIME
 local contact                         -- strap contact with bodywork (extension usGrapplerContact)
+local leader                          -- BeamMP: what the real unit on its driver's PC is doing. Only on copies
+local catches, dropped = 0, nil       -- number of the last contact, and the one a copy has given up
+local netLeft = false                 -- the used net stayed on the other vehicle
 
-local function message(text) guihooks.message(text, 5, "usGrappler_tib688") end
+-- BeamMP: this vehicle is driven on another PC, so its unit follows and decides nothing
+local function isCopy() return v.mpVehicleType == "R" end
+
+local function message(text) if not isCopy() then guihooks.message(text, 5, "usGrappler_tib688") end end
 
 local function geCall(fn, ...)
   local a = {}
@@ -130,6 +137,7 @@ local function sound(name, volume, pitch)
 end
 
 local function setState(new, why)
+  if isCopy() then return false end
   if new == state then return true end
   if not NEXT[state][new] then
     log("E", "usGrappler_tib688", "refused " .. state .. " -> " .. new)
@@ -137,6 +145,7 @@ local function setState(new, why)
   end
   log("I", "usGrappler_tib688", state .. " -> " .. new .. (why and (" (" .. why .. ")") or ""))
   state, stateTime, reason = new, 0, why
+  if new == S.CAPTURE_PENDING then catches = catches + 1 end
   geCall("onState", new, target and target.id or 0)
   statusTimer = 0
   return true
@@ -289,6 +298,7 @@ end
 local function speed() return obj:getVelocity():length() end
 
 local function toggleArmed()
+  if isCopy() then return end
   if state == S.STOWED or state == S.READY then
     if setState(S.ARMED) then message("Tire net armed") sound("lock") end
   elseif state == S.ARMED then
@@ -297,7 +307,22 @@ local function toggleArmed()
   else message("No usable net on board") end
 end
 
+local function dropArms()
+  holdLatch(false)
+  setLinks(geo.open)
+  arm.motion = "lowering"
+  sound("release") sound("strut")
+end
+
+local function liftArms()
+  lockDown(false)
+  arm.motion = "raising"
+  arm.link = geo.shut + arm.fraction * (geo.open - geo.shut)
+  sound("hinge")
+end
+
 local function deploy()
+  if isCopy() then return end
   if state == S.STOWED or state == S.READY then message("Arm the tire net first") return end
   if state ~= S.ARMED and state ~= S.RAISING then
     if not netAboard() then message("No usable net on board") end
@@ -306,14 +331,11 @@ local function deploy()
   if home then return end
   if damage then message("Tire net damaged: " .. damage) return end
   if state == S.ARMED then fitDrop() end
-  if not setState(S.DEPLOYING) then return end
-  holdLatch(false)
-  setLinks(geo.open)
-  arm.motion = "lowering"
-  sound("release") sound("strut")
+  if setState(S.DEPLOYING) then dropArms() end
 end
 
 local function raise()
+  if isCopy() then return end
   if state == S.CAPTURE_PENDING or state == S.CAPTURED then message("Release the tether first") return end
   if arm.motion ~= "down" and arm.motion ~= "lowering" then return end
   if speed() > 1.5 then message("Stop before lifting the arms") return end
@@ -323,13 +345,10 @@ local function raise()
     ext.target, ext.dir, ext.thenRaise = 0, -1, true
     return
   end
-  lockDown(false)
   if state == S.DEPLOYED or state == S.DEPLOYING or state == S.FAULT then
     if not setState(S.RAISING) then return end
   end
-  arm.motion = "raising"
-  arm.link = geo.shut + arm.fraction * (geo.open - geo.shut)
-  sound("hinge")
+  liftArms()
 end
 
 local function toggleDeploy()
@@ -338,6 +357,7 @@ end
 
 -- cylinder out, in, or stop where it is
 local function toggleExtend()
+  if isCopy() then return end
   if damage then message("Tire net damaged: " .. damage) return end
   if arm.motion ~= "down" or state == S.FAULT then message("Lower the arms first") return end
   ext.thenRaise = false
@@ -449,7 +469,7 @@ end
 
 -- a part is broken or bent: the unit is out of use until the vehicle is repaired
 local function setDamage(text)
-  if damage then return end
+  if damage or isCopy() then return end
   damage = text
   message("Tire net damaged: " .. damage)
   log("W", "usGrappler_tib688", damage)
@@ -520,13 +540,13 @@ local function letGoOfWheel()
   seek, target = nil, nil
 end
 
--- GE: this rear wheel is in front of the net now. Only its tread carries our tag.
-local function offer(id, wheel, tag)
-  if state ~= S.DEPLOYED or attempts >= MAX_ATTEMPTS then return end
+-- GE: this rear wheel is in front of the net now. Only its tread carries our tag. loose: another player drives that vehicle
+local function offer(id, wheel, tag, loose)
+  if state ~= S.DEPLOYED or attempts >= MAX_ATTEMPTS or isCopy() then return end
   offerTimer = 0.3
   if seek and seek.id == id and seek.wheel == wheel then return end
   if seek then toTarget(seek.id, "untag") end
-  seek = {id = id, wheel = wheel, tag = tag}
+  seek = {id = id, wheel = wheel, tag = tag, loose = loose}
   toTarget(id, "tag", string.format(",%q,%q", wheel, tag))
   latchTimer = 0
 end
@@ -554,6 +574,7 @@ end
 local function onCouplerAttached(nodeId, obj2id, obj2nodeId)
   if not rowOf[nodeId] or not seek or obj2id ~= seek.id then return end
   attached[nodeId] = obj2nodeId
+  if isCopy() then return end
   if state == S.DEPLOYED then setState(S.CAPTURE_PENDING) end
   local n, rungs = contacts()
   if state == S.CAPTURE_PENDING and n >= MIN_COUPLERS and rungs >= MIN_RUNGS then
@@ -572,7 +593,7 @@ end
 local function onCouplerDetached(nodeId)
   if not attached[nodeId] then return end
   attached[nodeId] = nil
-  if target then
+  if target and not isCopy() then
     target.count, target.rungs = contacts()
     toTarget(target.id, "jam", string.format(",%q,%d", target.wheel, target.count))
   end
@@ -583,13 +604,15 @@ local function updateCapture(dt)
     latchTimer = latchTimer - dt
     if latchTimer <= 0 and tableSize(attached) < MAX_COUPLERS then
       latchTimer = LATCH_INTERVAL
+      local radius = seek.loose and min(LOOSE_MAX, COUPLER_RADIUS + LOOSE_TIME * speed()) or COUPLER_RADIUS
       for _, row in pairs(net) do
         for _, cid in pairs(row) do
-          if not attached[cid] then obj:attachCoupler(cid, seek.tag, COUPLER_STRENGTH, COUPLER_RADIUS, COUPLER_LOCK, COUPLER_SPEED, 0) end
+          if not attached[cid] then obj:attachCoupler(cid, seek.tag, COUPLER_STRENGTH, radius, COUPLER_LOCK, COUPLER_SPEED, 0) end
         end
       end
     end
   end
+  if isCopy() then return end
   if state == S.DEPLOYED and seek then
     offerTimer = offerTimer - dt
     if offerTimer <= 0 then
@@ -675,7 +698,7 @@ local function update(dt)
     local fuse = beams.usgrappler_fuse
     for i = 1, #fuse do
       fuseLoad[i] = (fuseLoad[i] or 0) + (max(0, obj:getBeamStress(fuse[i])) - (fuseLoad[i] or 0)) * k
-      if fuseLoad[i] > FUSE_LOAD then
+      if fuseLoad[i] > FUSE_LOAD and not isCopy() then
         fuseLoad[i] = 0
         for j = 1, #fuse do obj:breakBeam(fuse[j]) end
         break
@@ -698,11 +721,7 @@ local function updateTether(dt)
   end
 end
 
-local function releaseTether(why)
-  if state ~= S.CAPTURED then
-    if state == S.CAPTURE_PENDING then message("Nothing confirmed on the wheel yet") end
-    return
-  end
+local function cutTether()
   holdTether(false)
   for i = 1, SEGS do holdPack(i, false) end
   for i = 1, 2 do holdHook(i, false) end
@@ -711,6 +730,15 @@ local function releaseTether(why)
   if seek then toTarget(seek.id, "untag") end
   seek = nil
   measured.now = 0
+end
+
+local function releaseTether(why)
+  if isCopy() then return end
+  if state ~= S.CAPTURED then
+    if state == S.CAPTURE_PENDING then message("Nothing confirmed on the wheel yet") end
+    return
+  end
+  cutTether()
   setState(S.TETHER_RELEASED, why)
   message(why and "Tether failed" or "Tether released")
   sound(why and "snap" or "release")
@@ -719,6 +747,7 @@ end
 -- used and new nets -------------------------------------------------------------------------------
 
 local function recoverNet()
+  if isCopy() then return end
   if state == S.CAPTURED or state == S.CAPTURE_PENDING then message("Release the tether first") return end
   if state ~= S.TETHER_RELEASED then
     if netAboard() then message("The net has not been used") end
@@ -731,6 +760,7 @@ local function recoverNet()
 end
 
 local function installNet()
+  if isCopy() then return end
   if state ~= S.NET_SPENT then
     if state == S.RELOADING then message("A new net is being fitted")
     elseif netAboard() then message("The fitted net has not been used")
@@ -749,15 +779,20 @@ local function installNet()
   end
 end
 
+-- the net stays wound on the wheel of a vehicle that is out of reach
+local function leaveNet()
+  for cid in pairs(attached) do obj:detachCoupler(cid, 0) end
+  table.clear(attached)
+  if target then toTarget(target.id, "abandon") end
+  target, webbingGone, netLeft = nil, true, true
+end
+
 local function updateService(dt)
   if webbingGone and not packed and not home and arm.motion == "up" and speed() < 0.3 then startHoming() end
+  if isCopy() then return end
   if state == S.TETHER_RELEASED then
     if measured.distance > LOST_DISTANCE then
-      -- the wheel keeps its jam: in reality the net stays in it
-      for cid in pairs(attached) do obj:detachCoupler(cid, 0) end
-      table.clear(attached)
-      toTarget(target.id, "abandon")
-      target, webbingGone = nil, true
+      leaveNet()
       setState(S.NET_SPENT, "net left on the other vehicle")
     end
   elseif state == S.RECOVERING then
@@ -781,7 +816,7 @@ local function updateService(dt)
     end
     progress = progress + dt / config.reloadTime
     if progress >= 1 and packed then
-      webbingGone = false
+      webbingGone, netLeft = false, false
       tetherBroken, attempts = false, 0
       measured.peak, measured.tension, measured.now, measured.lastPayout = 0, 0, 0, 0
       setState(S.READY)
@@ -800,12 +835,14 @@ local function targetGone()
   if not seek and not target then return end
   table.clear(attached)
   seek, target = nil, nil
+  if isCopy() then dropped = leader and leader.catch return end
   if state == S.CAPTURE_PENDING or state == S.CAPTURED or state == S.TETHER_RELEASED or state == S.RECOVERING then
     setState(S.NET_SPENT, "other vehicle gone")
   end
 end
 
 local function onDamage(id)
+  if isCopy() then return end
   local b = v.data.beams[id]
   if not b then return end
   if b.tag == "usgrappler_fuse" or b.tag == "usgrappler_release" then
@@ -815,6 +852,85 @@ local function onDamage(id)
     end
   elseif type(b.breakGroup) == "string" and b.breakGroup:find("^usgrappler_") and not damage then
     setDamage(b.breakGroup:gsub("usgrappler_", ""):gsub("_r$", " right"):gsub("_l$", " left") .. " broken")
+  end
+end
+
+-- several players over BeamMP -----------------------------------------------------------------------
+
+-- What the unit is doing, for its copies on other PCs: a table, the vehicle it has hold of, and a text that changes
+-- whenever they should know at once.
+local function lead()
+  if isCopy() then return end
+  local hold = strapsOut() and (target or seek) or nil
+  local d = {state = state, motion = arm.motion, out = ext.pos, to = ext.target, rise = geo.rise, catch = catches, wheel = hold and hold.wheel,
+    count = target and target.count or 0, gone = webbingGone, left = netLeft, progress = progress, damage = damage, reason = reason}
+  return d, hold and hold.id, table.concat({state, arm.motion, ext.target, catches, tostring(hold and hold.wheel), tostring(webbingGone), tostring(damage), math.floor(d.count / 5)}, "|")
+end
+
+-- the same on the other side: BeamMP hands over the table and the vehicle under the number it has here
+local function follow(d, id)
+  if not isCopy() or type(d) ~= "table" or not S[d.state] then return end
+  d.id = type(id) == "number" and id > 0 and id or nil
+  if leader then d.shown, d.held = leader.shown, leader.held end
+  leader = d
+end
+
+local function updateCopy()
+  local d = leader
+  if not d then return end
+  -- arms
+  local down = d.motion == "down" or d.motion == "lowering"
+  if down and (arm.motion == "up" or arm.motion == "raising") then
+    if not home then
+      geo.rise = d.rise
+      geo.open = checkLength(dropAngle(ext.pos), ext.pos)
+      dropArms()
+    end
+  elseif arm.motion == "down" or (arm.motion == "lowering" and not down) then   -- here something may have blocked them half way
+    local to = down and clamp(d.to or 0, 0, config.stroke) or 0
+    if ext.target ~= to then
+      if ext.target == ext.pos then sound("cylinder") end
+      ext.dir, ext.target = to > ext.pos and 1 or -1, to
+    end
+    if not down and ext.pos <= 0 then liftArms() end
+  end
+  -- net
+  local onWheel = d.state == S.CAPTURE_PENDING or d.state == S.CAPTURED or d.state == S.TETHER_RELEASED or d.state == S.RECOVERING
+  if not onWheel and (target or seek or next(attached)) then
+    if d.left then leaveNet() end
+    letGoOfWheel()
+  end
+  if d.state ~= state then
+    state, stateTime = d.state, 0
+    statusTimer = 0
+    if state == S.CAPTURED then sound("tension") end
+    if netAboard() then measured.peak, measured.tension, measured.now, measured.lastPayout = 0, 0, 0, 0 end
+  end
+  if onWheel and d.id and d.wheel and not target and d.catch ~= dropped then
+    target = {id = d.id, wheel = d.wheel}
+    if state == S.CAPTURE_PENDING or state == S.CAPTURED then
+      seek = {id = d.id, wheel = d.wheel, tag = "ugnet" .. objectId, loose = true}
+      toTarget(d.id, "tag", string.format(",%q,%q", d.wheel, seek.tag))
+      latchTimer = 0
+    end
+  end
+  -- The driver of the real unit knows how well the net holds. The wheel is braked accordingly even if the copy of the net hangs
+  -- a little beside it.
+  if target and state ~= S.CAPTURE_PENDING and target.count ~= d.count then
+    target.count = d.count
+    toTarget(target.id, "jam", string.format(",%q,%d", target.wheel, d.count))
+  end
+  if seek and state == S.CAPTURED and stateTime >= WRAP_TIME then
+    dropLatching()
+    seek = nil
+  end
+  if (state == S.TETHER_RELEASED or state == S.RECOVERING) and tetherHeld then cutTether() sound("release") end
+  reason, damage, progress = d.reason, d.damage, d.progress or 0
+  if d.gone then webbingGone = true elseif packed then webbingGone = false end
+  if netAboard() and arm.motion == "up" and not packed and not home then startHoming() end   -- also on the move: nobody waits for a copy
+  if leader.shown ~= state or leader.held ~= (target and target.id or 0) then
+    leader.shown, leader.held = state, target and target.id or 0
+    geCall("onState", state, leader.held, true)
   end
 end
 
@@ -856,6 +972,7 @@ end
 
 local function updateGFX(dt)
   stateTime = stateTime + dt
+  if isCopy() then updateCopy() end
   updateArms(dt)
   updateExtension()
   updateCapture(dt)
@@ -865,7 +982,7 @@ local function updateGFX(dt)
   updateService(dt)
   updateMeshes()
   electrics.values.usgrappler_armed = (state ~= S.STOWED and state ~= S.READY and netAboard()) and 1 or 0
-  electrics.values.usgrappler_deployed = arm.fraction
+  electrics.values.usgrappler_deployed = math.floor(arm.fraction * 50 + 0.5) / 50   -- in steps: BeamMP sends every change
   statusTimer = statusTimer - dt
   if statusTimer <= 0 and playerInfo.firstPlayerSeated then
     statusTimer = 0.1
@@ -877,6 +994,7 @@ local function addMenu()
   if menuAdded then return end
   menuAdded = true
   core_quickAccess.addEntry({level = "/root/playerVehicle/vehicleFeatures/", generator = function(entries)
+    if isCopy() then return end
     local function add(id, title, icon, fn)
       table.insert(entries, {title = title, icon = icon, uniqueID = "usgrappler_" .. id, onSelect = function() fn() return {"reload"} end})
     end
@@ -903,6 +1021,7 @@ local function resetState()
   lockDown(false)
   tetherBroken, attempts, home, progress, meshesShown = false, 0, nil, 0, nil
   webbingGone, packed, damage = false, true, nil
+  netLeft, leader, dropped = false, nil, nil
   measured = {tension = 0, peak = 0, payout = 0, distance = 0, speed = 0, now = 0, length = STORED, lastPayout = 0}
   fuseLoad = {}
   for r = 0, ROWS - 1 do holdTie(r, true) end
@@ -974,6 +1093,7 @@ local function init(data)
   for i = 1, SEGS do packBeams[i] = beams["usgrappler_pack" .. i] end
   initMechanism()
   extensions.load("usGrapplerContact_tib688")
+  extensions.load("usGrapplerNet_tib688")
   contact = extensions.usGrapplerContact_tib688
   local p, q = vec3(v.data.nodes[map.ugpvr].pos), vec3(v.data.nodes[map.ugf2l].pos)
   contact.setPoints(contactPoints(), map.ugpvr, p + vec3(-0.02, -0.04, -0.05), q + vec3(0.02, 0.1, 0.05))
@@ -1004,6 +1124,10 @@ M.recoverNet = recoverNet
 M.installNet = installNet
 M.showStatus = showStatus
 M.getStatus = getStatus
+
+-- BeamMP
+M.lead = lead
+M.follow = follow
 
 -- GE extension
 M.offer = offer

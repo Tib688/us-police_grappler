@@ -48,7 +48,7 @@ Each net works once. A new one takes 5 minutes, as the maker states. To shorten 
 - The hydraulic arm extension is a game feature. No real unit with one was found.
 - No reduced-detail models at a distance.
 - Strut force, tear force and cable strength are not published. Those values are tuned to match reported results.
-- BeamMP: a catch is not passed on to the other player yet. See [MULTIPLAYER](docs/MULTIPLAYER.md).
+- BeamMP: works in a simulation with BeamMP's own scripts, not yet tried by two people on a server. Setup: [MULTIPLAYER](docs/MULTIPLAYER.md).
 - Not tested: several players on one PC, other game versions, curved or angled pursuits. Full list: [TEST_RESULTS](docs/TEST_RESULTS.md).
 
 ## Documentation

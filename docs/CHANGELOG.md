@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.2
+
+### Added
+
+- **BeamMP**: arms, cylinder, net, catch and release are passed on to the other players, and the caught driver's own wheel and car are really held.
+  Simulated with BeamMP's own scripts, not yet played by two people. See [MULTIPLAYER](MULTIPLAYER.md).
+- The caught driver gets a message.
+- Between players the net latches from further away the faster they drive (1 m at most), because the two PCs never agree exactly on where a car is.
+
+### Changed
+
+- Without BeamMP the unit behaves as in 2.1.
+
 ## 2.1
 
 ### Added

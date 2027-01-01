@@ -13,4 +13,4 @@ Built and tested on BeamNG.drive 0.41.0.0 (build 332972), Windows. Other version
 - **Targets**: any vehicle with two axles, tires and tread nodes. All rear axles count on trucks with more than two axles. Trailers, props and vehicles lying on their side are ignored.
 - **Keys**: G, K and their Shift/Alt variants with G, H and K (Alt+K since 2.1) are free in the stock keyboard map. They can be changed under Options > Controls.
 - **Other mods**: all names carry `tib688`. The mod changes no game file.
-- **Multiplayer**: several players on one PC should work, BeamMP does not work between players yet. Neither was tested. Details: [MULTIPLAYER.md](MULTIPLAYER.md).
+- **Multiplayer**: BeamMP is supported since 2.2, tested in a simulation only. Several players on one PC should work, not tested. Setup and limits: [MULTIPLAYER.md](MULTIPLAYER.md).

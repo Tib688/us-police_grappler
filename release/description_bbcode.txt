@@ -29,7 +29,7 @@ Arms, net, straps and tether are physical parts (nodes and beams), not animation
 [*]Only rear wheels can be caught
 [*]Do not drop the arms onto a bumper, the tips can bend
 [*]A new net takes 5 minutes by default, like the real thing. Tuning menu > "Net replacement time"
-[*]Tested with stock vehicles on BeamNG.drive 0.41. In BeamMP a catch is not passed on to the other player yet
+[*]Tested with stock vehicles on BeamNG.drive 0.41. BeamMP: supported, but so far only tested in a simulation. All players should leave BeamMP's "simplified vehicles" option off
 [/LIST]
 
 Unofficial fan work. Modelled from public photos of US police equipment, without any maker's name or logo. No manufacturer is involved. The hydraulic arm extension is a game feature, not copied from a real unit.
