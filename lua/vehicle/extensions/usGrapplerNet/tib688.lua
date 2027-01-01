@@ -5,7 +5,7 @@
 local M = {}
 
 local NAME = "usGrappler_tib688"
-local BUSY, IDLE = 1, 5               -- s between repeats: for players who join later, for copies that were reset, for lost messages
+local HOLD, BUSY, IDLE = 0.25, 1, 5   -- s between repeats: for players who join later, for copies that were reset, for lost messages
 
 local sync                            -- BeamMP's controllerSyncVE once "follow" is registered
 local sent, timer = nil, 0
@@ -29,7 +29,7 @@ local function updateGFX(dt)
   timer = timer - dt
   local what, vehicle, key = controller.getControllerSafe(NAME).lead()
   if not what or (key == sent and timer > 0) then return end
-  sent, timer = key, what.state == "STOWED" and IDLE or BUSY
+  sent, timer = key, what.state == "STOWED" and IDLE or (what.state == "CAPTURED" or what.out ~= what.to) and HOLD or BUSY
   sync.sendControllerData({controllerName = NAME, functionName = "follow", variables = what, vehID = vehicle})
 end
 

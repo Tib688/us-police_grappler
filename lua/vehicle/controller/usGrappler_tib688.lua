@@ -48,6 +48,9 @@ local PENDING_TIME = 1.5             -- s to reach that minimum
 local MAX_ATTEMPTS = 3
 local WRAP_TIME = 4                  -- s after the capture during which more webbing may bite
 local LOOSE_TIME, LOOSE_MAX = 0.06, 1 -- s, m: between two players (BeamMP) each PC has the other car a little ahead or behind. The reach grows by this way, TUNED
+local LOOSE_KEEP, LOOSE_LOST = 8, 2.5 -- contacts kept up on another player's wheel, and s without any before the net counts as torn off, TUNED
+local LOOSE_LOAD_TIME = 0.06         -- s, averaging of the fuse load there: BeamMP moves cars with jolts that no strap would feel, TUNED
+local LOOSE_TOUGH = 3                -- the unit holds this much more while another player's car is in play, for the same reason, TUNED
 local LOST_DISTANCE = 250            -- m, a released net further away than this is given up
 
 local S = {STOWED = "STOWED", ARMED = "ARMED", DEPLOYING = "DEPLOYING", DEPLOYED = "DEPLOYED", RAISING = "RAISING",
@@ -100,6 +103,8 @@ local fuseLoad = {}                   -- N on each strap edge of the yoke, avera
 local contact                         -- strap contact with bodywork (extension usGrapplerContact)
 local leader                          -- BeamMP: what the real unit on its driver's PC is doing. Only on copies
 local catches, dropped = 0, nil       -- number of the last contact, and the one a copy has given up
+local lostTime = 0                    -- s without contact on another player's wheel
+local toughness = 1                   -- factor on the strength of brackets, pivots and tips
 local netLeft = false                 -- the used net stayed on the other vehicle
 
 -- BeamMP: this vehicle is driven on another PC, so its unit follows and decides nothing
@@ -183,6 +188,20 @@ local function dropAngle(e)
 end
 
 -- a real unit is fitted so that the tips stop just above the road
+-- Every PC computes its own damage. A copy is pushed about by BeamMP, so its brackets must not break by themselves: one player
+-- would see the unit torn off and the other would not. What breaks on the real unit reaches the copy through BeamMP's break groups.
+local function setTough(k)
+  if toughness == k then return end
+  toughness = k
+  for _, b in pairs(v.data.beams) do
+    local g = b.breakGroup
+    if type(g) == "string" and (g:find("^usgrappler_mount") or g:find("^usgrappler_pivot") or g:find("^usgrappler_tip")) and tonumber(b.beamStrength) and b.beamStrength < 1e9 then
+      obj:setBeamStrength(b.cid, b.beamStrength * k)
+      if tonumber(b.beamDeform) and b.beamDeform < 1e9 then obj:setBeamDeform(b.cid, b.beamDeform * k) end
+    end
+  end
+end
+
 local function fitDrop()
   local p = pos("ugpvr") + vec3(obj:getPosition())
   local h = p.z - obj:getSurfaceHeightBelow(p)
@@ -375,13 +394,14 @@ end
 -- physics side of the cylinder, 500 times a second
 local function moveSlide(dt)
   ext.force = ext.force + (slideForce() - ext.force) * min(1, dt * 30)
-  if ext.force * ext.dir < -EXTEND_LIMIT then
+  if ext.force * ext.dir < -EXTEND_LIMIT and not isCopy() then   -- a copy goes where the real one is
     ext.blocked = true
     stopExtension()
     return
   end
   local d = ext.target - ext.pos
-  setSlide(abs(d) <= EXTEND_SPEED * dt and ext.target or ext.pos + (d > 0 and 1 or -1) * EXTEND_SPEED * dt)
+  local way = EXTEND_SPEED * dt * (isCopy() and 1.6 or 1)
+  setSlide(abs(d) <= way and ext.target or ext.pos + (d > 0 and 1 or -1) * way)
   local a = dropAngle(ext.pos)
   geo.open = checkLength(a, ext.pos)
   setLinks(geo.open)
@@ -547,6 +567,7 @@ local function offer(id, wheel, tag, loose)
   if seek and seek.id == id and seek.wheel == wheel then return end
   if seek then toTarget(seek.id, "untag") end
   seek = {id = id, wheel = wheel, tag = tag, loose = loose}
+  if loose then setTough(LOOSE_TOUGH) end
   toTarget(id, "tag", string.format(",%q,%q", wheel, tag))
   latchTimer = 0
 end
@@ -578,14 +599,15 @@ local function onCouplerAttached(nodeId, obj2id, obj2nodeId)
   if state == S.DEPLOYED then setState(S.CAPTURE_PENDING) end
   local n, rungs = contacts()
   if state == S.CAPTURE_PENDING and n >= MIN_COUPLERS and rungs >= MIN_RUNGS then
-    target = {id = seek.id, wheel = seek.wheel}
+    target, lostTime = {id = seek.id, wheel = seek.wheel, loose = seek.loose}, 0
     if setState(S.CAPTURED) then
       message("Net caught the rear wheel")
       sound("tension")
     end
   end
   if state == S.CAPTURED then
-    target.count, target.rungs = n, rungs
+    target.count, target.rungs = target.loose and max(target.count or 0, n) or n, rungs
+    n = target.count
     toTarget(target.id, "jam", string.format(",%q,%d", target.wheel, n))
   end
 end
@@ -593,6 +615,7 @@ end
 local function onCouplerDetached(nodeId)
   if not attached[nodeId] then return end
   attached[nodeId] = nil
+  if target and target.loose and state == S.CAPTURED then return end   -- a jolt of BeamMP, the net bites again (updateCapture)
   if target and not isCopy() then
     target.count, target.rungs = contacts()
     toTarget(target.id, "jam", string.format(",%q,%d", target.wheel, target.count))
@@ -600,11 +623,11 @@ local function onCouplerDetached(nodeId)
 end
 
 local function updateCapture(dt)
-  if seek and (state == S.DEPLOYED or state == S.CAPTURE_PENDING or (state == S.CAPTURED and stateTime < WRAP_TIME)) then
+  if seek and (state == S.DEPLOYED or state == S.CAPTURE_PENDING or (state == S.CAPTURED and (stateTime < WRAP_TIME or seek.loose and tableSize(attached) < LOOSE_KEEP))) then
     latchTimer = latchTimer - dt
     if latchTimer <= 0 and tableSize(attached) < MAX_COUPLERS then
       latchTimer = LATCH_INTERVAL
-      local radius = seek.loose and min(LOOSE_MAX, COUPLER_RADIUS + LOOSE_TIME * speed()) or COUPLER_RADIUS
+      local radius = seek.loose and min(LOOSE_MAX, (state == S.CAPTURED and 0.5 or COUPLER_RADIUS) + LOOSE_TIME * speed()) or COUPLER_RADIUS
       for _, row in pairs(net) do
         for _, cid in pairs(row) do
           if not attached[cid] then obj:attachCoupler(cid, seek.tag, COUPLER_STRENGTH, radius, COUPLER_LOCK, COUPLER_SPEED, 0) end
@@ -623,11 +646,12 @@ local function updateCapture(dt)
   elseif state == S.CAPTURE_PENDING then
     if stateTime > PENDING_TIME then captureFailed("too few contacts") end
   elseif state == S.CAPTURED then
-    if stateTime >= WRAP_TIME and seek then
+    if stateTime >= WRAP_TIME and seek and not seek.loose then
       dropLatching()
       seek = nil
     end
-    if tableSize(attached) == 0 then
+    lostTime = next(attached) and 0 or lostTime + dt
+    if lostTime > (target and target.loose and LOOSE_LOST or 0) then
       letGoOfWheel()
       setState(S.NET_SPENT, "net torn off")
       message("The net tore off the wheel")
@@ -697,7 +721,7 @@ local function update(dt)
     -- the yoke tears when one of its edges stays overloaded
     local fuse = beams.usgrappler_fuse
     for i = 1, #fuse do
-      fuseLoad[i] = (fuseLoad[i] or 0) + (max(0, obj:getBeamStress(fuse[i])) - (fuseLoad[i] or 0)) * k
+      fuseLoad[i] = (fuseLoad[i] or 0) + (max(0, obj:getBeamStress(fuse[i])) - (fuseLoad[i] or 0)) * (target and target.loose and min(1, dt / LOOSE_LOAD_TIME) or k)
       if fuseLoad[i] > FUSE_LOAD and not isCopy() then
         fuseLoad[i] = 0
         for j = 1, #fuse do obj:breakBeam(fuse[j]) end
@@ -863,21 +887,33 @@ local function lead()
   if isCopy() then return end
   local hold = strapsOut() and (target or seek) or nil
   local d = {state = state, motion = arm.motion, out = ext.pos, to = ext.target, rise = geo.rise, catch = catches, wheel = hold and hold.wheel,
-    count = target and target.count or 0, gone = webbingGone, left = netLeft, progress = progress, damage = damage, reason = reason}
-  return d, hold and hold.id, table.concat({state, arm.motion, ext.target, catches, tostring(hold and hold.wheel), tostring(webbingGone), tostring(damage), math.floor(d.count / 5)}, "|")
+    payout = measured.payout, count = target and target.count or 0, gone = webbingGone, left = netLeft, progress = progress, damage = damage, reason = reason}
+  return d, hold and hold.id, table.concat({state, arm.motion, ext.target, catches, tostring(hold and hold.wheel), tostring(webbingGone), tostring(damage), math.floor(d.count / 5), math.floor(d.payout * 4)}, "|")
 end
 
 -- the same on the other side: BeamMP hands over the table and the vehicle under the number it has here
 local function follow(d, id)
   if not isCopy() or type(d) ~= "table" or not S[d.state] then return end
   d.id = type(id) == "number" and id > 0 and id or nil
-  if leader then d.shown, d.held = leader.shown, leader.held end
+  if leader then d.shown, d.held, d.sliding, d.strap = leader.shown, leader.held, leader.sliding, leader.strap end
+  d.age = 0
   leader = d
 end
 
-local function updateCopy()
+-- The strap of a copy is as long as the real one, or the two players would see the cars at different distances.
+-- The stitching opens from the truck end, as it does on the real one.
+local function setTether(out)
+  for i, b in ipairs(beams.usgrappler_tether) do
+    obj:setBeamLength(b, STORED / SEGS * (1 + clamp(out * SEGS / STORED - math.floor((i - 1) / 2), 0, 1)))
+  end
+end
+
+local function updateCopy(dt)
+  if not isCopy() then return end
+  setTough(1000)
   local d = leader
   if not d then return end
+  d.age = d.age + dt
   -- arms
   local down = d.motion == "down" or d.motion == "lowering"
   if down and (arm.motion == "up" or arm.motion == "raising") then
@@ -887,10 +923,14 @@ local function updateCopy()
       dropArms()
     end
   elseif arm.motion == "down" or (arm.motion == "lowering" and not down) then   -- here something may have blocked them half way
-    local to = down and clamp(d.to or 0, 0, config.stroke) or 0
-    if ext.target ~= to then
-      if ext.target == ext.pos then sound("cylinder") end
-      ext.dir, ext.target = to > ext.pos and 1 or -1, to
+    -- where the real cylinder is by now, so that both show the same length also half way and after a lost message
+    local to, out = down and clamp(d.to or 0, 0, config.stroke) or 0, clamp(d.out or 0, 0, config.stroke)
+    local way = EXTEND_SPEED * d.age
+    ext.target = abs(to - out) <= way and to or out + (to > out and way or -way)
+    ext.dir = to >= out and 1 or -1
+    if (ext.target ~= to) ~= (d.sliding or false) then
+      d.sliding = ext.target ~= to
+      if d.sliding then sound("cylinder") elseif sources.cylinder then obj:stopSFX(sources.cylinder) end
     end
     if not down and ext.pos <= 0 then liftArms() end
   end
@@ -907,7 +947,7 @@ local function updateCopy()
     if netAboard() then measured.peak, measured.tension, measured.now, measured.lastPayout = 0, 0, 0, 0 end
   end
   if onWheel and d.id and d.wheel and not target and d.catch ~= dropped then
-    target = {id = d.id, wheel = d.wheel}
+    target = {id = d.id, wheel = d.wheel, loose = true}
     if state == S.CAPTURE_PENDING or state == S.CAPTURED then
       seek = {id = d.id, wheel = d.wheel, tag = "ugnet" .. objectId, loose = true}
       toTarget(d.id, "tag", string.format(",%q,%q", d.wheel, seek.tag))
@@ -920,9 +960,9 @@ local function updateCopy()
     target.count = d.count
     toTarget(target.id, "jam", string.format(",%q,%d", target.wheel, d.count))
   end
-  if seek and state == S.CAPTURED and stateTime >= WRAP_TIME then
-    dropLatching()
-    seek = nil
+  if onWheel and tetherHeld and (d.payout or 0) > 0 then
+    d.strap = clamp(d.payout, (d.strap or measured.payout) - 2 * dt, (d.strap or measured.payout) + 2 * dt)
+    setTether(d.strap)
   end
   if (state == S.TETHER_RELEASED or state == S.RECOVERING) and tetherHeld then cutTether() sound("release") end
   reason, damage, progress = d.reason, d.damage, d.progress or 0
@@ -972,7 +1012,7 @@ end
 
 local function updateGFX(dt)
   stateTime = stateTime + dt
-  if isCopy() then updateCopy() end
+  updateCopy(dt)
   updateArms(dt)
   updateExtension()
   updateCapture(dt)
@@ -1024,6 +1064,8 @@ local function resetState()
   netLeft, leader, dropped = false, nil, nil
   measured = {tension = 0, peak = 0, payout = 0, distance = 0, speed = 0, now = 0, length = STORED, lastPayout = 0}
   fuseLoad = {}
+  lostTime = 0
+  if toughness ~= 1 then toughness = 0 setTough(1) end
   for r = 0, ROWS - 1 do holdTie(r, true) end
   for i = 1, SEGS do holdPack(i, true) end
   for i = 1, 2 do holdHook(i, true) end

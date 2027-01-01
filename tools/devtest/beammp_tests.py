@@ -109,6 +109,44 @@ def capture():
     return agree(p, c, "CAPTURED") and held(c, t) and tied(c, t) and (way := moved(t)) < 10, result(p, c, t, way_in_2s_m=way, worst_error_m=worst, log=log[::3])
 
 
+def whole(i):
+    """Share of the unbroken beams that hold this unit on its vehicle and its arms on the frame"""
+    return round(ask("(function() local n,a=0,0 for _,b in pairs(v.data.beams) do local g=b.breakGroup if type(g)=='string' and (g:find('usgrappler_mount') or g:find('usgrappler_pivot') or g:find('usgrappler_tip')) then a=a+1 if not obj:beamIsBroken(b.cid) then n=n+1 end end end return n/a end)()", i), 2)
+
+
+@case
+def jolts():
+    """Position packets stop for 1.5 s three times after the catch, so BeamMP moves the copies with jolts: both keep the net on the wheel, the same strap length and a whole unit"""
+    p, tc, c, t = catch(5); ok = agree(p, c, "CAPTURED", 8); o = []
+    for _ in range(3):
+        lua(f"{MP}.net({{loss=1}})"); time.sleep(1.5); lua(f"{MP}.net({{loss=.02}})"); time.sleep(2); a, b = both(p, c)
+        o.append([a["state"], b["state"], a["attached"], b["attached"], round(a["payout"], 2), round(b["payout"], 2), held(c, t)])
+    w = [whole(p), whole(c)]
+    return ok and w == [1, 1] and all(x[0] == x[1] == "CAPTURED" and x[6] and x[2] and x[3] and abs(x[4] - x[5]) < .4 for x in o), {"police_copy_attached_payout_held": o, "whole": w, "net": count()}
+
+
+@case
+def copy_rammed():
+    """The copy of the police car is thrown against the other car and the copy of the unit stays whole, as the real one was not hit. Then its arms still go down and out"""
+    p, tc, c, t = worlds(gap=14, offset=0); do("toggleArmed"); v(ST + ".deploy()"); agree(p, c, "DEPLOYED")
+    lua(f"local o=getObjectByID({c}) local f=vec3(o:getDirectionVector()) o:applyClusterVelocityScaleAdd(o:getRefNodeId(),0,f.x*22,f.y*22,0)"); time.sleep(3); w = [whole(p), whole(c)]
+    v(ST + ".toggleExtend()"); time.sleep(4); a, b = both(p, c)
+    return w == [1, 1] and abs(a["extension"] - b["extension"]) < .02 and a["extension"] > .3, {"whole": w, "police": brief(a), "copy": brief(b)}
+
+
+@case
+def extend_while_moving():
+    """Cylinder in and out while the cars drive, with jitter and lost packets: the copy is never more than a few cm off and does not stutter"""
+    p, tc, c, t = worlds(gap=40, offset=0, loss=.15, jitter=.05, delay=.08); do("toggleArmed"); v(ST + ".deploy()"); agree(p, c, "DEPLOYED"); o = []
+    v("controller.mainController.setGearboxMode('arcade') input.event('parkingbrake',0,2) input.event('throttle',.35,2)", p)
+    v(ST + ".toggleExtend()"); end = time.time() + 6.5; back = False
+    while time.time() < end:
+        a, b = both(p, c); o.append([round(a["extension"], 3), round(b["extension"], 3)]); time.sleep(.15)
+        if not back and a["extension"] >= .4: v(ST + ".toggleExtend()"); back = True
+    still(p); worst = max(abs(x - y) for x, y in o)
+    return worst < .06 and back and o[-1] == [0, 0], {"worst_m": round(worst, 3), "police_copy": o[::3]}
+
+
 @case
 def capture_no_link():
     """Control: the same chase with the messages of the unit blocked. The other driver feels nothing, so the case above measures the link"""
