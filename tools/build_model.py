@@ -284,32 +284,51 @@ def arm_pt(s, sx, dy=0.0): return V((sx * G.half_width(s), PY - G.front_offset(s
 
 
 def build_arms():
-    M = "arms"; fo = G.front_offset
+    M, MS = "arms", "arm_slide"; fo = G.front_offset
     for sd, sx in (("R", -1), ("L", 1)):
-        a, b = arm_pt(-.03, sx, .008), arm_pt(G.S_ELBOW + .035, sx, .004); ax = (b - a).normalized()
-        channel(f"Arm_LowerChannel_{sd}", M, "ARMS", a, b, sx, .070, .066)
+        a, b = arm_pt(-.03, sx, .008), arm_pt(G.S_ELBOW + .035, sx, .004); ax = (b - a).normalized(); cut = (G.S_MOUTH + .012 + .03) / (G.S_ELBOW + .065)
+        channel(f"Arm_LowerChannel_{sd}", M, "ARMS", a, a.lerp(b, cut), sx, .070, .066)
+        channel(f"Arm_ElbowChannel_{sd}", MS, "ARMS", a.lerp(b, cut + .006), b, sx, .070, .066)
         front = lambda s, dx=0, off=0: a.lerp(b, (s + .03) / (G.S_ELBOW + .065)) + V((dx, -.001 - off, 0))
         # screwed cover strip on the front face and the cover plate over the elbow
-        for nm, s0, s1, w in ((f"Arm_CoverStrip_{sd}", .03, .36, .040), (f"Arm_ElbowCover_{sd}", G.S_ELBOW - .10, G.S_ELBOW + .025, .074)):
+        for nm, s0, s1, w in ((f"Arm_CoverStrip_{sd}", .03, .36, .040), (f"Arm_ElbowCover_{sd}", G.S_ELBOW - .085, G.S_ELBOW + .025, .074)):
             p, q = front(s0), front(s1); x = V((1, 0, 0))
-            solid(nm, M, "ARMS", "black", [p - x * w / 2, p + x * w / 2, q + x * w / 2, q - x * w / 2], (q - p).cross(x), .004, bevel=.001)
-        for i, s in enumerate((.055, .335, G.S_ELBOW - .075, G.S_ELBOW)): bolt(f"Screw_ArmCover_{sd}{i}", M, front(s, 0, .003), (0, -1, -.05), .0055, washer=False, head="round")
+            solid(nm, MS if "Elbow" in nm else M, "ARMS", "black", [p - x * w / 2, p + x * w / 2, q + x * w / 2, q - x * w / 2], (q - p).cross(x), .004, bevel=.001)
+        for i, s in enumerate((.055, .335, G.S_ELBOW - .075, G.S_ELBOW)): bolt(f"Screw_ArmCover_{sd}{i}", MS if s > G.S_MOUTH else M, front(s, 0, .003), (0, -1, -.05), .0055, washer=False, head="round")
         # pivot ear doubled with a reinforcement plate
         lathe(f"Arm_PivotEar_{sd}", M, "PIVOTS", "black", (sx * .418, PY, PZ), (sx * .447, PY, PZ), [(0, .036), (1, .036)], 26, bevel=.0012)
         e = N["uga2l"] if sx > 0 else N["uga2r"]
         # elbow pin, parallel to the arm's short side: the tip turns about it
-        lathe(f"Elbow_Pin_{sd}", M, "PIVOTS", "zinc", e + V((0, .004, 0)), e + V((0, .070, 0)), [(0, .010), (1, .010)], 16); bolt(f"Elbow_PinHead_{sd}", M, e + V((0, -.004, 0)), (0, -1, 0), .012); bolt(f"Elbow_LockNut_{sd}", M, e + V((0, .068, 0)), (0, 1, 0), .011)
-        tube(f"Elbow_Bushing_{sd}", M, "PIVOTS", "plastic", e + V((0, .010, 0)), e + V((0, .060, 0)), .0145, 16)
-        box(f"Elbow_StopBlock_{sd}", M, "PIVOTS", "black", e + V((-sx * .018, .035, -.050)), (.016, .030, .022)); box(f"Elbow_StopPad_{sd}", M, "PIVOTS", "rubber", e + V((-sx * .018, .035, -.037)), (.014, .026, .005))
+        lathe(f"Elbow_Pin_{sd}", MS, "PIVOTS", "zinc", e + V((0, .004, 0)), e + V((0, .070, 0)), [(0, .010), (1, .010)], 16); bolt(f"Elbow_PinHead_{sd}", MS, e + V((0, -.004, 0)), (0, -1, 0), .012); bolt(f"Elbow_LockNut_{sd}", MS, e + V((0, .068, 0)), (0, 1, 0), .011)
+        tube(f"Elbow_Bushing_{sd}", MS, "PIVOTS", "plastic", e + V((0, .010, 0)), e + V((0, .060, 0)), .0145, 16)
+        box(f"Elbow_StopBlock_{sd}", MS, "PIVOTS", "black", e + V((-sx * .018, .035, -.050)), (.016, .030, .022)); box(f"Elbow_StopPad_{sd}", MS, "PIVOTS", "rubber", e + V((-sx * .018, .035, -.037)), (.014, .026, .005))
         for i, s in enumerate((G.S_ELBOW - .17, G.S_ELBOW - .12)): bolt(f"Bolt_ArmInner_{sd}{i}", M, arm_pt(s, sx, .038) - V((sx * .037, 0, 0)), (-sx, 0, 0), .007)
         # upper strut lug
         u = N["uga6l"] if sx > 0 else N["uga6r"]
         solid(f"Strut_UpperLug_{sd}", M, "ACTUATORS", "black", [(sx * .451, u.y + y, u.z + z) for y, z in ((-.012, -.022), (.020, -.014), (.020, .014), (-.012, .024))], (1, 0, 0), .006)
         weld(f"Weld_Tray_{sd}", M, (sx * .452, PY - fo(.12) + .012, PZ + .05), (sx * .462, PY - fo(.25) + .012, PZ + .29))
-    c = N["uga2"]; z = G.S_ELBOW - .035; y = PY - fo(z) + .045; hx = G.half_width(z) - .03
-    tube("Arm_ElbowCrossTube", M, "ARMS", "black", (-hx, y, PZ + z), (hx, y, PZ + z), .016, 20); lathe("Arm_CrossTubeSleeve", M, "ARMS", "black", (-.05, y, PZ + z), (.16, y, PZ + z), [(0, .018), (.02, .0205), (.98, .0205), (1, .018)], 20)
-    for i, x in enumerate((-.02, .05, .12)): bolt(f"Screw_Sleeve_{i}", M, (x, y - .019, PZ + z), (0, -1, 0), .0045, washer=False, head="round")
-    for sx in (-1, 1): ring(f"Weld_CrossTube_{sx}", M, "DETAILS", (sx * hx, y, PZ + z), (1, 0, 0), .018, .003, mat="black")
+    z = G.S_ELBOW - .035; y = PY - fo(z) + .045; hx = G.half_width(z) - .03
+    tube("Arm_ElbowCrossTube", MS, "ARMS", "black", (-hx, y, PZ + z), (hx, y, PZ + z), .016, 20); lathe("Arm_CrossTubeSleeve", MS, "ARMS", "black", (-.05, y, PZ + z), (.16, y, PZ + z), [(0, .018), (.02, .0205), (.98, .0205), (1, .018)], 20)
+    for i, x in enumerate((-.02, .05, .12)): bolt(f"Screw_Sleeve_{i}", MS, (x, y - .019, PZ + z), (0, -1, 0), .0045, washer=False, head="round")
+    for sx in (-1, 1): ring(f"Weld_CrossTube_{sx}", MS, "DETAILS", (sx * hx, y, PZ + z), (1, 0, 0), .018, .003, mat="black")
+    # telescopic guides in front of the arm channels, and the hydraulic cylinder in the middle. Not from a photo: added for the game
+    u = V(G.slide_dir()); g = lambda s, x, off: V((x, PY - fo(0) - off, PZ)) + u * s
+    for sd, sx in (("R", -1), ("L", 1)):
+        x = sx * G.GUIDE_X
+        def rod(name, mesh, mat, s0, s1, w): m = (s0 + s1) / 2; c = g(m, x, .030); y = u.cross(V((1, 0, 0))); return solid(name, mesh, "ACTUATORS", mat, [c + V((1, 0, 0)) * i * w / 2 + y * j * w / 2 for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))], u, s1 - s0, bevel=.0015)
+        rod(f"Guide_OuterTube_{sd}", M, "black", .060, G.S_MOUTH, .038); rod(f"Guide_MouthCollar_{sd}", M, "worn", G.S_MOUTH - .022, G.S_MOUTH + .004, .046)
+        rod(f"Guide_InnerTube_{sd}", MS, "steel", G.S_TAIL, G.S_ELBOW + .012, .029); rod(f"Guide_EndBlock_{sd}", MS, "black", G.S_MOUTH + .030, G.S_ELBOW + .020, .040)
+        for i, s in enumerate((.10, .30, .50)): box(f"Guide_Saddle_{sd}{i}", M, "ARMS", "black", g(s, sx * (G.half_width(s) + G.GUIDE_X) / 2, .012), (.060, .024, .028))
+        for i, s in enumerate((.50, .525)): bolt(f"Bolt_GuideSaddle_{sd}{i}", M, g(s, x, .0495), (0, -1, 0), .0055)
+    c0, c1 = .085, .545; A, B = g(c0, 0, .040), g(c1, 0, .040)
+    lathe("Cylinder_Barrel", M, "ACTUATORS", "black", A, B, [(0, .019), (.02, .0225), (.95, .0225), (.955, .026), (1, .026)], 26); lathe("Cylinder_Gland", M, "ACTUATORS", "zinc", B, B + u * .012, [(0, .019), (.7, .019), (1, .015)], 22)
+    lathe("Cylinder_Rod", MS, "ACTUATORS", "steel", g(G.S_TAIL + .03, 0, .040), g(.652, 0, .040), [(0, .0115), (1, .0115)], 20)
+    box("Cylinder_RearLug", M, "ACTUATORS", "black", g(c0 - .012, 0, .026), (.030, .040, .026)); tube("Cylinder_RearPin", M, "ACTUATORS", "zinc", g(c0 - .010, -.026, .040), g(c0 - .010, .026, .040), .006, 12)
+    box("Cylinder_RodEye", MS, "ACTUATORS", "zinc", g(.655, 0, .040), (.026, .028, .030)); box("Cylinder_RodLug", MS, "ACTUATORS", "black", g(.655, 0, .012), (.040, .050, .030))
+    for i, s in enumerate((c0 + .035, c1 - .045)):   # hose ports and the two hoses, led to the pivot line
+        lathe(f"Cylinder_Port_{i}", M, "FASTENERS", "zinc", g(s, .020, .040), g(s, .036, .040), [(0, .008), (1, .008)], 6)
+        sweep(f"Cylinder_Hose_{i}", M, "DETAILS", "rubber", [g(s, .036, .040), g(s - .004, .052, .040), g(s - .025, .060 + .016 * i, .036)] + [g(s - .025 - (s - .070) * k / 6, .060 + .016 * i, .030) for k in range(1, 7)] + [g(.020, .070 + .016 * i, .016), g(-.005, .080 + .016 * i, -.02)], .0058, 8)
+    for i, s in enumerate((.20, .42)): box(f"Cylinder_HoseClip_{i}", M, "DETAILS", "zinc", g(s, .068, .030), (.040, .016, .010), bevel=.0008)
     # front plate: closes the net bay when up, carries the net as a tray when down
     s0, s1 = .045, .300; p = lambda s, d: (0, PY - fo(s) - .006 + d, PZ + s)
     solid("Tray_FrontPlate", M, "NET_STORAGE", "black", [p(s0, 0), p(s1, 0), p(s1, .030), p(s1 - .005, .030), p(s1 - .005, .005), p(s0 + .005, .005), p(s0 + .005, .068), p(s0, .068)], (1, 0, 0), .865,)
@@ -357,7 +376,7 @@ TILT = math.radians(38)           # the straps hang partly on edge
 
 def net_dirs(r):
     """Directions of the net surface at rung r in the packed pose: towards the next rung, and 'up' once it is spread."""
-    fw = (N[f"ugn{r+1}_3"] - N[f"ugn{r}_3"] if r < G.ROWS - 1 else N[f"ugn{r}_3"] - N[f"ugn{r-1}_3"]).normalized(); return fw, V((1, 0, 0)).cross(-fw).normalized()
+    fw = (N[f"ugn{r+1}_{G.MID}"] - N[f"ugn{r}_{G.MID}"] if r < G.ROWS - 1 else N[f"ugn{r}_{G.MID}"] - N[f"ugn{r-1}_{G.MID}"]).normalized(); return fw, V((1, 0, 0)).cross(-fw).normalized()
 
 
 def build_net():
@@ -365,9 +384,9 @@ def build_net():
     for r in range(G.ROWS):
         fw, up = net_dirs(r); side = (fw * math.cos(TILT) + up * math.sin(TILT)); lead = r == last; w, t = (W * 1.06, .010) if lead else (W, .0045)
         p = [N[f"ugn{r}_{c}"] for c in range(G.COLS)]
-        strap(f"Net_Rung{r}_Middle", f"net_rung{r}", C, "net", p[1:-1], [side] * 5, w, t, sub=4)
-        for e, i in ((0, 1), (G.COLS - 1, G.COLS - 2)):
-            sd = "R" if e == 0 else "L"; M = f"net_end{r}_{e}"; d = (p[i] - p[e]).normalized(); k = G.CELL_X / (p[i] - p[e]).length; sw = (side - d * side.dot(d)).normalized(); nr = d.cross(sw).normalized()
+        strap(f"Net_Rung{r}_Middle", f"net_rung{r}", C, "net", p[2:-2], [side] * (G.COLS - 4), w, t, sub=2)
+        for e, i in ((0, 2), (G.END, G.END - 2)):
+            sd = "R" if e == 0 else "L"; M = f"net_end{r}_{e}"; d = (p[i] - p[e]).normalized(); k = 2 * G.CELL_X / (p[i] - p[e]).length; sw = (side - d * side.dot(d)).normalized(); nr = d.cross(sw).normalized()
             strap(f"Net_Rung{r}_End_{sd}", M, C, "net", [p[e], p[i]], [side, side], w, t, sub=4, scale=k)
             strap(f"Net_Rung{r}_SewnLoop_{sd}", M, C, "net", [p[e] + nr * (t * .9), p[e].lerp(p[i], .46) + nr * (t * .9)], [side, side], w * .97, .0035, sub=2, scale=k)
             for s in (-1, 1): decal(f"Net_Rung{r}_Stitch_{sd}{s}", M, C, "stitch", p[e].lerp(p[i], .27) + nr * s * (t / 2 + (.0045 if s > 0 else .0006)), d * s, sw, .055 / k, w * .78)
@@ -383,25 +402,25 @@ def build_net():
                 strap(f"Net_SideStrap{r}_{sd}", M2, C, "net", [p[e], q], [sw2, sw2], W * .96, .0055, sub=4)
                 for s in (-1, 1): decal(f"Net_SideStitch{r}_{sd}{s}", M2, C, "stitch", p[e].lerp(q, .5) + n2 * s * .0035, f2 * s, sw2, .085, W * .76, (0, 0, 2, 1))
         if lead:
-            for j, c in enumerate((1, 2, 3, 4)):
-                for f in (.25, .75): d = (p[c + 1] - p[c]).normalized(); ring(f"Net_LeadTie_{c}_{f}", f"net_rung{r}", C, p[c].lerp(p[c + 1], f), d, w * .60, .0016, .17, "steel", up=side)
-    for e in (0, 6):
-        a, b = (N[f"ugt{G.SEGS}_0"] + N[f"ugt{G.SEGS}_1"]) / 2, N[f"ugy{e}"]; c = N[f"ugn0_{e}"]; sd = "R" if e == 0 else "L"
-        k = G.TAIL / ((b - a).length + (c - b).length); sw = V((0, 1, .25)); d = (b - a).normalized(); s0 = (sw - d * sw.dot(d)).normalized(); d2 = (c - b).normalized(); s1 = (sw - d2 * sw.dot(d2)).normalized()
-        strap(f"Net_RearLoop_{sd}", f"net_tail{e}", C, "net", [a, b], [s0, s0], W, .004, sub=6, scale=k); strap(f"Net_RearLoopEnd_{sd}", f"net_loop{e}", C, "net", [b, c], [s1, s1], W, .004, sub=6, scale=k)
+            for c in range(2, G.COLS - 3):
+                d = (p[c + 1] - p[c]).normalized(); ring(f"Net_LeadTie_{c}", f"net_rung{r}", C, p[c].lerp(p[c + 1], .5), d, w * .60, .0016, .17, "steel", up=side)
+    for e in (0, G.END):
+        a, m, b = (N[f"ugt{G.SEGS}_0"] + N[f"ugt{G.SEGS}_1"]) / 2, N[f"ugy{e}"], N[f"ugy{e}b"]; c = N[f"ugn0_{e}"]; sd = "R" if e == 0 else "L"
+        k = G.TAIL / ((m - a).length + (b - m).length + (c - b).length); sw = V((0, 1, .25)); d = (b - a).normalized(); s0 = (sw - d * sw.dot(d)).normalized(); d2 = (c - b).normalized(); s1 = (sw - d2 * sw.dot(d2)).normalized()
+        strap(f"Net_RearLoop_{sd}", f"net_tail{e}", C, "net", [a, m, b], [s0, s0, s0], W, .004, sub=4, scale=k); strap(f"Net_RearLoopEnd_{sd}", f"net_loop{e}", C, "net", [b, c], [s1, s1], W, .004, sub=6, scale=k)
         decal(f"Net_RearStitch_{sd}", f"net_loop{e}", C, "stitch", b.lerp(c, .7) + d2.cross(s1).normalized() * .003, d2, s1, .05 / k, W * .76)
 
 
 def build_tether():
     for i in range(G.SEGS):
         a, b = ((N[f"ugt{j}_0"] + N[f"ugt{j}_1"]) / 2 for j in (i, i + 1))
-        strap(f"Tether_Segment{i:02d}", f"tether{i}", "TETHER", "tether", [a, b], [(0, 1, 0)] * 2, .051, .0046, v0=i * G.EXTENDED / G.SEGS / .051, pleat=.0013, pleats=13, sub=78, scale=2.0)
+        strap(f"Tether_Segment{i:02d}", f"tether{i}", "TETHER", "tether", [a, b], [(0, 1, 0)] * 2, .051, .0046, v0=i * G.EXTENDED / G.SEGS / .051, pleat=.0013, pleats=7, sub=42, scale=2.0)
         for s in (-1, 1):         # seams that hold the accordion folds
-            sweep(f"Tether_Seam{i:02d}_{s}", f"tether{i}", "TETHER", "thread", [a.lerp(b, k / 26) + V((0, s * .0235, .0026 * (1 if k % 2 else -1))) for k in range(27)], .0007, 4)
+            sweep(f"Tether_Seam{i:02d}_{s}", f"tether{i}", "TETHER", "thread", [a.lerp(b, k / 14) + V((0, s * .0235, .0026 * (1 if k % 2 else -1))) for k in range(15)], .0007, 4)
     a = (N[f"ugt{G.SEGS}_0"] + N[f"ugt{G.SEGS}_1"]) / 2; M = f"tether{G.SEGS-1}"
     ring("Tether_EndRing", M, "TETHER", a, (1, 0, 0), .030, .0045, .5, "steel", up=(0, 1, 0))
     a = (N["ugt0_0"] + N["ugt0_1"]) / 2; ring("Tether_ReleaseRing", "tether0", "TETHER", a + V((-.004, 0, 0)), (1, 0, 0), .029, .004, .45, "steel", up=(0, 1, 0))
-    y = (G.RAIL_Y[0] + G.RAIL_Y[1]) / 2; z0, z1 = G.PACK_TOP - G.PACK_STEP * G.SEGS - .004, G.PACK_TOP + .003
+    y = (G.RAIL_Y[0] + G.RAIL_Y[1]) / 2; z0, z1 = G.PACK_TOP - G.PACK_STEP * G.SEGS / 2 - .004, G.PACK_TOP + .003
     for i, x in enumerate((-.215, -.135, -.055)):    # cotton ties round the bundle; they go when the strap is pulled out
         ring(f"Tether_PackTie{i}", "packties", "TETHER", (x, y, (z0 + z1) / 2), (1, 0, 0), .030, .0012, (z1 - z0) / .060 + .03, "thread", up=(0, 1, 0))
     for lo, sx in (("r", -1), ("l", 1)):             # short steel cable on the arm tip, lying in the channel; the net hook clips to its eye
@@ -414,13 +433,11 @@ def build_tether():
 # ---- collision and distance versions (Blender only, see docs/BLENDER_MODEL.md) -------------------
 def build_extra():
     J = G.nodes()
-    tri = {"Collision_Frame": [("ugf5r", "ugf4r", "ugf5"), ("ugf5", "ugf4r", "ugf1"), ("ugf4r", "ugpvr", "ugf1"), ("ugf5l", "ugf5", "ugf4l"), ("ugf5", "ugf1", "ugf4l"), ("ugf4l", "ugf1", "ugpvl"), ("ugf5r", "ugf5", "ugf3r"), ("ugf5", "ugf5l", "ugf3l"), ("ugf5", "ugf3l", "ugf3r")],
-           "Collision_Arms": [("uga2r", "uga1r", "uga2"), ("uga2", "uga1r", "uga1"), ("uga2", "uga1", "uga1l"), ("uga2", "uga1l", "uga2l"), ("uga1r", "ugpvr", "uga1"), ("uga1", "ugpvr", "ugpvl"), ("uga1", "ugpvl", "uga1l")],
-           "Collision_Tips": [("uga4r", "uga2r", "uga3r"), ("uga4r", "uga3r", "uga5r"), ("uga4l", "uga5l", "uga3l"), ("uga4l", "uga3l", "uga2l")]}
+    f, a, tip = G.plates(); tri = {"Collision_Frame": f, "Collision_Arms": a, "Collision_Tips": tip["r"] + tip["l"]}
     for name, ts in tri.items():
         ids = sorted({n for t in ts for n in t}); me = bpy.data.meshes.new(name); me.from_pydata([N[n] for n in ids], [], [[ids.index(n) for n in t] for t in ts]); ob = bpy.data.objects.new(name, me); ob.display_type = "WIRE"; ob.hide_render = True; bpy.data.collections["COLLISION"].objects.link(ob)
     dg = bpy.context.evaluated_depsgraph_get()
-    for m in ("usgrappler_frame", "usgrappler_arms"):
+    for m in ("usgrappler_frame", "usgrappler_arms", "usgrappler_arm_slide"):
         bm = bmesh.new()
         for ob in [o for o in bpy.data.objects if o.get("bng_mesh") == m and o.users_collection[0].name in ("FRAME", "MOUNTING", "ARMS", "NET_STORAGE")]:
             tmp = ob.data.copy(); tmp.transform(ob.matrix_world); bm.from_mesh(tmp); bpy.data.meshes.remove(tmp)

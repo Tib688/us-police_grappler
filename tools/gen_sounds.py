@@ -49,4 +49,6 @@ save("payout", a + .12 * band(.55, 200, 900), .8)
 a = add(np.zeros(int(SR * .9)), hit(.9, 300, 9000, 26), 0, 1.5); add(a, hit(.5, 60, 500, 14), 0, 1); add(a, band(.35, 900, 5000) * np.exp(-T(.35) * 9), .07, .3); save("snap", a, .95)
 a = np.zeros(int(SR * 2.4)); [add(a, hit(.05, 1200, 6000, 120) + .5 * ring(.05, [(1900, 1), (3300, .5)], 60), x, .7) for x in np.arange(.1, .9, .075)]
 add(a, band(.5, 500, 4000) * np.hanning(int(SR * .5)), 1.0, .5); add(a, ring(.4, [(880, 1), (1730, .6)], 20) + hit(.4, 300, 2500, 40), 1.6, .8); add(a, hit(.05, 900, 6000, 120), 2.0, .8); save("reload", a, .7)
+t = T(2.1); w = 2 * np.pi * 118 * t; a = (.5 * np.sin(w) + .3 * np.sin(2 * w + .4) + .18 * np.sin(5 * w)) * (1 + .12 * np.sin(2 * np.pi * 7.3 * t)) + .55 * band(2.1, 700, 3600) * (.7 + .3 * np.sin(2 * np.pi * 23.6 * t)); a *= np.minimum(1, t / .07) * np.minimum(1, (2.1 - t) / .12)
+add(a, hit(.05, 300, 2200, 90), 1.97, .9); save("cylinder", a, .6)   # pump, oil flow and the stop at the end of the stroke
 print("SOUNDS", {f: os.path.getsize(os.path.join(OUT, f)) for f in sorted(os.listdir(OUT))})

@@ -8,7 +8,7 @@ VIEWS = {"stowed_front": ((0, -5.2, 1.05), (0, G.PY, .80), 50), "stowed_three_qu
 
 
 def run(names=None):
-    sc = bpy.context.scene; sc.render.engine = "BLENDER_EEVEE"; sc.render.resolution_x, sc.render.resolution_y = 1200, 900; sc.render.image_settings.file_format = "JPEG"; sc.render.image_settings.quality = 88
+    sc = bpy.context.scene; sc.render.engine = "BLENDER_EEVEE"; sc.render.resolution_x, sc.render.resolution_y = 1200, 900; sc.render.image_settings.file_format = "JPEG"; sc.render.image_settings.quality = 88; sc.render.use_stamp_filename = False  # no local path in the image
     w = bpy.data.worlds.new("Studio"); sc.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (.60, .61, .63, 1); w.node_tree.nodes["Background"].inputs[1].default_value = .9
     st = bpy.data.collections.new("STUDIO"); sc.collection.children.link(st)
     for loc, e, s in (((3, -6, 4.5), 420, 2.5), ((-4, -5, 2.5), 260, 3), ((0, 1.5, 3.5), 200, 2)):
