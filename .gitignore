@@ -2,3 +2,9 @@ _backup/
 __pycache__/
 *.blend1
 *.blend2
+
+# made on this PC from the files of other authors' car mods (tools/gen_configs.py)
+addon/vehicles/*/*.pc
+addon/vehicles/*/info_*.json
+addon/vehicles/*/*.jpg
+dist/us_police_tire_net_cars_tib688.zip

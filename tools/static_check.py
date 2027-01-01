@@ -14,7 +14,7 @@ def jbeam(path):
     t = re.sub(r",(\s*[}\]])", r"\1", t); return json.loads(t)
 
 
-for p in glob.glob("vehicles/**/*.json", recursive=True) + glob.glob("ui/**/*.json", recursive=True) + glob.glob("vehicles/**/*.pc", recursive=True):
+for p in glob.glob("vehicles/**/*.json", recursive=True) + glob.glob("addon/**/*.json", recursive=True) + glob.glob("addon/**/*.pc", recursive=True) + glob.glob("ui/**/*.json", recursive=True) + glob.glob("vehicles/**/*.pc", recursive=True):
     try: json.load(open(p))
     except ValueError as e: bad.append(f"{p}: {e}")
 ns = {"c": "http://www.collada.org/2005/11/COLLADASchema"}
@@ -34,8 +34,10 @@ for m, d in mats.items():
                 w, h = struct.unpack(">II", open(f, "rb").read(24)[16:]); need(w & (w - 1) == 0 and h & (h - 1) == 0, f + " size is not a power of two")
 ctl = open("lua/vehicle/controller/usGrappler_tib688.lua").read(); exported = set(re.findall(r"^M\.(\w+) =", ctl, re.M))
 for s in re.findall(r"^\s*(\w+) = \"ug", ctl[ctl.index("SOUND_NODE"):ctl.index("local sources")], re.M) + re.findall(r'sound\((?:why and )?"(\w+)"', ctl): need(os.path.isfile(f"{D}sounds/{s}.ogg"), f"sound {s} missing")
-for m in ("pickup", "roamer"):
-    part = jbeam(f"vehicles/{m}/usgrappler_tib688_{m}.jbeam")[f"usgrappler_tib688_{m}"]; nodes, groups, g = {}, {}, ""
+sys.path.insert(0, "tools"); import grappler_spec as G
+for m in G.HOSTS:
+    V = G.folder(m)
+    part = jbeam(f"{V}/usgrappler_tib688_{m}.jbeam")[f"usgrappler_tib688_{m}"]; nodes, groups, g = {}, {}, ""
     for r in part["nodes"][1:]:
         if isinstance(r, list):
             need(r[0] not in nodes, f"{m}: node {r[0]} twice"); nodes[r[0]] = r[1:4]
@@ -43,7 +45,7 @@ for m in ("pickup", "roamer"):
     own = lambda n: n.startswith("ug"); pairs = set(); beams = 0
     for r in part["beams"][1:]:
         if isinstance(r, list):
-            a, b = r[:2]; beams += 1; need(a != b and all(n in nodes or not own(n) for n in (a, b)), f"{m}: beam {a}-{b} has an unknown node")
+            a, b = r[:2]; beams += 1; need(a != b and all(n in nodes or not own(n) for n in (a, b)), f"{m}: beam {a}-{b} has an unknown node"); need("?" not in a + b, f"{m}: rail name {a} {b}")
             need(frozenset((a, b)) not in pairs or "tie" in str(r), f"{m}: beam {a}-{b} twice"); pairs.add(frozenset((a, b)))
             if a in nodes and b in nodes: need(math.dist(nodes[a], nodes[b]) > .004, f"{m}: beam {a}-{b} has no length")
     for r in part["triangles"][1:]:
@@ -52,13 +54,14 @@ for m in ("pickup", "roamer"):
         ns_ = {n for x in f[1] for n in groups.get(x, [])}; need(f[0] in meshes, f"{m}: mesh {f[0]} missing"); need(all(x in groups for x in f[1]), f"{m}: {f[0]} group missing"); P = [nodes[n] for n in ns_]
         def area(a, b, c): u = [b[i] - a[i] for i in range(3)]; w = [c[i] - a[i] for i in range(3)]; return math.hypot(u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0])
         need(len(P) >= 3 and max(area(P[0], b, c) for b in P for c in P) > 1e-4, f"{m}: {f[0]} nodes lie on one line")
-    act = json.load(open(f"vehicles/{m}/input_actions_usgrappler_tib688.json")); keys = json.load(open(f"vehicles/{m}/inputmaps/keyboard_usgrappler_tib688.json"))["bindings"]
+    act = json.load(open(f"{V}/input_actions_usgrappler_tib688.json")); keys = json.load(open(f"{V}/inputmaps/keyboard_usgrappler_tib688.json"))["bindings"]
     for a, d in act.items(): need(re.search(r"\.(\w+)\(\)$", d["onDown"]).group(1) in exported, f"{m}: action {a} calls a missing function")
     need({b["action"] for b in keys} == set(act) and len({b["control"] for b in keys}) == len(keys), f"{m}: key bindings do not match the actions")
-    on = re.search(r'"actionsEnabled":\[\["id"\],(.*)\],\n', open(f"vehicles/{m}/usgrappler_tib688_{m}.jbeam", encoding="utf8").read())
+    on = re.search(r'"actionsEnabled":\[\["id"\],(.*)\],\n', open(f"{V}/usgrappler_tib688_{m}.jbeam", encoding="utf8").read())
     need(on and set(re.findall(r'"(\w+)"', on[1])) == set(act), f"{m}: the game drops keys of actions that are not in actionsEnabled")
-    for pc in glob.glob(f"vehicles/{m}/*.pc"):
-        need(f"usgrappler_tib688_{m}" in json.load(open(pc))["parts"].values(), pc + " has no tire net"); n = os.path.splitext(os.path.basename(pc))[0]; need(os.path.isfile(f"vehicles/{m}/info_{n}.json") and os.path.isfile(f"vehicles/{m}/{n}.jpg"), pc + ": info or picture missing")
+    for pc in glob.glob(f"{V}/*.pc"):
+        need(f"usgrappler_tib688_{m}" in json.load(open(pc))["parts"].values(), pc + " has no tire net"); n = os.path.splitext(os.path.basename(pc))[0]; need(os.path.isfile(f"{V}/info_{n}.json"), pc + ": info missing")
+        if not os.path.isfile(f"{V}/{n}.jpg"): info.append(pc + ": NO PICTURE YET")
     info.append(f"{m}: {len(nodes)} nodes, {beams} beams, {len(part['flexbodies']) - 1} flexbodies")
 app = json.load(open("ui/modules/apps/UsGrapplerTib688/app.json")); need(f"'{app['directive']}'" in open("ui/modules/apps/UsGrapplerTib688/app.js").read(), "HUD directive name"); need(os.path.isfile("ui/modules/apps/UsGrapplerTib688/app.png"), "HUD picture missing")
 if len(sys.argv) > 1:

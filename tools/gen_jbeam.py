@@ -24,7 +24,8 @@ def strut_params(n):
 def build(model):
     H = G.HOSTS[model]
     n = G.nodes()
-    dy = H["dy"]
+    dy, up = H["dy"], H["dz"]
+    rail = lambda i, sd: H["rail"][i].replace("?", sd)
     dz = G.S_TIP - G.S_ELBOW; rod = math.hypot(G.TIP_X_STOWED - G.ELBOW_X, dz)
     swing = math.asin((G.TIP_X_OPEN - G.ELBOW_X) / rod) - math.asin((G.TIP_X_STOWED - G.ELBOW_X) / rod)
     u = G.slide_dir()
@@ -39,7 +40,7 @@ def build(model):
     # the game drops the key of every vehicle action that no part lists here
     keys = json.load(open(os.path.join(ROOT, "vehicles/pickup/input_actions_usgrappler_tib688.json"), encoding="utf8"))
     w(f'    "actionsEnabled":[["id"],{",".join(json.dumps([k]) for k in keys)}],')
-    off = f',[],{{"pos":{{"x":0,"y":{dy},"z":0}}}}' if dy else ''
+    off = f',[],{{"pos":{{"x":0,"y":{dy},"z":{up}}}}}' if dy or up else ''
     w('    "flexbodies":[\n        ["mesh","[group]:","nonFlexMaterials"],')
     for mesh, groups in G.flexbodies():
         w(f'        ["usgrappler_{mesh}",[{",".join(chr(34) + g + chr(34) for g in groups)}]{off}],')
@@ -61,7 +62,7 @@ def build(model):
             if part == "tips" or k[:4] in ("uga2", "uga3") and len(k) == 5: g = g + ["usgrappler_tip_" + k[-1]]
             if part in ("struts", "net", "tether", "tail") or k in own: g = g + [k]
             gs = ",".join(f'"{x}"' for x in g)
-            w(f'        ["{k}",{p[0]:.4f},{p[1] + dy:.4f},{p[2]:.4f},{{"group":[{gs}]}}],')
+            w(f'        ["{k}",{p[0]:.4f},{p[1] + dy:.4f},{p[2] + up:.4f},{{"group":[{gs}]}}],')
     w('        {"group":""},{"nodeMaterial":"|NM_METAL"},{"frictionCoef":0.5},\n    ],')
 
     # beams ---------------------------------------------------------------------------------------
@@ -79,8 +80,8 @@ def build(model):
         w(f'        {{"breakGroup":"usgrappler_mount_{sd}"}},')
         for dev, rails in G.RAIL.items():
             for a in dev:
-                for b in rails: w(f'        ["{a}{sd}","{b}{sd}"],')
-        w(f'        ["ugf1","f1{sd}"],["ugf1","f2{sd}"],["ugf1","f11{sd}"],')
+                for b in rails: w(f'        ["{a}{sd}","{rail(b, sd)}"],')
+        w(f'        ["ugf1","{rail(0, sd)}"],["ugf1","{rail(2, sd)}"],["ugf1","{rail(1, sd)}"],')
     w('        {"breakGroup":""},')
     fixed, sliding = [a for a in A if a not in G.SLIDING], [a for a in A if a in G.SLIDING]
     w('        //fixed part of the arms with the tray, then the sliding part with the elbow tube: each one welded piece')
@@ -199,9 +200,12 @@ def build(model):
 
 
 if __name__ == "__main__":
+    import shutil
     for m in G.HOSTS:
-        p = os.path.join(ROOT, "vehicles", m, f"{G.PREFIX}_{m}.jbeam")
-        open(p, "w", newline="\n").write(build(m))
+        d = os.path.join(ROOT, G.folder(m)); os.makedirs(os.path.join(d, "inputmaps"), exist_ok=True)
+        open(os.path.join(d, f"{G.PREFIX}_{m}.jbeam"), "w", newline="\n").write(build(m))
+        for f in (f"input_actions_{G.PREFIX}.json", f"inputmaps/keyboard_{G.PREFIX}.json"):   # actions and keys are per vehicle; the pickup's are the master
+            if m != "pickup": shutil.copyfile(os.path.join(ROOT, "vehicles/pickup", f), os.path.join(d, f))
     n = G.nodes(); t = build("pickup")
     mass = {k: sum(G.ANCHOR_WEIGHT if q.startswith("ugt0_") else G.NODE_WEIGHT[k] for q in v) for k, v in n.items()}
     print({k: (len(v), round(mass[k], 1)) for k, v in n.items()}, "kg", round(sum(mass.values()), 1))

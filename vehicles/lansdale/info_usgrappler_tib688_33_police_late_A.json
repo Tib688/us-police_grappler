@@ -1,0 +1,9 @@
+{
+  "Configuration": "Police Tire Net (A)",
+  "Config Type": "Police",
+  "Description": "Police wagon with a front-mounted tire net for ending pursuits.",
+  "Drivetrain": "FWD",
+  "Transmission": "Automatic",
+  "Value": 62770,
+  "Population": 10
+}

@@ -1,0 +1,9 @@
+{
+  "Configuration": "Police Tire Net (A)",
+  "Config Type": "Police",
+  "Description": "Police sedan with a front-mounted tire net for ending pursuits.",
+  "Drivetrain": "AWD",
+  "Transmission": "Automatic",
+  "Value": 55770,
+  "Population": 10
+}

@@ -1,0 +1,50 @@
+{
+  "usgrappler_arm": {
+    "order": 200,
+    "onDown": "controller.getControllerSafe('usGrappler_tib688').toggleArmed()",
+    "title": "Tire net: arm / safe",
+    "desc": "Arms the unit or makes it safe again"
+  },
+  "usgrappler_deploy": {
+    "order": 201,
+    "onDown": "controller.getControllerSafe('usGrappler_tib688').deploy()",
+    "title": "Tire net: deploy",
+    "desc": "Drops the arms. The unit has to be armed"
+  },
+  "usgrappler_raise": {
+    "order": 202,
+    "onDown": "controller.getControllerSafe('usGrappler_tib688').raise()",
+    "title": "Tire net: raise arms",
+    "desc": "Lifts the arms while standing still. An unused net is folded back"
+  },
+  "usgrappler_extend": {
+    "order": 203,
+    "onDown": "controller.getControllerSafe('usGrappler_tib688').toggleExtend()",
+    "title": "Tire net: extend / pull in arms",
+    "desc": "Hydraulic cylinder, with the arms down. Pressing it while it moves stops it"
+  },
+  "usgrappler_release": {
+    "order": 204,
+    "onDown": "controller.getControllerSafe('usGrappler_tib688').releaseTether()",
+    "title": "Tire net: release tether",
+    "desc": "Lets go of the tether. The net stays in the wheel"
+  },
+  "usgrappler_recover": {
+    "order": 205,
+    "onDown": "controller.getControllerSafe('usGrappler_tib688').recoverNet()",
+    "title": "Tire net: remove used net",
+    "desc": "Takes the used net out of the wheel. Both vehicles have to stand still"
+  },
+  "usgrappler_install": {
+    "order": 206,
+    "onDown": "controller.getControllerSafe('usGrappler_tib688').installNet()",
+    "title": "Tire net: fit new net",
+    "desc": "Fits a new single-use net. The arms have to be up"
+  },
+  "usgrappler_status": {
+    "order": 207,
+    "onDown": "controller.getControllerSafe('usGrappler_tib688').showStatus()",
+    "title": "Tire net: status",
+    "desc": "Shows the state of net and tether"
+  }
+}

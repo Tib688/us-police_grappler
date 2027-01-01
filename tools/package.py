@@ -13,12 +13,19 @@ if sys.argv[1:2] == ["--textures"]:
     json.dump(made, open(os.path.join(DDS, "sources.json"), "w"), indent=1)
 if json.load(open(os.path.join(DDS, "sources.json"))) != made: sys.exit("DDS textures do not belong to the present PNGs, see the text at the top of this file")
 os.makedirs(os.path.join(R, "dist"), exist_ok=True)
-out = os.path.join(R, "dist", "us_police_tire_net_tib688.zip")
-with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
-    for top in ("lua", "ui", "vehicles"):
-        for d, _, fs in os.walk(os.path.join(R, top)):
-            for f in sorted(fs):
-                p = os.path.join(d, f); q = os.path.relpath(p, R).replace(os.sep, "/")
-                if d == PNG and f.endswith(".png"): p, q = os.path.join(DDS, f[:-4] + ".dds"), q[:-4] + ".dds"
-                z.write(p, q)
-    print(out, len(z.namelist()), "files", os.path.getsize(out) // 1024, "KB")
+
+
+def pack(name, base, tops):
+    out = os.path.join(R, "dist", name)
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+        for top in tops:
+            for d, _, fs in os.walk(os.path.join(base, top)):
+                for f in sorted(fs):
+                    p = os.path.join(d, f); q = os.path.relpath(p, base).replace(os.sep, "/")
+                    if d == PNG and f.endswith(".png"): p, q = os.path.join(DDS, f[:-4] + ".dds"), q[:-4] + ".dds"
+                    z.write(p, q)
+        print(out, len(z.namelist()), "files", os.path.getsize(out) // 1024, "KB")
+
+
+pack("us_police_tire_net_tib688.zip", R, ("lua", "ui", "vehicles"))
+pack("us_police_tire_net_cars_tib688.zip", os.path.join(R, "addon"), ("vehicles",))      # adapters for other authors' cars; needs the main zip and those cars
