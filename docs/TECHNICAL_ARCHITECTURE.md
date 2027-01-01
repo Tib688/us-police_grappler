@@ -7,7 +7,7 @@
 | `tools/grappler_spec.py` | One description of the unit: geometry, node positions, vehicle adapters. Everything below is generated from it or checked against it |
 | `tools/gen_jbeam.py` | Writes `vehicles/<model>/usgrappler_tib688_<model>.jbeam` |
 | `tools/build_model.py`, `export_dae.py` | Blender project, Collada file and BeamNG materials |
-| `tools/gen_textures.py`, `gen_sounds.py` | Textures and sounds, all synthesised |
+| `tools/gen_textures.py`, `gen_sounds.py` | Textures (synthesised) and sounds (real CC0 recordings, `docs/SOUND_SOURCES.md`) |
 | `lua/vehicle/controller/usGrappler_tib688.lua` | Runs in the police vehicle: state machine, latch, retainers, couplers, measurements, service |
 | `lua/ge/extensions/usGrappler/tib688.lua` | Runs in the game engine: finds the rear wheel in front of the net, cleans up when vehicles go |
 | `lua/vehicle/extensions/usGrapplerJam/tib688.lua` | Runs in the caught vehicle: marks the tread, brakes the wrapped wheel, takes the push of straps on the body |
