@@ -1,6 +1,6 @@
 # Where 2.4 stands (2 January 2027)
 
-Finished on the branch `v2.4`, not released. 2.3 is the version on GitHub. The unit is for the Chevrolet Tahoe and the Ford Explorer only; the version with 17 vehicles is on the local
+Released on GitHub. The unit is for the Chevrolet Tahoe and the Ford Explorer only; the version with 17 vehicles is on the local
 branch `v2.3-17-vehicles`. The released ZIP holds no configurations: they start from files of the two car mods, whose authors were not asked. `package.py --with-configs` adds them for tests on this PC.
 
 ## Open

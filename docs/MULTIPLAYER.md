@@ -49,6 +49,8 @@ police car. BeamMP 4.23.2's own vehicle scripts run in all four cars and move th
 2 % lost position packets. Frame rate 60 unless stated.
 
 <!-- results -->
+**Version 2.4**: 22 of 22 cases pass, among them the new `net_ground_up`; `repeat` was not run. The rest of this section is about 2.3.
+
 **New model and folding**: 11 of 13 repeated cases passed in the first run. `police_reset` and `extend_while_moving` failed because of the test itself (measured before the net was folded; the police car ran into
 the parked car just as the cylinder came in) and pass since that is put right. `full_service_on_arms` passes too. The other eight cases were not repeated. The table is from the build before it.
 
