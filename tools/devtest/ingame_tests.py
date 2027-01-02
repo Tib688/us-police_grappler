@@ -380,7 +380,7 @@ return jsonEncode{(a-vec3(p:getNodeAbsPositionXYZ(p:getRefNodeId()))):length(),p
 @case
 def crash_holds():
     """Both cars into a parked car at 70 km/h: the unit may bend but stays on"""
-    r = {m: crash(m, "fullsize", 70) for m in (A, B)}; return all(x["damage"] > 500 and x["integrity"] == "intact" and not x["reason"] for x in r.values()), r
+    r = {m: crash(m, "fullsize", 70) for m in (A, B)}; return all(x["kmh_after"] < 45 and x["integrity"] == "intact" and not x["reason"] for x in r.values()), r
 
 
 @case

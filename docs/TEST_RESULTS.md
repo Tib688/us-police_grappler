@@ -1,5 +1,20 @@
 # Test results
 
+## 2.4 (2027-01-02)
+
+BeamNG.drive 0.41.0.0, Windows 11, level `smallgrid` (flat), built ZIP in a separate user folder. Raw data: [test_results.json](test_results.json) and
+[test_results_beammp.json](test_results_beammp.json), key `2.4` (`too_heavy`, `heavy_coasting` and three BeamMP cases were run without writing a file).
+
+**53 of 54 cases pass, and 22 of 22 simulated BeamMP cases** (`repeat` was not run). `extend_blocked` still fails on the Tahoe, as in 2.3. `strap_contact` passes now.
+Most cases ran just before two last changes (arms under braking, one PC decides about a worn net). The cases these touch were run again after them: arms, captures, trucks, all BeamMP cases.
+
+- **Weight**: a 12.6 t truck at full throttle tears the net and drives on at 30 km/h; without throttle it is stopped in 19 m. A heavy pickup is stopped in 17 m, a car from 120 km/h in about 150 m.
+- **Mounting**: see [PHYSICS](PHYSICS.md). Both cars at 70 km/h into a parked car: pushed back 2 cm (Tahoe) and 12 cm (Explorer), nothing broken.
+- **Arms and road**: least clearance while swerving 1.7 cm (Tahoe) and 3.6 cm (Explorer), under full braking 0.8 and 4.8 cm.
+- **Edge of the net** (1.0 and 1.1 m to the side): 10 of 10 catches.
+- Found on the way and repaired: a first version of the braking change stopped the car's scripts as soon as the arms were down; `arms_rigid` showed it.
+- Not checked: how the sounds are to listen to, whether the white lines are gone with DLSS on, a real session with two players.
+
 ## 2.3 (2027-01-02)
 
 BeamNG.drive 0.41.0.0, Windows 11, level `smallgrid` (flat), the built ZIP with the Tahoe and Explorer mods in a separate user folder. Police cars: Tahoe and
