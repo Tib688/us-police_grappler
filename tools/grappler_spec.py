@@ -10,44 +10,31 @@ PREFIX = "usgrappler_tib688"
 # ---- vehicle adapters -------------------------------------------------------------------------
 # Everything that depends on the host vehicle: the slot, where the unit sits (dy forward/back, dz so that its pivots stay 32 cm over the
 # road) and four pairs of chassis nodes to bolt to: lower front, upper front, lower rear, upper rear ("?" is the side, r or l).
-# dy and dz were measured with tools/host_survey.py. "config" is the stock police configuration our own one starts from, "off" are slots
-# that would be in the way (push bars). "addon" vehicles are other authors' mods: their adapters go into a zip of their own.
+# dy and dz were measured with tools/host_survey.py and corrected in the game (tools/devtest/host_tests.py). "config" is the police configuration
+# our own one starts from, "off" are slots that would be in the way (push bars). Both cars are mods of other authors and are needed as well.
+# Adapters for the D-Series, the Roamer, ten more stock vehicles and three more mods: branch v2.3-17-vehicles.
 FRAME_RAILS, UNIBODY = ("f1?", "f11?", "f2?", "f12?"), ("f11??", "f13??", "f10??", "f12??")
-PANTHER, HOPPER = ("f22??", "f25??", "f21??", "f24??"), ("f1??", "f11??", "f2??", "f12??")
 CLEARANCE = 0.13
 
 
-def _host(rail, config, title, text, dy, dz, off=(), slot=None, addon=False, **more):
-    return dict(rail=rail, config=config, title=title, text=text, dy=dy, dz=dz, off=off, slot=slot, addon=addon, clearance=CLEARANCE, **more)
+def _host(rail, config, title, text, dy, dz, off=(), slot=None, **more):
+    return dict(rail=rail, config=config, title=title, text=text, dy=dy, dz=dz, off=off, slot=slot, clearance=CLEARANCE, **more)
 
 
 HOSTS = {
-    "pickup": _host(FRAME_RAILS, None, "", "", 0.0, 0.0, slot="pickup_bumper_accessory_F"),
-    "roamer": _host(FRAME_RAILS, None, "", "", -0.05, 0.0, slot="roamer_bumper_accessory_F"),
-    "bastion": _host(UNIBODY, "police_v8_awd_A", "Police Tire Net (A)", "Police sedan", -0.218, -0.015, ("bastion_bumper_accessory_F",)),
-    "fullsize": _host(PANTHER, "police", "Police Tire Net (A)", "Police sedan", -0.119, -0.036, ("fullsize_bumper_accessory_F",)),
-    "wendover": _host(UNIBODY, "interceptor", "Interceptor Tire Net (A)", "Police interceptor", -0.188, -0.019, ("wendover_bullbar_F",)),
-    "legran": _host(UNIBODY, "police", "Police Tire Net (A)", "Police sedan", -0.076, -0.054, ("legran_bullbar_F",)),
-    "midsize": _host(UNIBODY, "police", "Police Tire Net (A)", "Police sedan", -0.056, -0.014, ("midsize_bullbar",)),
-    "lansdale": _host(UNIBODY, "33_police_late_A", "Police Tire Net (A)", "Police wagon", -0.176, -0.096, ("lansdale_bullbar_F",)),
-    "van": _host(FRAME_RAILS, "police", "Police Tire Net (A)", "Police van", 0.057, -0.077, ("van_bumper_accessory_F",)),
-    "hopper": _host(HOPPER, "sheriff", "Sheriff Tire Net", "Sheriff off-roader", 0.483, 0.028, ("hopper_bumper_F_accessory",)),
-    "etk800": _host(UNIBODY, "844_police_A", "844 Police Tire Net (A)", "Police sedan", -0.003, -0.004),
-    "sunburst2": _host(UNIBODY, "police", "Police Tire Net", "Police sedan", 0.133, -0.059),
-    "ARtahoe21": _host(FRAME_RAILS, "sheriff", "Sheriff Tire Net (A)", "Sheriff SUV", -0.135, -0.098, addon=True),
-    "ARexplorer18": _host(UNIBODY, "belascosheriff", "Sheriff Tire Net (A)", "Sheriff SUV", -0.101, -0.122, ("ARexplorer18_pushbar",), addon=True),
-    "ct5": _host(UNIBODY, "Police", "Police Tire Net (A)", "Police sedan", 0.004, 0.007, addon=True),
-    "AR14charger": _host(UNIBODY, "bcpd", "Police Tire Net (A)", "Police sedan", -0.178, -0.066, addon=True),
-    "crownvic": _host(PANTHER, "2009_P71_Police_Interceptor", "P71 Tire Net (A)", "Police interceptor", -0.218, -0.097, ("crownvic_bumperbar_accessory_F",), addon=True),
+    "ARtahoe21": _host(FRAME_RAILS, "sheriff", "Sheriff Tire Net (A)", "Sheriff SUV", -0.135, -0.098),
+    "ARexplorer18": _host(UNIBODY, "belascosheriff", "Sheriff Tire Net (A)", "Sheriff SUV", -0.101, -0.122, ("ARexplorer18_pushbar",)),
 }
 for _m, _h in HOSTS.items(): _h["slot"] = _h["slot"] or _m + "_mod"       # every vehicle has an "Additional Modification" slot
 # mounting nodes of the unit -> which of the four rail nodes of the same side they are bolted to
 RAIL = {("ugf1", "ugf2", "ugpv", "ugf4"): (0, 1), ("ugf1", "ugf2"): (2,), ("ugf3",): (3, 1), ("ugf5",): (3,)}
 
+MASTER = "ARtahoe21"        # its input actions and keys are the ones to edit, the other hosts get copies
+
 
 def folder(model):
     """Where the files of a host vehicle live in the repository."""
-    return ("addon/" if HOSTS[model]["addon"] else "") + "vehicles/" + model
+    return "vehicles/" + model
 
 
 # ---- frame and arms ----------------------------------------------------------------------------

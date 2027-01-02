@@ -13,11 +13,11 @@ Unofficial. No maker's name or logo is used, and no manufacturer is involved. Bu
 ## Install
 
 1. Remove version 1 if you have it.
-2. Copy `dist/us_police_tire_net_tib688.zip` into `%LOCALAPPDATA%\BeamNG\BeamNG.drive\current\mods`. **Do not unpack it.**
-3. Start the game, pick one of the 12 police vehicles and its **"... Tire Net"** configuration. List: [COMPATIBILITY](docs/COMPATIBILITY.md).
+2. Install the two car mods it is made for: **2021-2023 Chevrolet Tahoe** and **2016-2019 Ford Explorer** (by other authors, not included).
+3. Copy `us_police_tire_net_tib688.zip` into `%LOCALAPPDATA%\BeamNG\BeamNG.drive\current\mods`. **Do not unpack it.**
+4. Start the game, pick the Tahoe or the Explorer and its **"Sheriff Tire Net"** configuration.
 
-On other versions of these vehicles, choose "Police Tire Net Bumper (US)" in the front bumper accessory slot (D-Series, Roamer) or under
-"Additional Modification" (all others), and take off the push bar.
+On other versions of these two cars, choose "Police Tire Net Bumper (US)" under "Additional Modification" and take off the push bar.
 For the panel: Escape menu > UI Apps > add "Police Tire Net".
 
 ## Use
@@ -60,6 +60,7 @@ Each net works once. A new one takes 5 minutes, as the maker states. To shorten 
 
 ## Rebuild
 
-- `python tools/package.py`: JBeam, static check and ZIP.
+- `python tools/gen_configs.py <folder with the car mods>`: the two ready configurations, made from those mods.
+- `python tools/package.py`: JBeam, static check and ZIP (into `dist/`, not part of the repository).
 - `blender -b --python tools/build_model.py`: Blender project, meshes and materials.
 - `python tools/gen_textures.py`, `python tools/gen_sounds.py`: textures and sounds.

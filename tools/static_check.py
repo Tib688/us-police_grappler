@@ -14,7 +14,7 @@ def jbeam(path):
     t = re.sub(r",(\s*[}\]])", r"\1", t); return json.loads(t)
 
 
-for p in glob.glob("vehicles/**/*.json", recursive=True) + glob.glob("addon/**/*.json", recursive=True) + glob.glob("addon/**/*.pc", recursive=True) + glob.glob("ui/**/*.json", recursive=True) + glob.glob("vehicles/**/*.pc", recursive=True):
+for p in glob.glob("vehicles/**/*.json", recursive=True) + glob.glob("ui/**/*.json", recursive=True) + glob.glob("vehicles/**/*.pc", recursive=True):
     try: json.load(open(p))
     except ValueError as e: bad.append(f"{p}: {e}")
 ns = {"c": "http://www.collada.org/2005/11/COLLADASchema"}

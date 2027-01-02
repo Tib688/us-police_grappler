@@ -1,5 +1,8 @@
 # Publier le mod sur le site BeamNG
 
+**À savoir depuis la 2.3 :** le mod ne sert qu'avec le Tahoe et l'Explorer d'autres auteurs. Je n'ai pas vérifié si BeamNG accepte un mod qui dépend de
+mods absents de son site, ni si leurs auteurs sont d'accord. Les captures de `screenshots/` montrent encore les anciens véhicules.
+
 Rien n'a été envoyé. Ce dossier contient tout ce que le formulaire demande ; l'envoi se fait avec ton compte.
 
 ## Fichiers
@@ -17,10 +20,10 @@ Rien n'a été envoyé. Ce dossier contient tout ce que le formulaire demande ; 
 | Champ | Texte |
 |---|---|
 | Title | `US Police Tire Net` |
-| Tag line | `Front bumper that catches a rear wheel with a physical net (12 police vehicles)` |
+| Tag line | `Front bumper that catches a rear wheel with a physical net (Tahoe and Explorer mods)` |
 | Version | `2.3` |
 | Category | celle des pièces de véhicules (la liste n'est visible qu'une fois connecté) |
-| Tags | par exemple `police`, `bumper`, `d-series`, `roamer`, `pursuit`, à choisir parmi ceux proposés |
+| Tags | par exemple `police`, `bumper`, `pursuit`, à choisir parmi ceux proposés |
 | URL | laisser vide au premier envoi |
 
 ## Étapes

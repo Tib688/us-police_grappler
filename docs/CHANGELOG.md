@@ -13,8 +13,11 @@
 
 ### Added
 
-- **Ten more stock police vehicles** with a ready configuration, see [COMPATIBILITY](COMPATIBILITY.md).
-- **Adapters for five cars of other authors**, as a separate zip with only our own files.
+- **Chevrolet Tahoe and Ford Explorer** (mods of other authors, needed as well) carry the unit, each with a ready configuration. See [COMPATIBILITY](COMPATIBILITY.md).
+
+### Removed
+
+- **D-Series and Roamer.** The unit is now for the Tahoe and the Explorer only. Saved D-Series and Roamer configurations load without it.
 
 ### Changed
 

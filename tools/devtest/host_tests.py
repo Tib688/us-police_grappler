@@ -34,7 +34,7 @@ core_camera.setByName(0,"free") local q=p+r*{x}+f*{y}+vec3(0,0,{z}) local t=p+r*
 
 
 def sit(model, folder):
-    I.call("get_instability"); I.police(model, f"{G.PREFIX}_{G.HOSTS[model]['config']}" if G.HOSTS[model]["config"] else "ugfast"); s = wait(lambda q: q.get("state"), 15); time.sleep(2); d = look(); u = d["unit"]
+    I.call("get_instability"); I.police(model, f"{G.PREFIX}_{G.HOSTS[model]['config']}"); s = wait(lambda q: q.get("state"), 15); time.sleep(2); d = look(); u = d["unit"]
     gaps = sorted((back(p[2], u) - p[1], p[3], round(p[2], 2)) for p in d["front"])
     if folder:
         y = u["ugpvr"][1]; picture(f"{model}_side", folder, 3.4, y - .1, .9, 0, y - .1, .75); picture(f"{model}_front", folder, -1.7, y + 2.4, 1.35, 0, y - .5, .65)

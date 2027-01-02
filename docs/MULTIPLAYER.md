@@ -6,7 +6,7 @@ stuttering cylinder. 2.3 changes all three; it has only been simulated so far, n
 
 ## BeamMP: how to use it
 
-1. Server: put `us_police_tire_net_tib688.zip` in `Resources/Client` (and the zip for the cars of other authors, if the server has them). No server plugin is needed. Every player gets the same version from there.
+1. Server: put `us_police_tire_net_tib688.zip` in `Resources/Client` together with the Tahoe and Explorer mods. No server plugin is needed. Every player gets the same version from there.
 2. Players: remove other copies of this mod from their own mods folder.
 3. Every player: leave BeamMP's option that **simplifies other players' vehicles off**. It replaces police cars with models without the unit,
    so that player sees and feels nothing of a catch.

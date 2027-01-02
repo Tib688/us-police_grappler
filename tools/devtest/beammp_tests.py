@@ -18,7 +18,7 @@ def limit(n):
 def fps(): a = int(lua("return Engine.Render.getFrameId()")); time.sleep(1); return int(lua("return Engine.Render.getFrameId()")) - a
 
 
-def worlds(pmodel="pickup", tmodel="fullsize", gap=13, offset=-.75, pc="ugfast", rate=60, **net):
+def worlds(pmodel=I.A, tmodel="fullsize", gap=13, offset=-.75, pc="ugfast", rate=60, **net):
     """Ids: police, copy of the target (world A), copy of the police, target (world B)."""
     limit(rate); p = I.police(pmodel, pc); tc = I.target(tmodel, gap, offset)
     lua(f"extensions.unload('{MP}') extensions.load('{MP}')")
@@ -116,13 +116,14 @@ def whole(i):
 
 @case
 def jolts():
-    """Position packets stop for 1.5 s three times after the catch, so BeamMP moves the copies with jolts: both keep the net on the wheel, the same strap length and a whole unit"""
+    """Position packets stop for 1.5 s three times after the catch, so BeamMP moves the copies with jolts: both keep the net on the wheel and a whole unit, and the copy's strap is as long as the real one 2 s later"""
     p, tc, c, t = catch(5); ok = agree(p, c, "CAPTURED", 8); o = []
     for _ in range(3):
-        lua(f"{MP}.net({{loss=1}})"); time.sleep(1.5); lua(f"{MP}.net({{loss=.02}})"); time.sleep(2); a, b = both(p, c)
-        o.append([a["state"], b["state"], a["attached"], b["attached"], round(a["payout"], 2), round(b["payout"], 2), held(c, t)])
+        lua(f"{MP}.net({{loss=1}})"); time.sleep(1.5); lua(f"{MP}.net({{loss=.02}})"); time.sleep(2); a, b = both(p, c); first = abs(a["payout"] - b["payout"]); t0 = time.time()
+        while abs(a["payout"] - b["payout"]) >= .1 and time.time() - t0 < 2: time.sleep(.1); a, b = both(p, c)      # the copy follows a strap that is running out at 2 m/s
+        o.append([a["state"], b["state"], a["attached"], b["attached"], round(a["payout"], 2), round(b["payout"], 2), held(c, t), round(first, 2), round(time.time() - t0, 1)])
     w = [whole(p), whole(c)]
-    return ok and w == [1, 1] and all(x[0] == x[1] == "CAPTURED" and x[6] and x[2] and x[3] and abs(x[4] - x[5]) < .4 for x in o), {"police_copy_attached_payout_held": o, "whole": w, "net": count()}
+    return ok and w == [1, 1] and all(x[0] == x[1] == "CAPTURED" and x[6] and x[2] and x[3] and abs(x[4] - x[5]) < .1 for x in o), {"police_copy_attached_payout_held_behind_m_caught_up_s": o, "whole": w, "net": count()}
 
 
 @case
@@ -241,7 +242,7 @@ def tether_tears():
 @case
 def capture_other_cars():
     """Catch with another police car and a small car that keeps pulling: on the other driver's PC the two stay tied together"""
-    p, tc, c, t, log = caught(pmodel="roamer", tmodel="covet", offset=-.7, brake=1); d = []
+    p, tc, c, t, log = caught(pmodel=I.B, tmodel="covet", offset=-.7, brake=1); d = []
     for _ in range(4): d.append(apart(c, t)); time.sleep(1)
     return agree(p, c, "CAPTURED") and held(c, t) and max(d) < 16, result(p, c, t, distance_m=d, worst_error_m=max(max(l[5].values()) for l in log))
 

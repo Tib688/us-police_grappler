@@ -10,7 +10,7 @@
 | A new net is refused | Arms still down, truck moving, or the old net still in the wheel | Stop, Shift+H, K to raise, then Alt+H |
 | The net change takes five minutes | That is the maker's figure | Tuning menu, "Net replacement time" (5 to 600 s) |
 | The tether stays long after a release | The strap is torn open for good, as in reality | Fit a new net |
-| The part is not in the list | The bumper has no front accessory slot (Roamer sport and off-road) | Use the standard bumper |
+| The part is not in the list | Another car than the Tahoe or the Explorer, or the car mod is missing | See [COMPATIBILITY](COMPATIBILITY.md) |
 | No panel | It has to be added once | Escape menu > UI Apps > add "Police Tire Net" |
 | The keys do something else | Another mod or your own bindings use them | Options > Controls, search "tire net" |
 | Old shapes or missing textures after an update | Cached files | Remove the older ZIP, then clear the cache in the BeamNG launcher |

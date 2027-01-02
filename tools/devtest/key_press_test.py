@@ -8,7 +8,7 @@ from ingame_tests import lua, ask, v, ST
 U = ctypes.windll.user32
 SCAN = {"shift": 0x2A, "alt": 0x38, "g": 0x22, "h": 0x23, "k": 0x25}
 KEYS = [("shift g", "toggleArmed"), ("g", "deploy"), ("alt k", "toggleExtend"), ("shift k", "showStatus"), ("k", "raise"), ("alt g", "releaseTether"), ("shift h", "recoverNet"), ("alt h", "installNet")]
-CONFIGS = {"pickup": "usgrappler_tib688_d10_4wd_parkranger", "roamer": "usgrappler_tib688_sheriff"}
+CONFIGS = {"ARtahoe21": "usgrappler_tib688_sheriff", "ARexplorer18": "usgrappler_tib688_belascosheriff"}
 
 
 class Key(ctypes.Structure): _fields_ = [("vk", W.WORD), ("scan", W.WORD), ("flags", W.DWORD), ("time", W.DWORD), ("extra", ctypes.c_size_t)]

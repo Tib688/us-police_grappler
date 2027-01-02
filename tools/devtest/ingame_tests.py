@@ -7,6 +7,7 @@ import crossings
 ST = "controller.getControllerSafe('usGrappler_tib688')"
 RIG = "usGrapplerDev_tib688"
 CASES = {}
+A, B = "ARtahoe21", "ARexplorer18"      # the two police cars; "pickup" and others below are targets
 
 
 def call(name, args=None, t=60):
@@ -40,7 +41,7 @@ def wait(cond, t, i=None):
     return s
 
 
-def police(model="pickup", pc="ugfast"):
+def police(model=A, pc="ugfast"):
     lua("for _,o in ipairs(getAllVehicles()) do if o:getID()~=be:getPlayerVehicleID(0) then o:delete() end end")
     lua(f"extensions.unload('{RIG}') extensions.load('{RIG}')")
     lua(f'core_vehicles.replaceVehicle("{model}",{{config="/vehicles/{model}/{pc}.pc",licenseText=""}})'); time.sleep(2.2)
@@ -77,7 +78,7 @@ def still(*ids):
     time.sleep(.8)
 
 
-def capture(pmodel="pickup", tmodel="fullsize", gap=8, **k):
+def capture(pmodel=A, tmodel="fullsize", gap=8, **k):
     """Chase until both cars stand still. Returns target id, status, rig summary."""
     police(pmodel); tid = target(tmodel, gap, k.get("offset", -.75), k.pop("config", None)); chase(tid, **k)
     line = until_done(k.get("T", 5)); return tid, st(), line
@@ -111,7 +112,7 @@ def interlocks():
 
 
 @case
-def deploy_raise(model="pickup"):
+def deploy_raise(model=A):
     """Arms drop, tips open, net clears the road; unused net can be folded back"""
     police(model); do("toggleArmed"); v(ST + ".deploy()"); s = wait(lambda q: q["state"] == "DEPLOYED", 4); time.sleep(1)
     h = lua('''local p=be:getPlayerVehicle(0) local m={} for _,n in pairs(core_vehicle_manager.getVehicleData(p:getID()).vdata.nodes) do if n.name then m[n.name]=p:getNodeAbsPositionXYZ(n.cid) end end
@@ -169,15 +170,15 @@ def target_roamer():
 
 
 @case
-def roamer_capture():
-    """Second police vehicle: Roamer"""
-    tid, s, line = capture(pmodel="roamer"); return s["state"] == "CAPTURED" and s["wheel"].startswith("R"), {**short(s), "rig": line}
+def explorer_capture():
+    """Second police vehicle: Explorer"""
+    tid, s, line = capture(pmodel=B); return s["state"] == "CAPTURED" and s["wheel"].startswith("R"), {**short(s), "rig": line}
 
 
 @case
-def roamer_deploy():
-    """Roamer: deploy and raise"""
-    return deploy_raise("roamer")
+def explorer_deploy():
+    """Explorer: deploy and raise"""
+    return deploy_raise(B)
 
 
 @case
@@ -246,7 +247,7 @@ def lateral_sweep():
 @case
 def full_service():
     """Shipped configuration with its real times: 30 s removal, 300 s net change"""
-    police(pc="usgrappler_tib688_d10_4wd_parkranger"); tid = target("fullsize"); chase(tid); until_done(5); still(tid); a = st(); do("releaseTether"); r = recover(); t = time.time()
+    police(pc="usgrappler_tib688_sheriff"); tid = target("fullsize"); chase(tid); until_done(5); still(tid); a = st(); do("releaseTether"); r = recover(); t = time.time()
     b = wait(lambda q: q["state"] == "NET_SPENT", 50); t1 = time.time() - t; v(ST + ".raise()"); wait(lambda q: q["motion"] == "up", 9); do("installNet"); t = time.time()
     c = wait(lambda q: q["state"] == "READY", 420); t2 = time.time() - t; return a["state"] == "CAPTURED" and r["state"] == "RECOVERING" and 25 < t1 < 40 and 290 < t2 < 330 and c["net"] == "new", {"removal_s": round(t1, 1), "change_s": round(t2, 1), "state": c["state"], "net": c["net"]}
 
@@ -340,7 +341,7 @@ def two_units():
     """Two police cars, each with its own target"""
     a = police(); b = target("fullsize", 8); off = 12
     ids = json.loads(lua(f'''local a=be:getPlayerVehicle(0) local f=vec3(a:getDirectionVector()) f.z=0 f:normalize() local r=f:cross(vec3(0,0,1)) local p=vec3(a:getPosition())+r*{off} local R=quat(0,0,1,0)*quat(a:getRotation())
-local c=core_vehicles.spawnNewVehicle("roamer",{{config="/vehicles/roamer/ugfast.pc",pos=p,rot=R,autoEnterVehicle=false}}) local d=core_vehicles.spawnNewVehicle("covet",{{pos=p+f*8-r*.7,rot=R,autoEnterVehicle=false}}) return jsonEncode({{c:getID(),d:getID()}})''')); time.sleep(3)
+local c=core_vehicles.spawnNewVehicle("{B}",{{config="/vehicles/{B}/ugfast.pc",pos=p,rot=R,autoEnterVehicle=false}}) local d=core_vehicles.spawnNewVehicle("covet",{{pos=p+f*8-r*.7,rot=R,autoEnterVehicle=false}}) return jsonEncode({{c:getID(),d:getID()}})''')); time.sleep(3)
     for i in (None, ids[0]): v(f"{ST}.toggleArmed() {ST}.deploy()", i)
     time.sleep(1.2); lua(f'''local f=vec3(be:getPlayerVehicle(0):getDirectionVector()) f.z=0 f:normalize() for i,s in pairs({{[{a}]=13,[{ids[0]}]=13,[{b}]=10,[{ids[1]}]=10}}) do local o=getObjectByID(i) o:queueLuaCommand("controller.mainController.setGearboxMode('realistic') controller.mainController.shiftToGearIndex(0) input.event('parkingbrake',0,2)") local w=f*s o:applyClusterVelocityScaleAdd(o:getRefNodeId(),0,w.x,w.y,w.z) end''')
     time.sleep(4); s, t = st(), st(ids[0]); return s["state"] == t["state"] == "CAPTURED" and s["target"] == b and t["target"] == ids[1], [short(s), short(t)]
@@ -417,7 +418,7 @@ def play():
 
 
 @case
-def arms_rigid(model="pickup", out=False):
+def arms_rigid(model=A, out=False):
     """Lowered arms stay put: 2 s swerving at 16 m/s, then full braking. Under braking the nose dives until the tips scrape the road"""
     police(model); do("toggleArmed"); v(ST + ".deploy()"); wait(lambda q: q["state"] == "DEPLOYED", 4); time.sleep(.8)
     if out: v(ST + ".toggleExtend()"); wait(lambda q: q["extension"] >= .399, 4); time.sleep(.3)
@@ -429,15 +430,15 @@ def arms_rigid(model="pickup", out=False):
 @case
 def arms_rigid_extended():
     """The same with the cylinder fully out"""
-    return arms_rigid("pickup", True)
+    return arms_rigid(A, True)
 @case
-def arms_rigid_roamer():
-    """The same on the Roamer"""
-    return arms_rigid("roamer")
+def arms_rigid_explorer():
+    """The same on the Explorer"""
+    return arms_rigid(B)
 
 
 @case
-def extend_cycle(model="pickup"):
+def extend_cycle(model=A):
     """Cylinder: refused with the arms up, 0.40 m out, stops half way on a second press, pulls in by itself before the arms are raised"""
     police(model); do("toggleArmed"); a = do("toggleExtend"); v(ST + ".deploy()"); wait(lambda q: q["state"] == "DEPLOYED", 4); time.sleep(.8); e0 = net_edge(); v(ST + ".toggleExtend()"); b = wait(lambda q: q["extension"] >= .399, 4); time.sleep(.3); e1 = net_edge()
     v(ST + ".toggleExtend()"); time.sleep(.8); c = do("toggleExtend"); time.sleep(.5); d = st(); v(ST + ".raise()"); r = wait(lambda q: q["state"] == "ARMED", 12); v(ST + ".deploy()"); wait(lambda q: q["state"] == "DEPLOYED", 4); time.sleep(.8); e2 = net_edge()
@@ -446,12 +447,12 @@ def extend_cycle(model="pickup"):
 
 
 @case
-def extend_cycle_roamer():
-    """The same on the Roamer"""
-    return extend_cycle("roamer")
+def extend_cycle_explorer():
+    """The same on the Explorer"""
+    return extend_cycle(B)
 
 
-def far(model, out, pmodel="pickup", offset=-.8):
+def far(model, out, pmodel=A, offset=-.8):
     police(pmodel); tid = target(model, 13, offset); chase(tid, offset=offset, T=8, closing=2.2)
     wait(lambda q: q["state"] == "DEPLOYED", 4)
     if out: v(ST + ".toggleExtend()")
@@ -468,9 +469,9 @@ def extend_capture():
 
 
 @case
-def extend_capture_roamer():
-    """Roamer, arms out"""
-    s, g = far("fullsize", True, "roamer", -.75); return s["state"] == "CAPTURED", {**short(s), "gap": g}
+def extend_capture_explorer():
+    """Explorer, arms out"""
+    s, g = far("fullsize", True, B, -.75); return s["state"] == "CAPTURED", {**short(s), "gap": g}
 
 
 @case
@@ -495,7 +496,7 @@ def crossed(p, t, offset, swerve, on):
 def strap_contact():
     """Strap pieces that cut through the caught car's bodywork while it pulls straight and aside, with the contact and without it"""
     r = {}; n = [0, 0]
-    for a in (("pickup", "pickup", -.8, 0), ("pickup", "fullsize", -.75, 5), ("roamer", "covet", -.7, -5)) * 2:       # twice: single runs scatter
+    for a in ((A, "pickup", -.8, 0), (A, "fullsize", -.75, 5), (B, "covet", -.7, -5)) * 2:       # twice: single runs scatter
         for on in (1, 0): x = crossed(*a, on); r.setdefault(f"{a[0]} > {a[1]} {a[3]:+d} m " + ("on" if on else "off"), []).append(x); n[on] += sum(y for k, y in x.items() if k.startswith("target"))
     return n[1] < .5 * n[0], {"with_contact": round(n[1] / 6, 2), "without": round(n[0] / 6, 2), **r}
 
@@ -504,7 +505,7 @@ def strap_contact():
 def key_actions():
     """All eight actions have their keys, and the game has not switched them off. Real key presses: key_press_test.py"""
     police(); r = json.loads(lua("""local o={} for _,d in pairs(core_input_bindings.bindings) do for _,b in ipairs(d.contents.bindings) do if tostring(b.action):find('usgrappler_') and not b.unused then o[b.action]=b.control end end end return jsonEncode(o)"""))
-    want = {b["action"].split("__")[-1]: b["control"] for b in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../vehicles/pickup/inputmaps/keyboard_usgrappler_tib688.json")))["bindings"]}
+    want = {b["action"].split("__")[-1]: b["control"] for b in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../vehicles/ARtahoe21/inputmaps/keyboard_usgrappler_tib688.json")))["bindings"]}
     got = {k.split("__")[-1]: x for k, x in r.items()}; return got == want, got
 
 

@@ -28,4 +28,3 @@ def pack(name, base, tops):
 
 
 pack("us_police_tire_net_tib688.zip", R, ("lua", "ui", "vehicles"))
-pack("us_police_tire_net_cars_tib688.zip", os.path.join(R, "addon"), ("vehicles",))      # adapters for other authors' cars; needs the main zip and those cars

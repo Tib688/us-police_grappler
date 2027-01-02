@@ -38,7 +38,7 @@ def build(model):
     w('        ["$usgrappler_recover","range","s","Tire Net",30,2,300,"Net removal time","Time to cut a used net out of a wheel. No published figure."],\n    ],')
     w(f'    "controller":[["fileName"],["usGrappler_tib688",{{"name":"usGrappler_tib688","clearance":{H["clearance"]},"reloadTime":"$usgrappler_reload","recoverTime":"$usgrappler_recover","tipSwing":{swing:.5f},"stroke":{G.STROKE},"slideY":{u[1]:.5f},"slideZ":{u[2]:.5f}}}]],')
     # the game drops the key of every vehicle action that no part lists here
-    keys = json.load(open(os.path.join(ROOT, "vehicles/pickup/input_actions_usgrappler_tib688.json"), encoding="utf8"))
+    keys = json.load(open(os.path.join(ROOT, f"vehicles/{G.MASTER}/input_actions_usgrappler_tib688.json"), encoding="utf8"))
     w(f'    "actionsEnabled":[["id"],{",".join(json.dumps([k]) for k in keys)}],')
     off = f',[],{{"pos":{{"x":0,"y":{dy},"z":{up}}}}}' if dy or up else ''
     w('    "flexbodies":[\n        ["mesh","[group]:","nonFlexMaterials"],')
@@ -204,9 +204,9 @@ if __name__ == "__main__":
     for m in G.HOSTS:
         d = os.path.join(ROOT, G.folder(m)); os.makedirs(os.path.join(d, "inputmaps"), exist_ok=True)
         open(os.path.join(d, f"{G.PREFIX}_{m}.jbeam"), "w", newline="\n").write(build(m))
-        for f in (f"input_actions_{G.PREFIX}.json", f"inputmaps/keyboard_{G.PREFIX}.json"):   # actions and keys are per vehicle; the pickup's are the master
-            if m != "pickup": shutil.copyfile(os.path.join(ROOT, "vehicles/pickup", f), os.path.join(d, f))
-    n = G.nodes(); t = build("pickup")
+        for f in (f"input_actions_{G.PREFIX}.json", f"inputmaps/keyboard_{G.PREFIX}.json"):   # actions and keys are per vehicle; see MASTER
+            if m != G.MASTER: shutil.copyfile(os.path.join(ROOT, "vehicles", G.MASTER, f), os.path.join(d, f))
+    n = G.nodes(); t = build(G.MASTER)
     mass = {k: sum(G.ANCHOR_WEIGHT if q.startswith("ugt0_") else G.NODE_WEIGHT[k] for q in v) for k, v in n.items()}
     print({k: (len(v), round(mass[k], 1)) for k, v in n.items()}, "kg", round(sum(mass.values()), 1))
     sec = t[t.index('"beams"'):t.index('"triangles"')]
