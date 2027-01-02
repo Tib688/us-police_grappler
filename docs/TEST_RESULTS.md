@@ -5,7 +5,7 @@
 BeamNG.drive 0.41.0.0, Windows 11, level `smallgrid` (flat), the built ZIP with the Tahoe and Explorer mods in a separate user folder. Police cars: Tahoe and
 Explorer. Raw data: [test_results.json](test_results.json). BeamMP cases: [MULTIPLAYER.md](MULTIPLAYER.md).
 
-**With the new model and the new folding: 36 of 40 cases pass.** The four others are explained below. Not repeated: a handful of cases such as `lateral_sweep` and `mission_end`.
+**With the new model, the new folding and arms that keep clear of the road: 41 of 43 cases pass.** The two others are explained below. 19 of the cases were run again after the last change, the others are from just before it. Not repeated for 2.3: a handful of cases such as `mission_end`.
 
 Found and repaired on the way: the folding held on to a used net and broke an arm tip when the arms went up (`service_cycle`); the unit ignored the key for about 2 s after spawning, now 1.2 s.
 
@@ -22,8 +22,10 @@ Found and repaired on the way: the folding held on to a used net and broke an ar
   pickup's bumper and nothing is caught; the build before the new model does the same there, its other two scenes were not compared.
 - `service_cycle` and `fold_cycles` were changed: the first tries again when the target never drives off (it then stands on the arms, which rightly stay down), the second now allows 6 cm
   instead of 4 cm between a folded strap and its place. The tray is about 11 cm deep; 5.5 cm were measured.
-- `arms_rigid` and `arms_rigid_extended` fail on the Tahoe: while swerving at 16 m/s the arm tips move up to 46 mm (limit 20 mm) and scrape the road, because the Tahoe leans more than
-  the D-Series the limit was set for. They do not bend, and the unit stays usable. The Explorer passes.
+- **Arms and road**: while swerving at 16 m/s the tips of the Tahoe used to scrape along the road. They now stay 1.8 cm clear (2.5 cm with the cylinder out, 3.7 cm on the Explorer), in one
+  movement up and down. Under full braking the Tahoe's tips still touch the road for a moment. `arms_rigid` was changed with it: it used to ask that the arms do not move at all (20 mm), it now asks
+  for clearance, for no trembling (3 changes of direction at most) and for no give sideways (10 mm).
+- Simply carrying the arms higher was tried and dropped: from 0.19 m on they hit low bumpers (`target_covet`) or missed at the edge of the reach, and 0.24 m would have been needed.
 - **Sounds**: only checked that they play. Nobody has judged how they sound.
 - Keys: registration and activation were checked, not pressed for real in this version.
 - The two car mods report errors of their own (duplicate parts, missing meshes). None comes from this mod.
@@ -39,9 +41,9 @@ Found and repaired on the way: the folding held on to a used net and broke an ar
 | `target_covet` | Small front-wheel-drive hatchback | PASS |
 | `target_van` | Van | PASS |
 | `target_pickup` | Heavy body-on-frame pickup | PASS |
-| `arms_rigid` | Lowered arms stay put: 2 s swerving at 16 m/s, then full braking. Under braking the nose dives until the tips scrape the road | FAIL |
+| `arms_rigid` | Lowered arms, 2 s swerving at 16 m/s, then full braking: in the curves they keep clear of the road without trembling, and never give way sideways. Under full braking the tips may touch the road | PASS |
 | `arms_rigid_explorer` | The same on the Explorer | PASS |
-| `arms_rigid_extended` | The same with the cylinder fully out | FAIL |
+| `arms_rigid_extended` | The same with the cylinder fully out | PASS |
 | `extend_cycle_explorer` | The same on the Explorer | PASS |
 | `drop_on_bumper` | Arms dropped onto a bumper: either the net still opens, or the bent tip is reported and the unit refuses to work on | PASS |
 | `miss_between_wheels` | Net passes between the rear wheels: nothing is caught | PASS |
@@ -70,6 +72,9 @@ Found and repaired on the way: the folding held on to a used net and broke an ar
 | `reset_target` | Caught car reset | PASS |
 | `two_units` | Two police cars, each with its own target | PASS |
 | `fuse_break` | Overload: the tether fuse opens, the unit reports it and nothing else tears | PASS |
+| `lateral_sweep` | How far off the target's line the police car may be: 8 approaches from 0 to 1.3 m. All within 1.1 m must catch | PASS |
+| `target_sbr` | Low sports car with wide rear tires | PASS |
+| `target_vivace` | Modern compact | PASS |
 
 ## 2.2 and 2.2.1 (D-Series and Roamer)
 

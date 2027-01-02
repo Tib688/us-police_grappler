@@ -19,6 +19,8 @@
 
 - One hydraulic cylinder in the middle pushes the front half of both arms out by up to 0.40 m, at 0.20 m/s, with at most 6 kN.
 - It works only with the arms down. When it meets more than its force it stops and stays there; it does not push through.
+- **Keeping clear of the road**: when the lower arm tip would come closer than 6 cm to the road (up to 10 cm with the cylinder out), the check links take the arms up by what is missing, looking 0.1 s ahead.
+  They hold that for 0.8 s and let the arms down slowly. Only while the net is spread and nothing is caught; on a straight approach nothing moves. A game feature with tuned values, not found on a real unit.
 - The drop angle opens slightly with the stroke (0.15 m more clearance per metre), because long arms dip further when the truck leans.
 - The last two folds of the tether are let go from 0.15 m, so the net can follow. Raising the arms pulls the cylinder in first.
 

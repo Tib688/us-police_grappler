@@ -417,17 +417,26 @@ local A=usGrapplerDev_tib688.arms A[#A+1]=r end return 1"""
 def play():
     """Largest movement of elbows and tips against the frame since the last call, in mm: sideways, along, up; and the lowest height of the arms."""
     a = json.loads(lua(f"local a=jsonEncode({RIG}.arms) {RIG}.arms={{}} return a")); r = lambda i: (max(s[i] for s in a) - min(s[i] for s in a)) * 1000
-    return {"elbow_mm": [round(max(r(i), r(i + 3))) for i in range(3)], "tip_mm": [round(max(r(i + 6), r(i + 9))) for i in range(3)], "lowest_cm": round(min(s[12] for s in a) * 100, 1)}
+    turns = 0                                  # how often the tips change direction up and down by more than 1 cm: trembling
+    for i in (8, 11):
+        z = a[0][i]; way = 0; n = 0
+        for s in a:
+            if way >= 0 and s[i] < z - .01: n += way > 0; way = -1
+            elif way <= 0 and s[i] > z + .01: n += way < 0; way = 1
+            if way == 0: continue
+            if (s[i] - z) * way > 0: z = s[i]
+        turns = max(turns, n)
+    return {"turns": turns, "elbow_mm": [round(max(r(i), r(i + 3))) for i in range(3)], "tip_mm": [round(max(r(i + 6), r(i + 9))) for i in range(3)], "lowest_cm": round(min(s[12] for s in a) * 100, 1)}
 
 
 @case
 def arms_rigid(model=A, out=False):
-    """Lowered arms stay put: 2 s swerving at 16 m/s, then full braking. Under braking the nose dives until the tips scrape the road"""
+    """Lowered arms, 2 s swerving at 16 m/s, then full braking: in the curves they keep clear of the road without trembling, and never give way sideways. Under full braking the tips may touch the road"""
     police(model); do("toggleArmed"); v(ST + ".deploy()"); wait(lambda q: q["state"] == "DEPLOYED", 4); time.sleep(.8)
     if out: v(ST + ".toggleExtend()"); wait(lambda q: q["extension"] >= .399, 4); time.sleep(.3)
     lua("local p=be:getPlayerVehicle(0) local f=vec3(p:getDirectionVector())*16 p:applyClusterVelocityScaleAdd(p:getRefNodeId(),0,f.x,f.y,0) return 1"); v("input.event('parkingbrake',0,2) input.event('throttle',.4,2) input.event('steering',.25,2)"); lua(PLAY); time.sleep(1)
     v("input.event('steering',-.3,2)"); time.sleep(1); a = play(); v("input.event('steering',0,2) input.event('throttle',0,2) input.event('brake',1,2)"); time.sleep(2); b = play(); lua(f"{RIG}.follow=nil return 1"); s = st()
-    return max(a["elbow_mm"]) < (20 if out else 12) and max(a["tip_mm"]) < (35 if out else 20) and max(b["elbow_mm"]) < 60 and s["state"] == "DEPLOYED", {"swerving": a, "braking": b, **short(s)}
+    return a["lowest_cm"] > .5 and a["turns"] <= 3 and max(a["elbow_mm"][0], b["elbow_mm"][0], a["tip_mm"][0], b["tip_mm"][0]) < 10 and s["state"] == "DEPLOYED", {"swerving": a, "braking": b, **short(s)}
 
 
 @case

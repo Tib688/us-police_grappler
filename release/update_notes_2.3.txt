@@ -5,3 +5,4 @@ First public release on this site (version 2.3).
 - All sounds are new, made from real recordings
 - The whole unit is modelled again, with new detailed textures
 - Straps lie flat and no longer drag on the road when the arms go up
+- The lowered arms no longer scrape along the road in fast curves

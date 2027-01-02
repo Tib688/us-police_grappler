@@ -11,6 +11,7 @@
 - **Straps on the road while the arms go up.** The net is now led back into the tray rung by rung as the arms rise, and folds into layers there. Nothing touches the ground any more.
 - **Twisted straps when deployed.** Net, side straps and rear loops lie flat.
 - **Arm tip broken when raising the arms after a catch** (never released, found in testing the new folding): the folding only takes hold of a net that is on board.
+- **Arm tips scraping along the road in fast curves (Tahoe).** When the car leans or dives, the lowered arms come up just enough and go down again slowly.
 - **Used net thrown far away.** Squeezed out between two cars, the hidden used net could end up kilometres away. It is put back within a second.
 
 ### Added

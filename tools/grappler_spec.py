@@ -14,11 +14,11 @@ PREFIX = "usgrappler_tib688"
 # our own one starts from, "off" are slots that would be in the way (push bars). Both cars are mods of other authors and are needed as well.
 # Adapters for the D-Series, the Roamer, ten more stock vehicles and three more mods: branch v2.3-17-vehicles.
 FRAME_RAILS, UNIBODY = ("f1?", "f11?", "f2?", "f12?"), ("f11??", "f13??", "f10??", "f12??")
-CLEARANCE = 0.13
+CLEARANCE = 0.13                      # m under the lowered arms, TUNED. From 0.19 on the tips hit low bumpers instead of going under them
 
 
-def _host(rail, config, title, text, dy, dz, off=(), slot=None, **more):
-    return dict(rail=rail, config=config, title=title, text=text, dy=dy, dz=dz, off=off, slot=slot, clearance=CLEARANCE, **more)
+def _host(rail, config, title, text, dy, dz, off=(), slot=None, clearance=CLEARANCE, **more):
+    return dict(rail=rail, config=config, title=title, text=text, dy=dy, dz=dz, off=off, slot=slot, clearance=clearance, **more)
 
 
 HOSTS = {

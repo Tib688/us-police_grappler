@@ -74,7 +74,8 @@ local NEXT = {
   FAULT = {RAISING = true},
 }
 
-local config = {reloadTime = 300, recoverTime = 30, clearance = 0.13}
+local config = {reloadTime = 300, recoverTime = 30, clearance = 0.13,
+  keepClear = {goal = 0.06, ahead = 0.1, wait = 0.8, down = 0.06, pace = 14}}   -- m over the road, s looked ahead, s held, rad/s down, 1/s: how briskly. TUNED
 local state, stateTime = S.STOWED, 0
 local reason                          -- text for the last fault or failure
 local beams = {}                      -- tag -> beam cids
@@ -186,7 +187,7 @@ local function checkLength(a, e) return turnedLength(geo.top, geo.elbow, a, e) e
 -- angle of the lowered arms: the further out the tips, the flatter
 local function dropAngle(e)
   if not geo.rise then return math.rad(96) end
-  return math.rad(90) + math.asin(clamp((geo.rise - EXTEND_LIFT * e) / (PIVOT_TO_TIP + e), 0, 0.3))
+  return math.rad(90) + math.asin(clamp((geo.rise - EXTEND_LIFT * e) / (PIVOT_TO_TIP + e), 0, 0.3)) - geo.lift
 end
 
 -- a real unit is fitted so that the tips stop just above the road
@@ -208,6 +209,7 @@ local function fitDrop()
   local p = pos("ugpvr") + vec3(obj:getPosition())
   local h = p.z - obj:getSurfaceHeightBelow(p)
   geo.rise = h > 0.1 and h < 0.9 and h - 0.05 - config.clearance or nil
+  geo.lift, geo.hold, geo.speed, geo.low = 0, 0, 0, nil
   geo.open = checkLength(dropAngle(ext.pos), ext.pos)
 end
 
@@ -243,6 +245,39 @@ local function updateLock(dt)
       obj:setBeamLength(k.beam, rest)
     end
   end
+end
+
+-- A truck that leans in a curve or dives under the brakes would press the arm tips onto the road. The check links, which also lift the
+-- arms, take them up by just as much as that needs and let them down again. Nothing happens on a straight approach. A game feature, like
+-- the cylinder: no real unit with it was found. All values TUNED.
+function arm.keepClear(dt)
+  if state ~= S.DEPLOYED or arm.motion ~= "down" or damage then return end
+  local low = 1
+  for _, n in ipairs({"uga4r", "uga4l"}) do
+    local p = pos(n) + vec3(obj:getPosition())
+    low = min(low, p.z - obj:getSurfaceHeightBelow(p + vec3(0, 0, 0.3)))
+  end
+  local reach = PIVOT_TO_TIP + ext.pos
+  low = low - max(0, dropAngle(ext.pos) + geo.lift - arm.angle) * reach   -- where the lower tip would be without the lift, from the angle the arms really have
+  geo.sink = (geo.sink or 0) + (clamp((low - (geo.low or low)) / max(dt, 0.001), -1, 0) - (geo.sink or 0)) * min(1, dt * 20)
+  geo.low = low
+  local c = config.keepClear
+  local want = low > -0.5 and stateTime > 0.3 and clamp((c.goal + 0.1 * ext.pos - low - geo.sink * c.ahead) / reach, 0, 0.2) or 0
+  -- one smooth movement up, held for a moment and then slowly down again: following every move of the springs would make the arms tremble
+  if want >= (geo.hold or 0) then geo.hold, geo.held = want, 0
+  else
+    geo.held = geo.held + dt
+    if geo.held > c.wait then geo.hold = max(want, geo.hold - c.down * dt) end
+  end
+  local h = min(dt, 0.05)
+  geo.speed = (geo.speed or 0) + (c.pace * c.pace * (geo.hold - geo.lift) - 2 * c.pace * (geo.speed or 0)) * h
+  local new = clamp(geo.lift + geo.speed * h, 0, 0.25)
+  if abs(new - geo.lift) < 1e-4 then return end
+  geo.lift = new
+  local a = dropAngle(ext.pos)
+  geo.open = checkLength(a, ext.pos)
+  setLinks(geo.open)
+  for _, k in ipairs(kin.lock) do k.goal = turnedLength(k.frame, k.point, a, ext.pos) end
 end
 
 -- cylinder out by e: every beam between the fixed and the sliding part gets the length it has there
@@ -947,7 +982,7 @@ local function updateCopy(dt)
   local down = d.motion == "down" or d.motion == "lowering"
   if down and (arm.motion == "up" or arm.motion == "raising") then
     if not home then
-      geo.rise = d.rise
+      geo.rise, geo.lift, geo.hold, geo.speed, geo.low = d.rise, 0, 0, 0, nil
       geo.open = checkLength(dropAngle(ext.pos), ext.pos)
       dropArms()
     end
@@ -1051,6 +1086,7 @@ local function updateGFX(dt)
   stateTime = stateTime + dt
   updateCopy(dt)
   updateArms(dt)
+  arm.keepClear(dt)
   updateExtension()
   fold.updateTether(dt, state == S.RAISING)
   updateCapture(dt)
@@ -1163,7 +1199,7 @@ local function init(data)
       webbingHome[#webbingHome + 1] = n.packX and vec3(n.packX, n.packY, n.packZ) or vec3(n.pos)
     end
   end
-  geo = {top = homePos("ugf3r"), pivot = homePos("ugpvr"), elbow = homePos("uga3r"), slide = vec3(0, data.slideY or 0, data.slideZ or 1)}
+  geo = {lift = 0, top = homePos("ugf3r"), pivot = homePos("ugpvr"), elbow = homePos("uga3r"), slide = vec3(0, data.slideY or 0, data.slideZ or 1)}
   geo.reach = (homePos("uga4r") - geo.pivot):length()
   geo.shut = checkLength(0, 0)
   geo.open = checkLength(dropAngle(0), 0)

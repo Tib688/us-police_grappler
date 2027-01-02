@@ -7,6 +7,6 @@ branch `v2.3-17-vehicles`. The ZIP with the new model is built (`dist/`, not in 
 
 1. Listen to the new sounds in the game.
 2. A real session with two players: straps, cylinder, tearing off.
-3. `arms_rigid` on the Tahoe: the tips scrape the road when it leans. Raising the unit (`dz` in `tools/grappler_spec.py`) is the first thing to try.
+3. `extend_blocked` on the Tahoe: the cylinder runs out fully although a tire stands 0.2 m ahead; `strap_contact`: straps still cut through bodywork now and then.
 4. The picture of the caught wheel in the README still shows the D-Series.
 5. Ask before pushing. Before publishing: may a mod depend on these two car mods, and do their authors agree?
