@@ -12,6 +12,7 @@ made = {os.path.basename(p)[:-4]: hashlib.sha1(open(p, "rb").read()).hexdigest()
 if sys.argv[1:2] == ["--textures"]:
     for n in made: shutil.copyfile(os.path.join(sys.argv[2], n + ".dds"), os.path.join(DDS, n + ".dds"))
     json.dump(made, open(os.path.join(DDS, "sources.json"), "w"), indent=1)
+OWN = "--with-configs" in sys.argv     # for this PC only: also the configurations of tools/gen_configs.py, which start from other authors' files
 DEV = sys.argv[2] if sys.argv[1:2] == ["--dev"] else None
 if not DEV and json.load(open(os.path.join(DDS, "sources.json"))) != made: sys.exit("DDS textures do not belong to the present PNGs, see the text at the top of this file")
 os.makedirs(os.path.join(R, "dist"), exist_ok=True)
@@ -24,6 +25,7 @@ def pack(name, base, tops):
             for d, _, fs in os.walk(os.path.join(base, top)):
                 for f in sorted(fs):
                     if f.endswith(".png") and d == PNG and f not in USED: continue
+                    if top == "vehicles" and not OWN and (f.endswith((".pc", ".jpg")) or f.startswith("info_")): continue   # made from other authors' car mods
                     p = os.path.join(d, f); q = os.path.relpath(p, base).replace(os.sep, "/")
                     if d == PNG and f.endswith(".png") and not DEV: p, q = os.path.join(DDS, f[:-4] + ".dds"), q[:-4] + ".dds"
                     z.write(p, q)

@@ -8,6 +8,8 @@ vehicles down. Everything is simulated: arms, net and tether are physical parts,
 ![Arms up](docs/images/stowed_explorer.jpg)
 ![Caught wheel](docs/images/caught_wheel.jpg)
 
+The last picture is from 2.2 and shows a D-Series, which 2.3 no longer supports.
+
 Unofficial. No maker's name or logo is used, and no manufacturer is involved. Built and tested on BeamNG.drive 0.41.0.0.
 
 ## Install
@@ -48,6 +50,8 @@ Each net works once. A new one takes 5 minutes, as the maker states. To shorten 
 - A strap can still cut short across a body corner now and then. Much rarer than in 2.0, not gone.
 - Straps go round the undamaged shape of the other car, even where its body is dented or missing.
 - The hydraulic arm extension is a game feature. No real unit with one was found.
+- Under full braking the arm tips of the Tahoe touch the road for a moment.
+- On the Tahoe the cylinder can run out fully although a tire stands close ahead.
 - No reduced-detail models at a distance.
 - Strut force, tear force and cable strength are not published. Those values are tuned to match reported results.
 - BeamMP: works in a simulation with BeamMP's own scripts, not yet tried by two people on a server. Setup: [MULTIPLAYER](docs/MULTIPLAYER.md).
@@ -61,7 +65,7 @@ Each net works once. A new one takes 5 minutes, as the maker states. To shorten 
 
 ## Rebuild
 
-- `python tools/gen_configs.py <folder with the car mods>`: the two ready configurations, made from those mods.
+- `python tools/gen_configs.py <folder with the car mods>`: two configurations for the tests, made from those mods and not part of the download.
 - `python tools/package.py`: JBeam, static check and ZIP (into `dist/`, not part of the repository).
 - `blender -b --python tools/build_model.py`: Blender project, meshes and materials.
 - `python tools/gen_textures.py`, `python tools/gen_sounds.py`: textures and sounds.

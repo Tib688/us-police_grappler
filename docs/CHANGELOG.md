@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.3 (in work, not released)
+## 2.3
 
 ### Fixed (BeamMP, from the logs of a real two-player session)
 
@@ -18,7 +18,7 @@
 
 - **Question when you take out a Tahoe or an Explorer**: "Do you want to equip the police grappler?" at the top of the screen, for 20 seconds, while you can already
   drive. "Equip" fits the unit to the configuration you chose. Livery, colours and all other parts stay, only a push bar is taken off.
-- **Chevrolet Tahoe and Ford Explorer** (mods of other authors, needed as well) carry the unit, each with a ready configuration. See [COMPATIBILITY](COMPATIBILITY.md).
+- **Chevrolet Tahoe and Ford Explorer** (mods of other authors, needed as well) carry the unit. Fit it with "Equip" or in the parts menu. See [COMPATIBILITY](COMPATIBILITY.md).
 
 ### Removed
 
