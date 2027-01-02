@@ -10,15 +10,15 @@ Rien n'a été envoyé. Ce dossier contient tout ce que le formulaire demande ; 
 | `icon_96.png` | « Upload Resource Icon » (96 x 96, taille demandée par BeamNG) |
 | `screenshots/` | Bouton « Upload Images » (2 images au minimum) |
 | `description_bbcode.txt` | Champ « Description » |
-| `update_notes_2.2.1.txt` | Notes de version |
+| `update_notes_2.3.txt` | Notes de version |
 
 ## Champs du formulaire
 
 | Champ | Texte |
 |---|---|
 | Title | `US Police Tire Net` |
-| Tag line | `Front bumper that catches a rear wheel with a physical net (D-Series, Roamer)` |
-| Version | `2.2.1` |
+| Tag line | `Front bumper that catches a rear wheel with a physical net (12 police vehicles)` |
+| Version | `2.3` |
 | Category | celle des pièces de véhicules (la liste n'est visible qu'une fois connecté) |
 | Tags | par exemple `police`, `bumper`, `d-series`, `roamer`, `pursuit`, à choisir parmi ceux proposés |
 | URL | laisser vide au premier envoi |
@@ -42,7 +42,7 @@ Pour une mise à jour : « Post resource update », même nom de ZIP, numéro de
 | Dossiers `lua`, `ui`, `vehicles` à la racine du ZIP | oui |
 | Noms uniques, aucun fichier du jeu remplacé | oui, tout porte `tib688` |
 | Aucun readme, note, source ou fichier inutile dans le ZIP | oui, contrôlé |
-| Textures en DDS, taille réduite | oui, 2,6 Mo en tout |
+| Textures en DDS, taille réduite | oui, 13 Mo en tout une fois décompressées (1024 px au plus) |
 | Aucune erreur du mod dans la console | oui, avec le ZIP seul |
 | Contenu fait pour ce mod, sans marque ni logo | oui |
 | Au moins deux images et une description | oui, 6 images |

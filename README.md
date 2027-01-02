@@ -14,9 +14,10 @@ Unofficial. No maker's name or logo is used, and no manufacturer is involved. Bu
 
 1. Remove version 1 if you have it.
 2. Copy `dist/us_police_tire_net_tib688.zip` into `%LOCALAPPDATA%\BeamNG\BeamNG.drive\current\mods`. **Do not unpack it.**
-3. Start the game and pick **D-Series "Ranger Tire Net"** or **Roamer "Sheriff Tire Net"**.
+3. Start the game, pick one of the 12 police vehicles and its **"... Tire Net"** configuration. List: [COMPATIBILITY](docs/COMPATIBILITY.md).
 
-On other D-Series and Roamers, choose "Police Tire Net Bumper (US)" in the front bumper accessory slot.
+On other versions of these vehicles, choose "Police Tire Net Bumper (US)" in the front bumper accessory slot (D-Series, Roamer) or under
+"Additional Modification" (all others), and take off the push bar.
 For the panel: Escape menu > UI Apps > add "Police Tire Net".
 
 ## Use

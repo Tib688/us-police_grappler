@@ -7,7 +7,8 @@ Built and tested on BeamNG.drive 0.41.0.0 (build 332972), Windows. Other version
 | Gavril D-Series (`pickup`) | front bumper accessory | Ranger Tire Net |
 | Gavril Roamer (`roamer`) | front bumper accessory | Sheriff Tire Net |
 
-Since 2.3, in the slot "Additional Modification": **fitted by measuring the vehicle files, not yet seen in the game.**
+Since 2.3, in the slot "Additional Modification". Each was checked in the game once: height, distance to the bumper, arms down and up, one catch of a
+Grand Marshal at about 12 m/s (`tools/devtest/host_tests.py`). Long or fast pursuits with them were not tested.
 
 | Vehicle | Ready-made configuration |
 |---|---|

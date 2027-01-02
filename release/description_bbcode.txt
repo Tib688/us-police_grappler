@@ -4,8 +4,8 @@ Arms, net, straps and tether are physical parts (nodes and beams), not animation
 
 [SIZE=5][B]What you get[/B][/SIZE]
 [LIST]
-[*]A "Police Tire Net Bumper (US)" part for the [B]Gavril D-Series[/B] and [B]Gavril Roamer[/B] (front bumper accessory slot)
-[*]Two ready configurations: D-Series "Ranger Tire Net" and Roamer "Sheriff Tire Net"
+[*]A "Police Tire Net Bumper (US)" part for [B]12 vehicles of the game[/B]: D-Series and Roamer (front bumper accessory slot), and Bruckell Bastion and LeGran, Gavril Grand Marshal and H-Series, Soliad Wendover and Lansdale, Ibishu Pessima and Hopper, ETK 800-Series and Hirochi Sunburst (slot "Additional Modification")
+[*]A ready police configuration for each of them
 [*]Lowered arms that extend by up to 40 cm with a hydraulic cylinder, for vans and long pickups
 [*]Straps that go round bumpers and body corners and pull on them
 [*]A tether that tears open from 4.5 m to 9 m at about 10 kN to soften the stop

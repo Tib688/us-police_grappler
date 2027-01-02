@@ -185,7 +185,7 @@ def capture_slow_net():
 def full_service():
     """Catch, release, remove the net, the other driver drives off, lift the arms, fit a new net: the copy and the other driver's wheel follow each step"""
     p, tc, c, t, log = caught(); s = []; still(p, t)
-    def step(name, ok): s.append([name, bool(ok), *[x["state"] for x in both(p, c)], held(c, t)])
+    def step(name, ok): s.append([name, bool(ok), *[x["state"] for x in both(p, c)], held(c, t), reach(p), reach(c), apart(c, t)])
     step("caught", agree(p, c, "CAPTURED") and held(c, t))
     v(ST + ".releaseTether()"); step("released", agree(p, c, "TETHER_RELEASED") and held(c, t) and st(c)["integrity"] == "released")
     recover(); ok = agree(p, c, "NET_SPENT", 45); time.sleep(.5); step("removed", ok and not held(c, t))

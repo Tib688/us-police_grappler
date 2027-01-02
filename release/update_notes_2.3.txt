@@ -1,0 +1,5 @@
+First public release on this site (version 2.3).
+- Ten more police vehicles can carry the unit, each with a ready configuration
+- BeamMP: the unit, its straps and the cylinder stay the same for both players (tested in a simulation so far)
+- All sounds are new, made from real recordings
+- More detailed bolts, fittings, steel and coating
