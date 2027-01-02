@@ -275,6 +275,11 @@ local function followArms()
   for _, b in ipairs(beams.usgrappler_check) do len = len + obj:getBeamLength(b) end
   local f = clamp((len / #beams.usgrappler_check - geo.shut) / (geo.open - geo.shut), 0, 1.1)
   arm.fraction = f
+  -- angle of the arms from the triangle pivot, top of the frame, elbow
+  local ty, tz = geo.top.y - geo.pivot.y, geo.top.z - geo.pivot.z
+  local ey, ez = geo.elbow.y - geo.pivot.y + geo.slide.y * ext.pos, geo.elbow.z - geo.pivot.z + geo.slide.z * ext.pos
+  local a2, b2, d2 = ty * ty + tz * tz, ey * ey + ez * ez, (len / #beams.usgrappler_check) ^ 2 - (geo.elbow.x - geo.top.x) ^ 2
+  arm.angle = max(0, math.acos(clamp((a2 + b2 - d2) / (2 * math.sqrt(a2 * b2)), -1, 1)) - math.acos(clamp((ty * ey + tz * ez) / math.sqrt(a2 * b2), -1, 1)) * geo.ahead)
   local t = clamp((f - 0.45) / 0.45, 0, 1)
   t = t * t * (3 - 2 * t)
   if abs(t - arm.open) > 1e-5 or t == 0 then
@@ -457,7 +462,8 @@ local function startHoming()
   for i = 1, SEGS do holdPack(i, false) end
   for i = 1, 2 do holdHook(i, false) end
   holdTether(false)
-  fold.set(fold.ALL)
+  fold.set(fold.ALL, 0)
+  fold.seat(0)
   home = {t = 0}
 end
 
@@ -471,6 +477,7 @@ local function updateHoming(dt)
   elseif home.t > 0.27 then
     local k = clamp((home.t - 0.27) / 0.5, 0, 1) ^ 2
     for r = 0, ROWS - 1 do springs(beams["usgrappler_tie" .. r], max(50, k * TIE_SPRING), TIE_DAMP) end
+    fold.seat(k)
     for i = 1, SEGS do springs(beams["usgrappler_pack" .. i], max(50, k * PACK_SPRING), PACK_DAMP) end
     springs(beams.usgrappler_release, max(50, k * RELEASE_SPRING), RELEASE_DAMP)
     if k >= 1 then
@@ -705,7 +712,7 @@ local function strapsOut() return state == S.CAPTURED or state == S.CAPTURE_PEND
 local function update(dt)
   if arm.motion ~= "up" then
     if not home and (netAboard() or state == S.FAULT) then
-      fold.update(dt, arm.motion == "down" or arm.motion == "lowering" and (arm.fraction > 0.3 or fold.way < fold.ALL))
+      fold.update(dt, arm.motion == "down" or arm.motion == "lowering" and (arm.fraction > 0.3 or fold.way < fold.ALL), arm.angle)
     end
     followArms()
     if arm.locked then updateLock(dt) end
@@ -1154,12 +1161,16 @@ local function init(data)
   geo.reach = (homePos("uga4r") - geo.pivot):length()
   geo.shut = checkLength(0, 0)
   geo.open = checkLength(dropAngle(0), 0)
+  arm.angle = 0
+  -- the elbow stands ahead of the top of the frame (1) or behind it (-1)
+  geo.ahead = (geo.top.y - geo.pivot.y) * (geo.elbow.z - geo.pivot.z) > (geo.elbow.y - geo.pivot.y) * (geo.top.z - geo.pivot.z) and 1 or -1
   geo.tipSwing = data.tipSwing or 0.44
   for i = 1, SEGS do packBeams[i] = beams["usgrappler_pack" .. i] end
   initMechanism()
   extensions.load("usGrapplerFold_tib688")
   fold = extensions.usGrapplerFold_tib688
-  fold.setup(beams, ROWS)
+  fold.setup(beams, ROWS, {yoke = {"ugt" .. SEGS .. "_0", "ugt" .. SEGS .. "_1"}, pivot = "ugpvr",
+    loops = {{"ugn0_0", "ugy0", "ugy0b"}, {"ugn0_12", "ugy12", "ugy12b"}}})
   extensions.load("usGrapplerContact_tib688")
   extensions.load("usGrapplerNet_tib688")
   contact = extensions.usGrapplerContact_tib688

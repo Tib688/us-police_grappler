@@ -29,7 +29,7 @@ def export(path, prefix):
         pos, nor, uvs, idx = {}, {}, {}, {}
         for m, verts in p.items():
             ix = idx.setdefault(m, [])
-            for c, no, uv in verts: ix += [pos.setdefault(tuple(round(x, 5) for x in c), len(pos)), nor.setdefault(tuple(round(x, 3) for x in no), len(nor)), uvs.setdefault(tuple(round(x, 4) for x in uv), len(uvs))]
+            for c, no, uv in verts: ix += [pos.setdefault(tuple(round(x, 5) for x in c), len(pos)), nor.setdefault(tuple(round(x, 3) for x in no), len(nor)), uvs.setdefault(tuple(round(x, 5) for x in uv), len(uvs))]
         o.append(f'<geometry id="{n}-mesh" name="{n}"><mesh>')
         for tag, d, k, prm in (("positions", pos, 3, "XYZ"), ("normals", nor, 3, "XYZ"), ("map-0", uvs, 2, "ST")):
             o.append(f'<source id="{n}-mesh-{tag}"><float_array id="{n}-mesh-{tag}-array" count="{len(d) * k}">{" ".join(f(x) for v in d for x in v)}</float_array><technique_common><accessor source="#{n}-mesh-{tag}-array" count="{len(d)}" stride="{k}">' + "".join(f'<param name="{q}" type="float"/>' for q in prm) + "</accessor></technique_common></source>")

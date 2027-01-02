@@ -134,7 +134,7 @@ def build(model):
 
     # net -----------------------------------------------------------------------------------------
     w('        //net: a ladder of webbing. Strong in tension, limp in compression, open between the rungs')
-    w('        {"beamType":"|ANISOTROPIC","beamLongBound":5,"beamSpring":300,"beamDamp":3,"springExpansion":70000,"dampExpansion":12,"beamDeform":"FLT_MAX","beamStrength":45000,"tag":""},')
+    w('        {"beamType":"|ANISOTROPIC","beamLongBound":5,"beamSpring":50,"beamDamp":2,"springExpansion":70000,"dampExpansion":12,"beamDeform":"FLT_MAX","beamStrength":45000,"tag":""},')
     def strap(a, b, rest):   # slack at the packed position where the real strap is longer
         w(f'        ["{a}","{b}",{{"beamPrecompression":{rest / dist(P[a], P[b]):.3f}}}],')
     for r in range(G.ROWS):
@@ -158,6 +158,12 @@ def build(model):
         if r == G.ROWS - 1: rown += [("ugcr", False), ("ugcl", True)]
         for a, left in rown:
             for b in ("uga9r", "uga9l", "uga2", "uga3l" if left else "uga3r"): w(f'        ["{a}","{b}"],')
+    w('        //seats: the guides lie almost in one plane, so a folded strap could settle in front of the tray instead of in it. These beams to a node behind it decide')
+    w('        {"beamSpring":0,"beamDamp":0},')
+    for r in range(G.ROWS):
+        w(f'        {{"tag":"usgrappler_seat{r}"}},')
+        for c in range(G.COLS): w(f'        ["ugn{r}_{c}","uga7{"l" if c > G.MID else "r"}"],')
+    w('        {"tag":""},')
     w('        //pull-out cables from the arm tips')
     w('        {"beamType":"|ANISOTROPIC","beamLongBound":20,"beamSpring":0,"beamDamp":0,"springExpansion":5000,"dampExpansion":14,"tag":"usgrappler_cord"},')
     w('        ["ugcr","uga4r"],["ugcl","uga4l"],')

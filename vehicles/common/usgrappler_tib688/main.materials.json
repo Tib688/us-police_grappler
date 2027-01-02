@@ -1,7 +1,7 @@
 {
-  "usgrappler_tib688_black": {
-    "name": "usgrappler_tib688_black",
-    "mapTo": "usgrappler_tib688_black",
+  "usgrappler_tib688_unit": {
+    "name": "usgrappler_tib688_unit",
+    "mapTo": "usgrappler_tib688_unit",
     "class": "Material",
     "version": 1.5,
     "materialTag0": "beamng",
@@ -10,31 +10,17 @@
     "translucentBlendOp": "None",
     "Stages": [
       {
-        "baseColorMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_powder_b.color.png",
-        "normalMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_powder_n.normal.png",
-        "roughnessMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_powder_r.data.png",
-        "metallicMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_powder_m.data.png"
-      },
-      {},
-      {},
-      {}
-    ]
-  },
-  "usgrappler_tib688_worn": {
-    "name": "usgrappler_tib688_worn",
-    "mapTo": "usgrappler_tib688_worn",
-    "class": "Material",
-    "version": 1.5,
-    "materialTag0": "beamng",
-    "materialTag1": "vehicle",
-    "dynamicCubemap": true,
-    "translucentBlendOp": "None",
-    "Stages": [
-      {
-        "baseColorMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_worn_b.color.png",
-        "normalMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_powder_n.normal.png",
-        "roughnessMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_worn_r.data.png",
-        "metallicMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_worn_m.data.png"
+        "baseColorMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_unit_b.color.png",
+        "normalMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_unit_n.normal.png",
+        "roughnessMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_unit_r.data.png",
+        "metallicMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_unit_m.data.png",
+        "ambientOcclusionMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_unit_ao.data.png",
+        "detailNormalMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_powder_n.normal.png",
+        "detailNormalMapStrength": 0.45,
+        "detailScale": [
+          34,
+          34
+        ]
       },
       {},
       {},
@@ -155,32 +141,6 @@
       {}
     ]
   },
-  "usgrappler_tib688_plastic": {
-    "name": "usgrappler_tib688_plastic",
-    "mapTo": "usgrappler_tib688_plastic",
-    "class": "Material",
-    "version": 1.5,
-    "materialTag0": "beamng",
-    "materialTag1": "vehicle",
-    "dynamicCubemap": true,
-    "translucentBlendOp": "None",
-    "Stages": [
-      {
-        "baseColorFactor": [
-          0.022,
-          0.022,
-          0.024,
-          1
-        ],
-        "normalMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_powder_n.normal.png",
-        "roughnessFactor": 0.55,
-        "metallicFactor": 0.0
-      },
-      {},
-      {},
-      {}
-    ]
-  },
   "usgrappler_tib688_net": {
     "name": "usgrappler_tib688_net",
     "mapTo": "usgrappler_tib688_net",
@@ -196,7 +156,8 @@
         "baseColorMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_net_b.color.png",
         "normalMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_web_n.normal.png",
         "roughnessMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_web_r.data.png",
-        "metallicFactor": 0.0
+        "metallicFactor": 0.0,
+        "ambientOcclusionMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_web_ao.data.png"
       },
       {},
       {},
@@ -218,7 +179,8 @@
         "baseColorMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_tether_b.color.png",
         "normalMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_web_n.normal.png",
         "roughnessMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_web_r.data.png",
-        "metallicFactor": 0.0
+        "metallicFactor": 0.0,
+        "ambientOcclusionMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_web_ao.data.png"
       },
       {},
       {},
@@ -240,7 +202,8 @@
         "baseColorMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_red_b.color.png",
         "normalMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_web_n.normal.png",
         "roughnessMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_web_r.data.png",
-        "metallicFactor": 0.0
+        "metallicFactor": 0.0,
+        "ambientOcclusionMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_web_ao.data.png"
       },
       {},
       {},

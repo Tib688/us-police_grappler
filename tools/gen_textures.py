@@ -78,35 +78,25 @@ def steel(n=1024):
     save("steel_b.color.png", c)
 
 
-def worn(n=512):
-    """Edges where the paint has gone: dark bare steel, rubbed bright, rust beginning in places."""
-    s, rub, rust = noise(n, 6), np.clip(.5 + .35 * noise(n, 40), 0, 1), spots(n, 26, .07)
-    c = blend(rgb((.15, .15, .155), 1 + .06 * s), rgb((.42, .42, .43), 1 + .05 * s), rub * .35); save("worn_b.color.png", blend(c, rgb((.25, .125, .06), 1 + .15 * s), rust * .3))
-    save("worn_r.data.png", .46 - .12 * rub + .06 * s + .3 * rust); save("worn_m.data.png", .8 - .7 * rust)
-
-
 def chrome(n=256):
     """Ground and polished rods: very fine lines along the rod, a film of oil and dust."""
     f = lines(n, 160, 120, .3, math.pi / 2); film = np.clip(.5 + .4 * noise(n, 60), 0, 1)
     save("chrome_b.color.png", rgb((1, 1, 1.01), .66 - .05 * f - .07 * film)); save("chrome_r.data.png", .15 + .10 * f + .13 * film)
 
 
-def webbing():
-    n = 512; y, x = np.mgrid[0:n, 0:n] / n
-    warp = 20; weft = 24
-    col = np.floor(x * warp); u = (x * warp) % 1; v = (y * weft + .5 * (col % 2)) % 1
-    yarn = np.sqrt(np.maximum(0, 1 - (2 * u - 1) ** 2)); h = yarn * (.55 + .45 * np.sin(math.pi * v) ** .6)      # yarns along the strap, passing over and under
-    edge = np.minimum(x, 1 - x); h = h * np.clip(edge / .03, .25, 1)
-    f = noise(n, 3); shade = .55 + .45 * h + .05 * f
-    save("web_n.normal.png", normal(h + .05 * f, 2.2))
-    save("web_r.data.png", .88 - .12 * h)
-    dirt = noise(n, 90)
-    k = .175 * shade + .01 * np.maximum(0, dirt)
-    save("net_b.color.png", np.stack([k, k, k * 1.04], 2))
-    base = np.array([.93, .74, .07]); t = shade[..., None] * base * (1 - .05 * np.maximum(0, dirt))[..., None]
-    stripe = (np.abs(edge - .13) < .018)[..., None]
-    save("tether_b.color.png", np.where(stripe, t * .35, t))
-    save("red_b.color.png", shade[..., None] * np.array([.74, .05, .05]))
+def webbing(n=1024):
+    """Heavy polyester webbing, one strap width across: twill of paired yarns made of fibres, sewn-in edges, fuzz and road dust."""
+    y, x = np.mgrid[0:n, 0:n] / n; warp, weft = 26, 20
+    col = np.floor(x * warp); u = (x * warp) % 1; v = (y * weft + .25 * (col % 4)) % 1                         # each yarn passes a quarter further on: diagonal ribs
+    yarn = np.sqrt(np.maximum(0, 1 - (2 * u - 1) ** 2)); lift = np.clip(np.sin(math.pi * v), 0, 1) ** .5; h = yarn * (.42 + .58 * lift)
+    fibre = np.sin((u * 7 + .9 * np.sin(math.pi * v)) * 2 * math.pi) * yarn; edge = np.minimum(x, 1 - x)
+    hem = np.clip(edge / .022, 0, 1); h = h * (.35 + .65 * hem) + .05 * fibre; f = noise(n, 3); fuzz = lines(n, 420, 46, .5)
+    shade = .46 + .50 * np.clip(h, 0, 1) + .04 * f; dust = np.clip(.30 + .22 * noise(n, 190) + .16 * noise(n, 40), 0, 1) * (1 - .6 * np.clip(h, 0, 1))      # dust settles between the yarns
+    save("web_n.normal.png", normal(h + .035 * f + .10 * fuzz, 4.2)); save("web_r.data.png", np.clip(.90 - .16 * np.clip(h, 0, 1) + .06 * dust, 0, 1))
+    save("web_ao.data.png", np.clip(.45 + .62 * np.clip(h, 0, 1), 0, 1))
+    k = .150 * shade + .030 * fuzz; net = np.stack([k, k, k * 1.05], 2); save("net_b.color.png", blend(net, np.broadcast_to(np.array([.36, .325, .28]), net.shape), .34 * dust))
+    base = np.array([.90, .69, .055]); t = shade[..., None] * 1.05 * base + .05 * fuzz[..., None]; stripe = ((np.abs(edge - .13) < .020))[..., None]
+    t = np.where(stripe, t * .22, t); save("tether_b.color.png", blend(t, np.broadcast_to(np.array([.33, .28, .20]), t.shape), .42 * dust)); save("red_b.color.png", blend(shade[..., None] * np.array([.74, .045, .04]), np.broadcast_to(np.array([.35, .22, .18]), t.shape), .25 * dust))
 
 
 def perforated(w=128, h=256):
@@ -116,15 +106,13 @@ def perforated(w=128, h=256):
     save("perf_o.data.png", np.clip((d - 51) / 1.5 + .5, 0, 1))
 
 
-def stitch(n=256):
-    """Zigzag box stitching, drawn as thread on a cut-out."""
-    y, x = np.mgrid[0:n, 0:n] / n; d = np.full((n, n), 1e9); thread = np.zeros((n, n))
-    for i in range(5):
-        cx = .14 + .18 * i; z = np.abs(((y * 7) % 1) - .5) * 2 * .11 - .055
-        e = np.abs(x - cx - z); d = np.minimum(d, e)
-    run = (np.minimum(y, 1 - y) > .05)
-    save("stitch_o.data.png", np.where(run, np.clip((.017 - d) * 90 + .5, 0, 1), 0))
-    k = .80 + .10 * np.sin(y * 190) ; save("stitch_b.color.png", np.stack([k, k, k * .96], 2))
+def stitch(n=512):
+    """Rows of W stitches: single thread lengths with a twist, drawn on a cut-out."""
+    y, x = np.mgrid[0:n, 0:n] / n; d = np.full((n, n), 1e9); ph = ((y * 7) % 1)
+    for i in range(5): d = np.minimum(d, np.abs(x - (.14 + .18 * i) - (np.abs(ph - .5) * 2 * .11 - .055)))
+    run = (np.minimum(y, 1 - y) > .05) & (np.minimum(np.abs(ph - .5), np.minimum(ph, 1 - ph)) > .025)
+    save("stitch_o.data.png", np.where(run, np.clip((.0165 - d) * 130 + .5, 0, 1), 0))
+    k = (.84 - .34 * np.clip(d / .0165, 0, 1) ** 2) * (1 + .10 * np.sin(y * 620 + x * 500)) ; k = k * (1 - .10 * np.clip(noise(n, 80), 0, 2)); save("stitch_b.color.png", np.stack([k, k * .985, k * .94], 2))
 
 
 def labels():
@@ -142,7 +130,7 @@ def labels():
     me = bpy.data.meshes.new("tri"); me.from_pydata([(.28, .74, .05), (.58, .74, .05), (.43, .97, .05)], [], [(0, 1, 2)]); me.materials.append(mat(K)); sc.collection.objects.link(bpy.data.objects.new("tri", me)); text("!", .43, .755, .2, Y, "CENTER")
     for i, s in enumerate(("ARMS DROP WITHOUT NOTICE.", "STAND CLEAR OF THE FRONT.", "FIT SAFETY PINS FOR SERVICE.")): text(s, .09, .52 - .17 * i, .118, K)
     rect(2, 0, 4, 1, (.45, .45, .47)); rect(2.05, .05, 3.95, .95, (.03, .03, .035), .01)
-    for i, s in enumerate(("TIRE NET BUMPER UNIT", "MODEL  TNB-1      MASS  82 kg", "SINGLE-USE NET", "SERIAL  TIB688-0002")): text(s, 2.15, .74 - .2 * i, .115 if i else .15, W)
+    for i, s in enumerate(("TIRE NET BUMPER UNIT", "MODEL  TNB-1      MASS  91 kg", "SINGLE-USE NET", "SERIAL  TIB688-0002")): text(s, 2.15, .74 - .2 * i, .115 if i else .15, W)
     cam = bpy.data.objects.new("c", bpy.data.cameras.new("c")); cam.data.type = "ORTHO"; cam.data.ortho_scale = 4; cam.location = (2, .5, 5); sc.collection.objects.link(cam); sc.camera = cam
     sc.render.engine = "BLENDER_EEVEE"; sc.render.resolution_x, sc.render.resolution_y = 1024, 256; sc.view_settings.view_transform = "Standard"; sc.render.image_settings.file_format = "PNG"; sc.render.image_settings.color_mode = "RGB"
     sc.render.filepath = os.path.join(OUT, P + "label_b.color.png"); bpy.ops.render.render(write_still=True)
@@ -150,5 +138,5 @@ def labels():
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    powder(); steel(); worn(); chrome(); webbing(); perforated(); stitch(); labels()
+    powder(); steel(); chrome(); webbing(); perforated(); stitch(); labels()
     print("TEXTURES", sorted(f for f in os.listdir(OUT) if f.endswith(".png")))

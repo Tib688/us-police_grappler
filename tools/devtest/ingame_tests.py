@@ -292,7 +292,7 @@ def fold_cycles():
     for _ in range(7):
         v(ST + ".deploy()"); s = wait(lambda q: q["state"] in ("DEPLOYED", "FAULT"), 3.5); time.sleep(.6); e = net_edge()
         if s["state"] != "DEPLOYED" or not spread(e): return False, {"cycle": len(off), **short(s), "net": e, "furthest_cm": off}
-        v(ST + ".raise()"); wait(lambda q: q["state"] in ("ARMED", "FAULT"), 9); off.append(ask("""(function() local m,w=beamstate.nodeNameMap,0 local function P(n) return vec3(obj:getNodePosition(m[n])) end local function H(n) return vec3(v.data.nodes[m[n]].pos) end
+        v(ST + ".raise()"); wait(lambda q: q["state"] in ("ARMED", "FAULT"), 9); off.append(ask("""(function() local m,w=beamstate.nodeNameMap,0 local function P(n) return vec3(obj:getNodePosition(m[n])) end local function H(n) local q=v.data.nodes[m[n]] return q.packX and vec3(q.packX,q.packY,q.packZ) or vec3(q.pos) end
 local function frame(G) local o=G("ugpvr") local x=(G("ugpvl")-o):normalized() local y=x:cross(G("ugf3r")-o):normalized() return o,x,y,y:cross(x) end local o,x,y,z=frame(P) local p,a,b,c=frame(H)
 for n in pairs(m) do if n:find("^ug[nty]") then local d,e=P(n)-o,H(n)-p w=math.max(w,(vec3(d:dot(x),d:dot(y),d:dot(z))-vec3(e:dot(a),e:dot(b),e:dot(c))):length()) end end return w*100 end)()"""))
     return max(off) < 4, {"furthest_cm": [round(x, 1) for x in off]}

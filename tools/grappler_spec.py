@@ -103,7 +103,7 @@ def net_open(r, c):
 
 def net_packed(r, c):
     """Packed behind the front plate: the rungs side by side on the tray, their ends folded in."""
-    return (math.copysign((0, .11, .22, .30, .35, .385, .41)[abs(c - MID)], c - MID), PY + PACK_Y, PZ + PACK_S + PACK_PITCH * r)
+    return (math.copysign((0, .11, .22, .285, .32, .345, .365)[abs(c - MID)], c - MID), PY + PACK_Y, PZ + PACK_S + PACK_PITCH * r)
 
 
 # ---- tether ------------------------------------------------------------------------------------
@@ -189,7 +189,7 @@ def webbing():
     w = {f"ugn{r}_{c}": (net_packed(r, c), net_open(r, c)) for r in range(ROWS) for c in range(COLS)}
     for e, sx in ((0, -1), (END, 1)):
         corner = rot(net_open(0, e), DROP_DEG)
-        for q, f, home in (("", 1 / 3, (sx * .17, PY + .030, .545)), ("b", 2 / 3, (sx * .31, PY - .005, .490))): w[f"ugy{e}{q}"] = (home, rot(lerp(YOKE, corner, f), -DROP_DEG))
+        for q, f in (("", 1 / 3), ("b", 2 / 3)): w[f"ugy{e}{q}"] = (lerp(YOKE, net_packed(0, e), f), rot(lerp(YOKE, corner, f), -DROP_DEG))
     for lo, e, sx in (("r", 0, -1), ("l", END, 1)):
         (a, b, c), (x, y, z) = w[f"ugn{ROWS-1}_{e}"]
         w["ugc" + lo] = ((a, b + .004, c + .03), (x + sx * HOOK_AT[0], y, z + HOOK_AT[1]))
@@ -236,7 +236,7 @@ def flexbodies():
                 f.append((f"net_side{r}_{e}", [f"ugn{a}_{c}" for a in (r, r + 1) for c in (e, i)]))
     for e, i in ((0, 1), (END, END - 1)):
         f.append((f"net_tail{e}", [f"ugt{SEGS}_0", f"ugt{SEGS}_1", f"ugy{e}", f"ugy{e}b", f"ugn0_{MID}", f"ugn1_{e}"]))
-        f.append((f"net_loop{e}", [f"ugy{e}", f"ugy{e}b", f"ugn0_{e}", f"ugn0_{i}", f"ugn1_{e}"]))
+        f.append((f"net_loop{e}", [f"ugy{e}", f"ugy{e}b", f"ugn0_{e}", f"ugn0_{MID}", f"ugn1_{e}"]))
     for i in range(SEGS):
         f.append((f"tether{i}", [f"ugt{j}_{k}" for j in (i, i + 1) for k in (0, 1)]))
     return f

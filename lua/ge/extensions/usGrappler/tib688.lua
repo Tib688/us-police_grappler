@@ -238,7 +238,8 @@ local function showMeshes(id, straps, thread, pins, docked, hooked)
     if kind == "pack" then on = straps and row < docked
     elseif kind == "cord" then on = straps and hooked
     elseif kind == "side" then on = straps and row + 1 >= docked
-    elseif kind == "tail" or kind == "loop" then on = straps and docked < 6
+    elseif kind == "tail" then on = straps
+    elseif kind == "loop" then on = straps and docked < 6      -- its end lies under the folded layers
     elseif kind then on = straps and row >= docked
     elseif mesh:find("^usgrappler_cord") then on = not (straps and hooked)
     elseif mesh:find("^usgrappler_tether") then on = straps

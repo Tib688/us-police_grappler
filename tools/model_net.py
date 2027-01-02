@@ -70,13 +70,12 @@ def build_net():
                 decal(f"Net_SideTag{r}_{sd}", f"net_side{r}_{e}", C, "label", a.lerp(b, .5) + Y * (T * .62), V((1, 0, 0)), Z, .030, .015, (0, 0, .5, 1)) if r == 2 and e == 0 else None
         if lead:
             for c in range(2, G.COLS - 3): clip(f"Net_Clip_{c}", f"net_rung{r}", n(r, c).lerp(n(r, c + 1), .5), V((1, 0, 0)), Z, w, t)
-    for e, sx in ((0, -1), (G.END, 1)):        # rear loops: from the ring at the end of the tether to the rear corners
-        sd = "R" if e == 0 else "L"; a = V(G.YOKE); m, b, c = N[f"ugy{e}"], N[f"ugy{e}b"], n(0, e); d = (c - a).normalized(); s1 = d.cross(Y).normalized(); s1 = s1 if s1.z > 0 else -s1
-        L = (c - a).length; k = G.TAIL / L; s0 = (Y - d * Y.dot(d)).normalized()
-        path(f"Net_RearLoop_{sd}", f"net_tail{e}", "net", [a + d * .006, a.lerp(m, .35), a.lerp(m, .8), m, b], [s0, (s0 * .75 + s1 * .5), (s0 * .25 + s1), s1, s1], sub=3, scale=k)
-        path(f"Net_RearLoopEnd_{sd}", f"net_loop{e}", "net", [b - d * .006, c], s1, sub=5, v0=.2, scale=k)
-        box_stitch(f"Net_RearStitch_{sd}", f"net_loop{e}", b.lerp(c, .72), d, s1, .072, W * .8, T * .75)
-        box_stitch(f"Net_YokeStitch_{sd}", f"net_tail{e}", a.lerp(m, .9), d, s1, .060, W * .8, T * .62)
+    for e, sx in ((0, -1), (G.END, 1)):        # rear loops: webbing folded double along its length and sewn, so it is narrow and round
+        sd = "R" if e == 0 else "L"; a = V(G.YOKE); m, b, c = N[f"ugy{e}"], N[f"ugy{e}b"], n(0, e); d = (c - a).normalized(); s1 = d.cross(Y).normalized(); nn = d.cross(s1)
+        k = G.TAIL / (c - a).length
+        for name, mesh, p, q in ((f"Net_RearLoop_{sd}", f"net_tail{e}", a + d * .012, b), (f"Net_RearLoopEnd_{sd}", f"net_loop{e}", b, c - d * .010)):
+            path(name, mesh, "net", [p, (p + q) / 2, q], s1, .021, .0085, 6, scale=k)
+            for s in (-1, 1): sweep(f"{name}_Seam{s}", mesh, C, "thread", [p.lerp(q, h / 24) + s1 * (s * .0062) + nn * (.0046 if h % 2 else .0036) for h in range(25)], .0006, 4)
     a = V(G.YOKE)
     for f, rr in ((0, .0042),): ring("Net_YokeRing", "net_tail0", C, a + V((0, 0, -.004)), (1, 0, 0), .031, rr, .52, "steel", up=(0, 1, 0))
 
