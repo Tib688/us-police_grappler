@@ -94,6 +94,7 @@ local attempts, latchTimer, offerTimer = 0, 0, 0
 local measured = {tension = 0, peak = 0, payout = 0, distance = 0, speed = 0, now = 0}
 local progress = 0                    -- 0..1 of a running recovery or net change
 local home                            -- timer while straps are put back in the tray
+local STRAY = 30 -- m, a hidden strap point further away than this is put back
 local webbingGone, packed = false, true -- strap taken away / straps lie folded in the tray
 local damage                          -- text of a broken part, cleared by a vehicle reset only
 local meshesShown
@@ -811,7 +812,14 @@ local function leaveNet()
   target, webbingGone, netLeft = nil, true, true
 end
 
+local strayTimer = 0
 local function updateService(dt)
+  -- a used net squeezed out between two cars can be thrown away. It is hidden then, but would stretch the vehicle over kilometres
+  strayTimer = strayTimer + dt
+  if strayTimer > 1 then
+    strayTimer = 0
+    if webbingGone and not packed and not home then packWebbing(STRAY) end
+  end
   if webbingGone and not packed and not home and arm.motion == "up" and speed() < 0.3 then startHoming() end
   if isCopy() then return end
   if state == S.TETHER_RELEASED then

@@ -275,6 +275,16 @@ def service_cycle():
 
 
 @case
+def stray_net():
+    """Used net thrown 300 m away (by the test): it is put back, and a new net can be fitted"""
+    far = "(function() local m,o=0,obj:getNodePosition(beamstate.nodeNameMap.ugpvr) for r=0,5 do for c=0,12 do m=math.max(m,(obj:getNodePosition(beamstate.nodeNameMap['ugn'..r..'_'..c])-o):length()) end end return m end)()"
+    tid, s, line = capture(); still(tid); do("releaseTether"); recover(); a = wait(lambda q: q["state"] == "NET_SPENT", 20)
+    v("for r=0,5 do for c=0,12 do local n=beamstate.nodeNameMap['ugn'..r..'_'..c] obj:setNodePosition(n,obj:getNodePosition(n)+vec3(300,0,50)) end end"); time.sleep(.15); thrown = ask(far); time.sleep(3); back = ask(far)
+    v(ST + ".raise()"); wait(lambda q: q["motion"] == "up", 9); v(ST + ".installNet()"); b = wait(lambda q: q["state"] == "STOWED", 45); home = ask(far)
+    return a["state"] == "NET_SPENT" and thrown > 100 and back < 35 and b["state"] == "STOWED" and home < 1.2, {"caught": s["state"], "thrown_m": thrown, "after_3_s_m": back, "end": b["state"], "home_m": home}
+
+
+@case
 def fold_cycles():
     """Unused net folded back and dropped again 7 times: it opens every time, and no strap is left outside the tray"""
     police(); do("toggleArmed"); off = []

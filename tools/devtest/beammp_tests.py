@@ -182,9 +182,13 @@ def capture_slow_net():
 
 
 @case
-def full_service():
+def full_service(onto=False):
     """Catch, release, remove the net, the other driver drives off, lift the arms, fit a new net: the copy and the other driver's wheel follow each step"""
-    p, tc, c, t, log = caught(); s = []; still(p, t)
+    p, tc, c, t, log = caught(); s = []
+    if onto:   # the truck drives up until the caught car stands over its lowered arms
+        v("input.event('parkingbrake',0,2) input.event('brake',0,2) controller.mainController.setGearboxMode('arcade') input.event('throttle',.45,2)", p); end = time.time() + 12
+        while time.time() < end and apart(c, t) > 5.1: time.sleep(.1)
+    still(p, t); time.sleep(1)
     def step(name, ok): s.append([name, bool(ok), *[x["state"] for x in both(p, c)], held(c, t), reach(p), reach(c), apart(c, t)])
     step("caught", agree(p, c, "CAPTURED") and held(c, t))
     v(ST + ".releaseTether()"); step("released", agree(p, c, "TETHER_RELEASED") and held(c, t) and st(c)["integrity"] == "released")
@@ -204,6 +208,12 @@ def full_service():
     v(ST + ".raise()"); wait(lambda x: x["motion"] == "up", 9); q = wait(lambda x: x["motion"] == "up", 5, c); step("arms up", q["motion"] == "up")
     v(ST + ".installNet()"); ok = agree(p, c, "STOWED", 45); far = [reach(p), reach(c)]; step("new net", ok and st(c)["net"] == "new" and abs(far[0] - far[1]) < .1)
     return all(x[1] for x in s), {"steps": s, "apart_before_m": near, "net_reach_m": far, "net": count()}
+
+
+@case
+def full_service_on_arms():
+    """The same with the caught car standing over the lowered arms: the officer has to back out first"""
+    return full_service(onto=True)
 
 
 @case
