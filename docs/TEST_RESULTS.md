@@ -162,13 +162,13 @@ Seen in 2 of 8 tries of `destroy_during_capture`. The mod's own state was right 
 
 ## Versions compared
 
-| | Version 1 | Version 2.0 | Version 2.2 (2.1 the same, without BeamMP) |
-|---|---|---|---|
-| Look | ![v1](images/before_v1_pickup.jpg) | ![v2.0](images/after_v2_pickup.jpg) | ![v2.1](images/after_v21_pickup.jpg) |
-| Arms | Timer and easing curve | Gravity, gas struts, stops | The same, braced and held down; extend by 40 cm |
-| What can be caught | Any wheel near the net, also front wheels | Rear wheels only, confirmed by the engine's couplers | as 2.0 |
-| Tether | 5 springs, force estimated, strap drawn separately | 14 segments that tear open, force measured | 26 segments, goes round bodywork |
-| Used net | Reusable after seconds | Never reusable; 30 s removal, 300 s new net | as 2.0 |
-| Nodes / beams / mass | 61 / 416 / 84.5 kg | 112 / 665 / 81.9 kg | 180 / 1106 / 90.7 kg |
-| Controls, panel, sounds | 4 actions, none, none | 7 actions, panel, 10 sounds | 8 actions, panel, 11 sounds |
-| In-game test cases | none | 40 | 50 |
+| | Version 1 | Version 2.0 | Version 2.2 (2.1 the same, without BeamMP) | Version 2.3 |
+|---|---|---|---|---|
+| Look | ![v1](images/before_v1_pickup.jpg) | ![v2.0](images/after_v2_pickup.jpg) | ![v2.1](images/after_v21_pickup.jpg) | ![v2.3](images/stowed_tahoe.jpg) |
+| Arms | Timer and easing curve | Gravity, gas struts, stops | The same, braced and held down; extend by 40 cm | The same |
+| What can be caught | Any wheel near the net, also front wheels | Rear wheels only, confirmed by the engine's couplers | as 2.0 | as 2.0 |
+| Tether | 5 springs, force estimated, strap drawn separately | 14 segments that tear open, force measured | 26 segments, goes round bodywork | The same |
+| Used net | Reusable after seconds | Never reusable; 30 s removal, 300 s new net | as 2.0 | as 2.0 |
+| Nodes / beams / mass | 61 / 416 / 84.5 kg | 112 / 665 / 81.9 kg | 180 / 1106 / 90.7 kg | 180 / 1192 / not measured again |
+| Controls, panel, sounds | 4 actions, none, none | 7 actions, panel, 10 sounds | 8 actions, panel, 11 sounds | 8 actions, panel, 11 new sounds |
+| In-game test cases | none | 40 | 50 | see above |

@@ -57,7 +57,7 @@ This project is not connected with the manufacturer. The mod carries no brand na
 | Width | 2 in | S29 | low | reported | 5 cm |
 | Thickness | Not published | none | n/a | **unknown** | 4.5 mm, 10 mm at the doubled edge |
 | Rungs | Six, about 52 in (1.32 m) | S29; photo shows 6 to 7 | low to medium | reported | 6 rungs, 1.32 m |
-| Side straps | About 5 ft (1.5 m) | S29 | low | reported | 0.90 m along the rungs plus 0.60 m rear loops |
+| Side straps | About 5 ft (1.5 m) | S29 | low | reported | 0.90 m along the rungs plus 0.74 m rear loops, 1.64 m in all: longer than reported, so that the loops reach the yoke in a straight line |
 | Strength | 20,000 lb strap, 40,000 lb doubled | S29 | low | reported | 45 kN per strap beam: a game value, lower than the quoted figure |
 | Front edge | Doubled, bound with metal clips, rings at the corners | S02 | medium | confirmed | Same |
 | Stitching | White W pattern near the rung ends | S02 | high | confirmed | Same |

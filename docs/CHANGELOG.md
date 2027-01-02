@@ -8,7 +8,9 @@
 - **Net torn off seconds after a catch.** Small position corrections counted as a pull or as a lost grip. The net now takes hold again and only comes off after 2.5 s without contact.
 - **Cylinder stuttering, its sound starting over and over.** Copies now follow the real cylinder instead of judging for themselves, and get its position four times a second while it moves.
 - **Straps of different length on each PC.** Copies take over the strap length of the real unit.
-
+- **Straps on the road while the arms go up.** The net is now led back into the tray rung by rung as the arms rise, and folds into layers there. Nothing touches the ground any more.
+- **Twisted straps when deployed.** Net, side straps and rear loops lie flat.
+- **Arm tip broken when raising the arms after a catch** (never released, found in testing the new folding): the folding only takes hold of a net that is on board.
 - **Used net thrown far away.** Squeezed out between two cars, the hidden used net could end up kilometres away. It is put back within a second.
 
 ### Added
@@ -24,7 +26,10 @@
 ### Changed
 
 - **All eleven sounds are new**, built from real recordings in the public domain. Sources: [SOUND_SOURCES](SOUND_SOURCES.md).
-- **Hardware and textures**: nuts with threads, spring washers, hex sockets, hydraulic fittings and tie rods; zinc, bare steel, scratches, chips and dust.
+- **The whole unit is modelled again from scratch** in Blender: frame, grille, net bay, release, pins, arms, cylinder, tray, tips, struts, net and straps. Rounded edges, weld beads,
+  real hole patterns, nuts and washers, hydraulic fittings. No floating parts left (checked by `tools/check_model.py`).
+- **New textures**: one large texture set baked for all steel parts, with wear on the edges, dirt in the corners, scratches and zinc; woven straps with visible twill and stitching.
+- The ZIP grew to about 41 MB because of them.
 
 ## 2.2.1
 

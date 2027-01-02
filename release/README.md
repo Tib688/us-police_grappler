@@ -1,7 +1,7 @@
 # Publier le mod sur le site BeamNG
 
 **À savoir depuis la 2.3 :** le mod ne sert qu'avec le Tahoe et l'Explorer d'autres auteurs. Je n'ai pas vérifié si BeamNG accepte un mod qui dépend de
-mods absents de son site, ni si leurs auteurs sont d'accord. Les captures de `screenshots/` montrent encore les anciens véhicules.
+mods absents de son site, ni si leurs auteurs sont d'accord.
 
 Rien n'a été envoyé. Ce dossier contient tout ce que le formulaire demande ; l'envoi se fait avec ton compte.
 

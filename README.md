@@ -4,8 +4,8 @@ A front bumper unit modelled on the real US police tire-net bumper. Two arms dro
 them. The net catches one rear tire of the car ahead, winds itself around the wheel and locks it, and a tear-open tether slows both
 vehicles down. Everything is simulated: arms, net and tether are physical parts, not animations.
 
-![Deployed](docs/images/deployed_pickup.jpg)
-![Arms extended](docs/images/extended_pickup.jpg)
+![Deployed](docs/images/deployed_tahoe.jpg)
+![Arms up](docs/images/stowed_explorer.jpg)
 ![Caught wheel](docs/images/caught_wheel.jpg)
 
 Unofficial. No maker's name or logo is used, and no manufacturer is involved. Built and tested on BeamNG.drive 0.41.0.0.

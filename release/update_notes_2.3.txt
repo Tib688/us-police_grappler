@@ -3,4 +3,5 @@ First public release on this site (version 2.3).
 - Works with every livery: pick the car, then click "Equip" at the top of the screen
 - BeamMP: the unit, its straps and the cylinder stay the same for both players (tested in a simulation so far)
 - All sounds are new, made from real recordings
-- More detailed bolts, fittings, steel and coating
+- The whole unit is modelled again, with new detailed textures
+- Straps lie flat and no longer drag on the road when the arms go up

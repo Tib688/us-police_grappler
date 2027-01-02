@@ -6,7 +6,7 @@ Project: [`art/blender/usgrappler_tib688.blend`](../art/blender/usgrappler_tib68
 
 ## Contents
 
-531 objects, about 65,300 triangles, 71 exported meshes, real metres, front of the truck towards -Y.
+894 objects, about 157,000 triangles, 79 exported meshes, real metres, front of the truck towards -Y.
 
 | Collection | Holds |
 |---|---|
@@ -25,8 +25,10 @@ COLLISION and LOD stay in the Blender project. BeamNG takes collision from the J
 
 The project is generated, so there are two ways to work:
 
-- **Change the design**: edit `tools/grappler_spec.py` or `tools/build_model.py`, then
-  `blender -b --python tools/build_model.py -- --render`. This overwrites the .blend and the .dae.
+- **Change the design**: edit `tools/grappler_spec.py` (dimensions), `tools/model_unit.py` (steel) or `tools/model_net.py` (net), then
+  `blender -b --python tools/build_model.py -- --bake 4096 --render`. This overwrites the .blend, the .dae and the baked textures.
+  Without `--bake` the textures stay, which is enough as long as no steel part changes.
+- **Check it**: `blender -b art/blender/usgrappler_tib688.blend --python tools/check_model.py` lists parts that touch nothing.
 - **Change it by hand**: edit the .blend, save, then `blender -b art/blender/usgrappler_tib688.blend --python tools/export_dae.py`.
   Do not run `build_model.py` afterwards, it would replace your work.
 
@@ -34,12 +36,13 @@ Each object carries a property `bng_mesh`: the name of the game mesh it is merge
 
 ## Materials
 
-Powder coat, zinc, bare steel, webbing, tether, red flag, label. Textures come from `tools/gen_textures.py`: colour, normal
-and roughness/opacity, power-of-two sizes. Steel uses a metallic workflow. Colours and wear were judged by eye against public photos.
-No maker's name, logo or serial plate is reproduced.
+- **Steel**: all steel parts share one texture set, baked in Blender from procedural materials (powder coat, zinc, bare steel, welds, rubber). Colour and normals are 4096 x 4096,
+  roughness, metal and shading 2048 x 2048, about 1.2 pixels per millimetre. The game adds a fine grain on top.
+- **Webbing, stitching, tether, label**: tiling textures from `tools/gen_textures.py`.
+- Colours and wear were judged by eye against public photos. No maker's name, logo or serial plate is reproduced.
 
 ## What is estimated
 
 Overall proportions come from scaling photos on the reported 52 in rung (about 10 % uncertainty). Plate thickness, bolt sizes,
-the inside of the net bay, the latch and the strut mounts are plausible guesses. The guide tubes and the
+bend radii, weld sizes, the inside of the net bay, the latch and the strut mounts are plausible guesses. The guide tubes and the
 hydraulic cylinder are not copied from anything: no real unit with them was found. See [REAL_WORLD_RESEARCH.md](REAL_WORLD_RESEARCH.md).

@@ -16,7 +16,7 @@ local STORED, EXTENDED = 4.55, 9.1   -- m, reported 15 ft stitched and 30 ft ext
 local LATCH_SPRING, LATCH_DAMP = 160000, 250
 local TIE_SPRING, TIE_DAMP = 4000, 8
 local PACK_SPRING, PACK_DAMP = 3000, 6
-local PACK_OFF = 0.03                 -- m a folded strap node may be away from its place
+local PACK_OFF = 0.06                 -- m a folded strap node may be away from its place. The tray is about 11 cm deep, a strap in front of it is 8 cm or more off
 local HOOK_SPRING, HOOK_DAMP = 20000, 14
 local RELEASE_SPRING, RELEASE_DAMP = 300000, 20
 local PIVOT_TO_TIP = 1.07            -- m, with the tips swung out
@@ -339,7 +339,7 @@ end
 
 local function liftArms()
   lockDown(false)
-  fold.hold(false)
+  if netAboard() then fold.hold(false) end    -- a used net lies somewhere else: guides to it would tear at the arms
   if not pack[SEGS] and netAboard() then      -- the last folds of the tether came out with the cylinder
     fold.pullTether({packBeams[SEGS - 1], packBeams[SEGS]}, PACK_SPRING, PACK_DAMP)
     pack[SEGS - 1], pack[SEGS] = true, true
@@ -968,6 +968,12 @@ local function updateCopy(dt)
   if not onWheel and (target or seek or next(attached)) then
     if d.left then leaveNet() end
     letGoOfWheel()
+  end
+  if onWheel and ties[1] then                 -- the wheel takes the net along here too
+    for r = 1, ROWS - 1 do holdTie(r, false) end
+  elseif d.state == S.DEPLOYED and not ties[1] and not home then
+    for r = 1, ROWS - 1 do ties[r] = true end
+    fold.hold(true)
   end
   if d.state ~= state then
     state, stateTime = d.state, 0

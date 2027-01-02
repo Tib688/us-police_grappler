@@ -262,7 +262,7 @@ def stowed_contact():
 def service_cycle():
     """Release, refusals, recovery, no reuse of the spent net, timed refit, second deployment"""
     tid, s, _ = capture(); still(tid); log = [("caught", s["state"])]
-    def step(n, q): log.append((n, q["state"])); return q
+    def step(n, q): log.append((n, q["state"], q["motion"], q.get("damage") or "")); return q
     a = step("install while attached", do("installNet")); b = step("raise while attached", do("raise")); c = step("release", do("releaseTether")); r = step("recover", recover())
     e = step("recovered", wait(lambda q: q["state"] == "NET_SPENT", 6)); jm = jam(tid); f = step("install with arms down", do("installNet")); g = step("arm a spent net", do("toggleArmed"))
     v(ST + ".raise()"); step("raised", wait(lambda q: q["motion"] == "up", 9)); h = step("deploy a spent net", do("deploy")); i = do("installNet")
@@ -295,7 +295,7 @@ def fold_cycles():
         v(ST + ".raise()"); wait(lambda q: q["state"] in ("ARMED", "FAULT"), 9); off.append(ask("""(function() local m,w=beamstate.nodeNameMap,0 local function P(n) return vec3(obj:getNodePosition(m[n])) end local function H(n) local q=v.data.nodes[m[n]] return q.packX and vec3(q.packX,q.packY,q.packZ) or vec3(q.pos) end
 local function frame(G) local o=G("ugpvr") local x=(G("ugpvl")-o):normalized() local y=x:cross(G("ugf3r")-o):normalized() return o,x,y,y:cross(x) end local o,x,y,z=frame(P) local p,a,b,c=frame(H)
 for n in pairs(m) do if n:find("^ug[nty]") then local d,e=P(n)-o,H(n)-p w=math.max(w,(vec3(d:dot(x),d:dot(y),d:dot(z))-vec3(e:dot(a),e:dot(b),e:dot(c))):length()) end end return w*100 end)()"""))
-    return max(off) < 4, {"furthest_cm": [round(x, 1) for x in off]}
+    return max(off) < 6, {"furthest_cm": [round(x, 1) for x in off]}
 
 
 @case

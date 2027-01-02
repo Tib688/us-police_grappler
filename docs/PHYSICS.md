@@ -36,7 +36,13 @@ A separate contact closes that gap (`usGrapplerHull`, `usGrapplerContact`):
 ## Net
 
 - 6 rungs of 13 nodes, side straps, rear loops. Straps carry tension only; there are no diagonals, so the ladder folds and wraps freely.
-- Packed in the tray with slack where the real strap is folded. Retainers hold it: rungs 2 to 6 come free once the tray has opened, the rear rung at 450 N per strap.
+- Modelled flat, as it lies when spread, so the straps are not twisted. The extension `usGrapplerFold` folds it into the tray after spawning.
+- **Folding** (all values are tuned for the game, not taken from a real unit): every strap node has guide beams to the arms, whose lengths change from "spread" to "folded".
+  The rungs go in one after another, 0.18 m apart, at up to 0.85 m of net per second when the arms rise and 3.2 m/s when they fall. Folded: 4000 N/m and 8 Ns/m; spread: 1500 N/m and 5 Ns/m.
+  One more guide per node runs to a point behind the front plate (4000 N/m). Without it the other guides, nearly in one plane, led straps to the wrong side of that plate.
+  How an unused net gets back into the tray of a real unit is not documented in the sources found.
+- The guides let go at a capture, the rear rung at 450 N per strap.
+- Straps push back a little when squashed (50 N/m), so that folded layers do not press each other out of the tray.
 - The cables from the tips are separate parts. Their hooks open at 700 N and the cables stay on the arms.
   The hook beam is 2 cm long, so it has a wide length limit: with the engine's default limit it broke and could not be used for a second net.
 
