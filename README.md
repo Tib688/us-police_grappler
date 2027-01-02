@@ -15,9 +15,10 @@ Unofficial. No maker's name or logo is used, and no manufacturer is involved. Bu
 1. Remove version 1 if you have it.
 2. Install the two car mods it is made for: **2021-2023 Chevrolet Tahoe** and **2016-2019 Ford Explorer** (by other authors, not included).
 3. Copy `us_police_tire_net_tib688.zip` into `%LOCALAPPDATA%\BeamNG\BeamNG.drive\current\mods`. **Do not unpack it.**
-4. Start the game, pick the Tahoe or the Explorer and its **"Sheriff Tire Net"** configuration.
+4. Start the game and pick any Tahoe or Explorer. At the top of the screen the game asks **"Do you want to equip the police grappler?"** Click "Equip".
+   The livery stays. The question goes away by itself after 20 seconds and comes back the next time you pick the car.
 
-On other versions of these two cars, choose "Police Tire Net Bumper (US)" under "Additional Modification" and take off the push bar.
+By hand: parts menu > "Additional Modification" > "Police Tire Net Bumper (US)", and take off the push bar.
 For the panel: Escape menu > UI Apps > add "Police Tire Net".
 
 ## Use

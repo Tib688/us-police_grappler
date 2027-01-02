@@ -14,6 +14,7 @@
 | `lua/ge/extensions/usGrapplerHull/tib688.lua` | Runs in the game engine: outline of a vehicle's bodywork and its position, for the strap contact |
 | `lua/vehicle/extensions/usGrapplerNet/tib688.lua` | Link to BeamMP: sends what the unit does to its copies on other PCs. Idle without BeamMP. See [MULTIPLAYER](MULTIPLAYER.md) |
 | `lua/vehicle/extensions/usGrapplerContact/tib688.lua` | Runs in the police vehicle: keeps the straps out of bodywork |
+| `lua/ge/extensions/usGrapplerEquip/tib688.lua` | Always loaded (by `scripts/usGrappler_tib688/modScript.lua`): asks at the top of the screen whether to fit the unit, and fits it. Asks for every vehicle that has a `vehicles/<model>/usgrappler_tib688.json` |
 | `ui/modules/apps/UsGrapplerTib688` | Panel. Displays what the controller sends, no logic |
 | `tools/static_check.py`, `tools/devtest/` | Checks without and with the game |
 

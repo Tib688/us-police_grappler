@@ -206,6 +206,8 @@ if __name__ == "__main__":
         open(os.path.join(d, f"{G.PREFIX}_{m}.jbeam"), "w", newline="\n").write(build(m))
         for f in (f"input_actions_{G.PREFIX}.json", f"inputmaps/keyboard_{G.PREFIX}.json"):   # actions and keys are per vehicle; see MASTER
             if m != G.MASTER: shutil.copyfile(os.path.join(ROOT, "vehicles", G.MASTER, f), os.path.join(d, f))
+        # read by lua/ge/extensions/usGrapplerEquip: this vehicle can carry the unit, in this slot, with these slots emptied
+        json.dump({"part": f"{G.PREFIX}_{m}", "slot": G.HOSTS[m]["slot"], "off": list(G.HOSTS[m]["off"])}, open(os.path.join(d, f"{G.PREFIX}.json"), "w", newline="\n"), indent=1)
     n = G.nodes(); t = build(G.MASTER)
     mass = {k: sum(G.ANCHOR_WEIGHT if q.startswith("ugt0_") else G.NODE_WEIGHT[k] for q in v) for k, v in n.items()}
     print({k: (len(v), round(mass[k], 1)) for k, v in n.items()}, "kg", round(sum(mass.values()), 1))

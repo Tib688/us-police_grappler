@@ -22,7 +22,7 @@ def _host(rail, config, title, text, dy, dz, off=(), slot=None, **more):
 
 
 HOSTS = {
-    "ARtahoe21": _host(FRAME_RAILS, "sheriff", "Sheriff Tire Net (A)", "Sheriff SUV", -0.135, -0.098),
+    "ARtahoe21": _host(FRAME_RAILS, "sheriff", "Sheriff Tire Net (A)", "Sheriff SUV", -0.135, -0.098, ("ARtahoe21_bumperbar_accessory_F",)),
     "ARexplorer18": _host(UNIBODY, "belascosheriff", "Sheriff Tire Net (A)", "Sheriff SUV", -0.101, -0.122, ("ARexplorer18_pushbar",)),
 }
 for _m, _h in HOSTS.items(): _h["slot"] = _h["slot"] or _m + "_mod"       # every vehicle has an "Additional Modification" slot

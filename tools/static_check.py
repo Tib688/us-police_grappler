@@ -54,6 +54,7 @@ for m in G.HOSTS:
         ns_ = {n for x in f[1] for n in groups.get(x, [])}; need(f[0] in meshes, f"{m}: mesh {f[0]} missing"); need(all(x in groups for x in f[1]), f"{m}: {f[0]} group missing"); P = [nodes[n] for n in ns_]
         def area(a, b, c): u = [b[i] - a[i] for i in range(3)]; w = [c[i] - a[i] for i in range(3)]; return math.hypot(u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0])
         need(len(P) >= 3 and max(area(P[0], b, c) for b in P for c in P) > 1e-4, f"{m}: {f[0]} nodes lie on one line")
+    a = json.load(open(f"{V}/usgrappler_tib688.json")); need(a == {"part": f"usgrappler_tib688_{m}", "slot": G.HOSTS[m]["slot"], "off": list(G.HOSTS[m]["off"])}, f"{m}: adapter file does not match")
     act = json.load(open(f"{V}/input_actions_usgrappler_tib688.json")); keys = json.load(open(f"{V}/inputmaps/keyboard_usgrappler_tib688.json"))["bindings"]
     for a, d in act.items(): need(re.search(r"\.(\w+)\(\)$", d["onDown"]).group(1) in exported, f"{m}: action {a} calls a missing function")
     need({b["action"] for b in keys} == set(act) and len({b["control"] for b in keys}) == len(keys), f"{m}: key bindings do not match the actions")

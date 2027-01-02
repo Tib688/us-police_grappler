@@ -9,7 +9,7 @@ Since 2.3 the unit fits **two cars only. Both are mods of other authors and have
 | 2021-2023 Chevrolet Tahoe (`ARtahoe21`) | 1.0 | Sheriff Tire Net (A) |
 | 2016-2019 Ford Explorer (`ARexplorer18`) | 1.4.3 | Sheriff Tire Net (A) |
 
-On other versions of these cars: slot "Additional Modification" > "Police Tire Net Bumper (US)". Newer versions of the car mods may move the chassis points the
+Every other configuration of these two cars: answer the question at the top of the screen with "Equip". By hand: slot "Additional Modification" > "Police Tire Net Bumper (US)". Newer versions of the car mods may move the chassis points the
 unit is bolted to; then it has to be fitted again. The D-Series and Roamer of 2.0 to 2.2.1, and adapters for 13 more vehicles, are kept on the branch
 `v2.3-17-vehicles`.
 

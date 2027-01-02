@@ -13,6 +13,8 @@
 
 ### Added
 
+- **Question when you take out a Tahoe or an Explorer**: "Do you want to equip the police grappler?" at the top of the screen, for 20 seconds, while you can already
+  drive. "Equip" fits the unit to the configuration you chose. Livery, colours and all other parts stay, only a push bar is taken off.
 - **Chevrolet Tahoe and Ford Explorer** (mods of other authors, needed as well) carry the unit, each with a ready configuration. See [COMPATIBILITY](COMPATIBILITY.md).
 
 ### Removed

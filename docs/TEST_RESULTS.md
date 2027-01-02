@@ -7,6 +7,14 @@ Explorer. Raw data: [test_results.json](test_results.json). BeamMP cases: [MULTI
 
 **22 of 23 chosen cases pass.** The full series of about 50 cases was not repeated for 2.3.
 
+**Question "Do you want to equip the police grappler?"** (`tools/devtest/equip_tests.py`, `equip_net_test.py`)
+
+- All 57 configurations of the two car mods (27 Tahoe, 30 Explorer): asked, fitted, colours and all other parts unchanged except the push bar, unit clear of the bodywork.
+- After "Equip", an arm cycle and one catch each on 3 Tahoe and 2 Explorer configurations: pass.
+- "No thanks", 20 seconds without an answer, reset, other parts chosen, and a car without adapter: not asked again or not at all, as intended.
+- BeamMP: with stand-ins for its functions, not on a server. Asked only for the player's own car, and the changed car is sent once.
+- The buttons were pressed by the test program, not by hand with a mouse.
+
 - `arms_rigid` fails on the Tahoe: while swerving at 16 m/s the arm tips move up to 46 mm (limit 20 mm) and scrape the road, because the Tahoe leans more than
   the D-Series the limit was set for. They do not bend, and the unit stays usable. The Explorer passes.
 - **Sounds**: only checked that they play. Nobody has judged how they sound.

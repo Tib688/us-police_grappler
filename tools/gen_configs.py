@@ -11,7 +11,7 @@ mods = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.expanduser("~"
 def source(model):
     """The newest mod zip with that vehicle folder."""
     for z in sorted(glob.glob(os.path.join(mods, "*.zip")), key=os.path.getmtime, reverse=True):
-        if os.path.getsize(z) > 1e6 and any(n.startswith(f"vehicles/{model}/") and n.endswith(".jbeam") for n in zipfile.ZipFile(z).namelist()): return z
+        if os.path.getsize(z) > 1e6 and "us_police_tire_net" not in z and any(n.startswith(f"vehicles/{model}/") and n.endswith(".jbeam") for n in zipfile.ZipFile(z).namelist()): return z
 
 
 for m, H in G.HOSTS.items():

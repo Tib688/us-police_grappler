@@ -5,7 +5,7 @@ Arms, net, straps and tether are physical parts (nodes and beams), not animation
 [SIZE=5][B]What you get[/B][/SIZE]
 [LIST]
 [*]A "Police Tire Net Bumper (US)" part for the [B]2021-2023 Chevrolet Tahoe[/B] and the [B]2016-2019 Ford Explorer[/B] (slot "Additional Modification"). Both cars are mods of other authors and are needed as well
-[*]A ready "Sheriff Tire Net" configuration for each of them
+[*]Works with every livery: pick the car, then click "Equip" at the top of the screen
 [*]Lowered arms that extend by up to 40 cm with a hydraulic cylinder, for vans and long pickups
 [*]Straps that go round bumpers and body corners and pull on them
 [*]A tether that tears open from 4.5 m to 9 m at about 10 kN to soften the stop

@@ -27,4 +27,4 @@ def pack(name, base, tops):
         print(out, len(z.namelist()), "files", os.path.getsize(out) // 1024, "KB")
 
 
-pack("us_police_tire_net_tib688.zip", R, ("lua", "ui", "vehicles"))
+pack("us_police_tire_net_tib688.zip", R, ("lua", "scripts", "ui", "vehicles"))

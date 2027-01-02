@@ -1,5 +1,6 @@
 First public release on this site (version 2.3).
 - For the 2021-2023 Chevrolet Tahoe and the 2016-2019 Ford Explorer (mods of other authors, needed as well)
+- Works with every livery: pick the car, then click "Equip" at the top of the screen
 - BeamMP: the unit, its straps and the cylinder stay the same for both players (tested in a simulation so far)
 - All sounds are new, made from real recordings
 - More detailed bolts, fittings, steel and coating
