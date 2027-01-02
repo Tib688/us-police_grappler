@@ -1,13 +1,14 @@
 # Multiplayer
 
-State of 2027-01-01, version 2.2, BeamNG.drive 0.41.0.0, BeamMP 4.23.2.
-**Simulated with BeamMP's own vehicle scripts in one game. Not yet played by two people on a real server.**
+State of 2027-01-02, version 2.3, BeamNG.drive 0.41.0.0, BeamMP 4.23.2.
+**Simulated with BeamMP's own vehicle scripts in one game.** A first real session with 2.2 showed units torn off for one player only, nets lost after a catch and a
+stuttering cylinder. 2.3 changes all three; it has only been simulated so far, not yet played by two people.
 
 ## BeamMP: how to use it
 
-1. Server: put `us_police_tire_net_tib688.zip` in `Resources/Client`. No server plugin is needed. Every player gets the same version from there.
+1. Server: put `us_police_tire_net_tib688.zip` in `Resources/Client` (and the zip for the cars of other authors, if the server has them). No server plugin is needed. Every player gets the same version from there.
 2. Players: remove other copies of this mod from their own mods folder.
-3. Every player: leave BeamMP's option that **simplifies other players' vehicles off**. It replaces D-Series and Roamer with models without the unit,
+3. Every player: leave BeamMP's option that **simplifies other players' vehicles off**. It replaces police cars with models without the unit,
    so that player sees and feels nothing of a catch.
 4. Drive as in single player.
 
@@ -33,7 +34,8 @@ Every player's PC simulates its own copy of all cars. Without a link, the police
   A new message goes out on every change, and every second while the unit is in use (every 5 s while stowed), about 220 bytes each. That also covers lost
   messages, resets and players who join later.
 - **The copies follow** with their own physics. Each latches its net to the same wheel. So the wheel drag and the pull are real on the caught driver's PC too.
-  Their fuse is off: the real unit decides when the tether tears.
+  Their fuse is off: the real unit decides when the tether tears. Since 2.3 the unit of a copy cannot break by itself either, it follows the real cylinder and
+  takes over the real strap length, and a latched net only counts as lost after 2.5 s without contact.
 - **Wider latching between players**: 0.15 m plus the way driven in 0.06 s, 1 m at most, on both PCs. BeamMP predicts where a car should be by now, and that
   is off by a fixed time, so by more at speed. With 0.15 m alone the truck's copy bumped the other car away before the net reached it (6 of 6 tries at
   30 frames per second). At 50 km/h it is 1 m. A game value, not a real one. Single player keeps 0.15 m.

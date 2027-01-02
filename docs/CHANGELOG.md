@@ -9,6 +9,8 @@
 - **Cylinder stuttering, its sound starting over and over.** Copies now follow the real cylinder instead of judging for themselves, and get its position four times a second while it moves.
 - **Straps of different length on each PC.** Copies take over the strap length of the real unit.
 
+- **Used net thrown far away.** Squeezed out between two cars, the hidden used net could end up kilometres away. It is put back within a second.
+
 ### Added
 
 - **Ten more stock police vehicles** with a ready configuration, see [COMPATIBILITY](COMPATIBILITY.md).
