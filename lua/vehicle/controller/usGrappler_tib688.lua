@@ -20,7 +20,7 @@ local PACK_OFF = 0.03                 -- m a folded strap node may be away from 
 local HOOK_SPRING, HOOK_DAMP = 20000, 14
 local RELEASE_SPRING, RELEASE_DAMP = 300000, 20
 local PIVOT_TO_TIP = 1.07            -- m, with the tips swung out
-local HOOK = 0.14                    -- m, cable between arm tip and net corner
+local HOOK = 0.11                    -- m, cable between arm tip and net corner
 local TIP_BENT = 0.88                -- share of the pivot-to-tip distance below which a tip counts as bent, TUNED
 local LOWER_TIMEOUT = 5              -- s before a drop that does not finish counts as blocked, TUNED
 local LOCK_SPRING, LOCK_DAMP = 60000, 300   -- per beam: holds the lowered arms down on their stops, TUNED
@@ -31,7 +31,7 @@ local EXTEND_LIMIT = 6000            -- N, the cylinder stops when something blo
 local FUSE_LOAD = 22000              -- N per strap edge at the yoke: the tether tears off there, TUNED
 local LOAD_TIME = 0.01                -- s over which strap loads are averaged, TUNED
 local EXTEND_LIFT = 0.15             -- m more road clearance per metre of stroke: long arms dip further when the truck leans, TUNED
-local EXTEND_UNFOLD = 0.15           -- m of stroke from which the last fold of the tether has to come out of the pack
+local EXTEND_UNFOLD = 0.01           -- m of stroke from which the last fold of the tether has to come out of the pack
 local RAISE_SPEED = 0.28             -- m/s of the check link: an officer lifting the arms, TUNED
 local RAISE_LIMIT = 4000             -- N per link, more means something holds the arms down, TUNED
 local HOOK_RELEASE = 700             -- N at an arm tip: the snap hook lets go, TUNED
@@ -80,6 +80,7 @@ local reason                          -- text for the last fault or failure
 local beams = {}                      -- tag -> beam cids
 local net, tether = {}, {}            -- node cids: net[row][col], tether[i][edge]
 local webbing, webbingHome = {}, {}   -- all strap nodes and their packed positions
+local fold                            -- guides of the net between tray and arm tips (extension usGrapplerFold)
 local rowOf = {}
 local geo = {}
 local arm = {motion = "up", fraction = 0, link = 0, open = 0}
@@ -284,10 +285,7 @@ local function followArms()
       obj:setBeamLength(k.beam, math.sqrt((k.hx + k.side * (k.x * c + k.z * s)) ^ 2 + k.y * k.y + (k.hz + k.z * c - k.x * s) ^ 2))
     end
   end
-  local k = clamp((f - 0.2) / 0.75, 0, 1)
-  for i, b in ipairs(beams.usgrappler_cord) do
-    obj:setBeamLength(b, geo.cord0[i] + (HOOK - geo.cord0[i]) * k)
-  end
+  for _, b in ipairs(beams.usgrappler_cord) do obj:setBeamLength(b, HOOK + fold.way * 1.1) end
 end
 
 local function holdTie(r, on)
@@ -336,6 +334,11 @@ end
 
 local function liftArms()
   lockDown(false)
+  fold.hold(false)
+  if not pack[SEGS] and netAboard() then      -- the last folds of the tether came out with the cylinder
+    fold.pullTether({packBeams[SEGS - 1], packBeams[SEGS]}, PACK_SPRING, PACK_DAMP)
+    pack[SEGS - 1], pack[SEGS] = true, true
+  end
   arm.motion = "raising"
   arm.link = geo.shut + arm.fraction * (geo.open - geo.shut)
   sound("hinge")
@@ -454,6 +457,7 @@ local function startHoming()
   for i = 1, SEGS do holdPack(i, false) end
   for i = 1, 2 do holdHook(i, false) end
   holdTether(false)
+  fold.set(fold.ALL)
   home = {t = 0}
 end
 
@@ -530,14 +534,18 @@ local function updateArms(dt)
       lockDown(false)
       holdLatch(true)
       sound("lock")
-      if state == S.RAISING then startHoming() end   -- the officer folds the unused net back
+      if state == S.RAISING then
+        if fold.way >= fold.ALL and packWebbing(0.12) == 0 then
+          packed = true
+          setState(S.ARMED)
+        else startHoming() end                     -- something kept a strap from getting back into the tray
+      end
     end
   end
   if state == S.DEPLOYED and not damage and stateTime > 0.3 then checkTips() end
   -- the front plate has opened far enough: the folded net is free to be pulled out
-  if arm.motion == "lowering" and arm.fraction > 0.3 and ties[1] then
+  if arm.motion == "lowering" and arm.fraction > 0.3 and packed then
     packed = false
-    for r = 1, ROWS - 1 do holdTie(r, false) end
     sound("net")
   end
 end
@@ -587,6 +595,7 @@ local function captureFailed(why)
   log("W", "usGrappler_tib688", "capture attempt " .. attempts .. " failed: " .. why)
   if netStillHung() and attempts < MAX_ATTEMPTS then
     setState(S.DEPLOYED, why)
+    fold.hold(true)
   else
     setState(S.NET_SPENT, "net pulled off without holding")
     message("The net came off without holding")
@@ -597,7 +606,9 @@ local function onCouplerAttached(nodeId, obj2id, obj2nodeId)
   if not rowOf[nodeId] or not seek or obj2id ~= seek.id then return end
   attached[nodeId] = obj2nodeId
   if isCopy() then return end
-  if state == S.DEPLOYED then setState(S.CAPTURE_PENDING) end
+  if state == S.DEPLOYED and setState(S.CAPTURE_PENDING) then
+    for r = 1, ROWS - 1 do holdTie(r, false) end      -- the wheel takes the net along
+  end
   local n, rungs = contacts()
   if state == S.CAPTURE_PENDING and n >= MIN_COUPLERS and rungs >= MIN_RUNGS then
     target, lostTime = {id = seek.id, wheel = seek.wheel, loose = seek.loose}, 0
@@ -693,6 +704,9 @@ local function strapsOut() return state == S.CAPTURED or state == S.CAPTURE_PEND
 -- physics step: retainers give way one by one as the net and the tether are pulled out
 local function update(dt)
   if arm.motion ~= "up" then
+    if not home and (netAboard() or state == S.FAULT) then
+      fold.update(dt, arm.motion == "down" or arm.motion == "lowering" and (arm.fraction > 0.3 or fold.way < fold.ALL))
+    end
     followArms()
     if arm.locked then updateLock(dt) end
     if ext.target ~= ext.pos then
@@ -1011,10 +1025,12 @@ local function updateMeshes()
   local straps = not webbingGone
   local thread = straps and pack[SEGS / 2] and true or false
   local pins = arm.motion == "up" and not (netAboard() and state ~= S.STOWED and state ~= S.READY)
-  local key = (straps and 1 or 0) + (thread and 2 or 0) + (pins and 4 or 0)
+  local docked = home and ROWS or fold.docked
+  local hooked = hooks[1] and hooks[2] and fold.way < 0.02 and not home or false
+  local key = (straps and 1 or 0) + (thread and 2 or 0) + (pins and 4 or 0) + (hooked and 8 or 0) + docked * 16
   if key ~= meshesShown then
     meshesShown = key
-    geCall("showMeshes", straps, thread, pins)
+    geCall("showMeshes", straps, thread, pins, docked, hooked)
   end
 end
 
@@ -1023,6 +1039,7 @@ local function updateGFX(dt)
   updateCopy(dt)
   updateArms(dt)
   updateExtension()
+  fold.updateTether(dt, state == S.RAISING)
   updateCapture(dt)
   if strapsOut() then contact.scan(dt, attached) end
   updateTether(dt)
@@ -1068,16 +1085,13 @@ local function resetState()
   setSlide(0)
   lockDown(false)
   tetherBroken, attempts, home, progress, meshesShown = false, 0, nil, 0, nil
-  webbingGone, packed, damage = false, true, nil
+  webbingGone, packed, damage = false, false, nil
   netLeft, leader, dropped = false, nil, nil
   measured = {tension = 0, peak = 0, payout = 0, distance = 0, speed = 0, now = 0, length = STORED, lastPayout = 0}
   fuseLoad = {}
   lostTime = 0
   if toughness ~= 1 then toughness = 0 setTough(1) end
-  for r = 0, ROWS - 1 do holdTie(r, true) end
-  for i = 1, SEGS do holdPack(i, true) end
-  for i = 1, 2 do holdHook(i, true) end
-  holdTether(true)
+  startHoming()                     -- the vehicle data has the net spread flat; fold it into the tray
   holdLatch(true)
   setLinks(geo.shut)
   followArms()
@@ -1132,22 +1146,25 @@ local function init(data)
   for name, cid in pairs(map) do
     if tostring(name):find("^ug[ntyc][%drl]") then
       webbing[#webbing + 1] = cid
-      webbingHome[#webbingHome + 1] = vec3(v.data.nodes[cid].pos)
+      local n = v.data.nodes[cid]
+      webbingHome[#webbingHome + 1] = n.packX and vec3(n.packX, n.packY, n.packZ) or vec3(n.pos)
     end
   end
-  geo = {top = homePos("ugf3r"), pivot = homePos("ugpvr"), elbow = homePos("uga3r"), slide = vec3(0, data.slideY or 0, data.slideZ or 1), cord0 = {}}
+  geo = {top = homePos("ugf3r"), pivot = homePos("ugpvr"), elbow = homePos("uga3r"), slide = vec3(0, data.slideY or 0, data.slideZ or 1)}
   geo.reach = (homePos("uga4r") - geo.pivot):length()
   geo.shut = checkLength(0, 0)
   geo.open = checkLength(dropAngle(0), 0)
   geo.tipSwing = data.tipSwing or 0.44
   for i = 1, SEGS do packBeams[i] = beams["usgrappler_pack" .. i] end
   initMechanism()
+  extensions.load("usGrapplerFold_tib688")
+  fold = extensions.usGrapplerFold_tib688
+  fold.setup(beams, ROWS)
   extensions.load("usGrapplerContact_tib688")
   extensions.load("usGrapplerNet_tib688")
   contact = extensions.usGrapplerContact_tib688
   local p, q = vec3(v.data.nodes[map.ugpvr].pos), vec3(v.data.nodes[map.ugf2l].pos)
   contact.setPoints(contactPoints(), map.ugpvr, p + vec3(-0.02, -0.04, -0.05), q + vec3(0.02, 0.1, 0.05))
-  for i, b in ipairs(beams.usgrappler_cord) do geo.cord0[i] = obj:getBeamRefLength(b) end
   obj:queueGameEngineLua("extensions.load('usGrappler_tib688')")
   geCall("register", map)
   addMenu()

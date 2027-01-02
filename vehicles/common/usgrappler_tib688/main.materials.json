@@ -108,6 +108,27 @@
       {}
     ]
   },
+  "usgrappler_tib688_cable": {
+    "name": "usgrappler_tib688_cable",
+    "mapTo": "usgrappler_tib688_cable",
+    "class": "Material",
+    "version": 1.5,
+    "materialTag0": "beamng",
+    "materialTag1": "vehicle",
+    "dynamicCubemap": true,
+    "translucentBlendOp": "None",
+    "Stages": [
+      {
+        "baseColorMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_steel_b.color.png",
+        "normalMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_web_n.normal.png",
+        "roughnessMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_steel_r.data.png",
+        "metallicFactor": 0.85
+      },
+      {},
+      {},
+      {}
+    ]
+  },
   "usgrappler_tib688_rubber": {
     "name": "usgrappler_tib688_rubber",
     "mapTo": "usgrappler_tib688_rubber",

@@ -225,14 +225,23 @@ local function onState(id, state, target, copy)
   end
 end
 
-local function showMeshes(id, straps, thread, pins)
+-- docked: rungs that lie folded in the tray; they are drawn as folded layers. hooked: the cables still hold the net
+local function showMeshes(id, straps, thread, pins, docked, hooked)
   local veh = getObjectByID(id)
   local data = core_vehicle_manager.getVehicleData(id)
   if not veh or not data or not data.vdata then return end
   for _, f in pairs(data.vdata.flexbodies or {}) do
     local mesh = tostring(f.mesh)
     local on
-    if mesh:find("^usgrappler_net_") or mesh:find("^usgrappler_tether") then on = straps
+    local kind, row = mesh:match("^usgrappler_net_?(%a+)_?(%d*)")
+    row = tonumber(row) or 0
+    if kind == "pack" then on = straps and row < docked
+    elseif kind == "cord" then on = straps and hooked
+    elseif kind == "side" then on = straps and row + 1 >= docked
+    elseif kind == "tail" or kind == "loop" then on = straps and docked < 6
+    elseif kind then on = straps and row >= docked
+    elseif mesh:find("^usgrappler_cord") then on = not (straps and hooked)
+    elseif mesh:find("^usgrappler_tether") then on = straps
     elseif mesh == "usgrappler_packties" then on = thread
     elseif mesh == "usgrappler_pins" then on = pins end
     if on ~= nil then veh:setMeshAlpha(on and 1 or 0, mesh, false) end

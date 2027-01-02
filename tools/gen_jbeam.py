@@ -49,6 +49,7 @@ def build(model):
     # nodes ---------------------------------------------------------------------------------------
     w('    "nodes":[\n        ["id","posX","posY","posZ"],')
     w('        {"selfCollision":false},{"collision":true},{"nodeMaterial":"|NM_METAL"},{"frictionCoef":0.5},')
+    web = G.webbing()           # where the controller guides each strap node to: folded in the tray, spread between the arms
     own = {"ugf6r", "ugf6l", "uga6r", "uga6l", "uga4r", "uga4l", "uga5r", "uga5l"}
     for part, d in n.items():
         w(f'        //{part}'); w(f'        {{"nodeWeight":{G.NODE_WEIGHT[part]}}},')
@@ -62,7 +63,9 @@ def build(model):
             if part == "tips" or k[:4] in ("uga2", "uga3") and len(k) == 5: g = g + ["usgrappler_tip_" + k[-1]]
             if part in ("struts", "net", "tether", "tail") or k in own: g = g + [k]
             gs = ",".join(f'"{x}"' for x in g)
-            w(f'        ["{k}",{p[0]:.4f},{p[1] + dy:.4f},{p[2] + up:.4f},{{"group":[{gs}]}}],')
+            at = ""
+            if k in web: at = "".join(f',"{a}{q}":{x + o:.4f}' for a, pt in zip(("pack", "open"), web[k]) for q, x, o in zip("XYZ", pt, (0, dy, up)))
+            w(f'        ["{k}",{p[0]:.4f},{p[1] + dy:.4f},{p[2] + up:.4f},{{"group":[{gs}]{at}}}],')
     w('        {"group":""},{"nodeMaterial":"|NM_METAL"},{"frictionCoef":0.5},\n    ],')
 
     # beams ---------------------------------------------------------------------------------------
@@ -121,8 +124,8 @@ def build(model):
         w('        {"beamSpring":60000,"beamDamp":15},'); w(f'        ["ugf6{sd}","ugsb{sd}"],["uga6{sd}","ugsr{sd}"],')
         w('        {"beamSpring":400,"beamDamp":4,"beamPrecompression":0.2},'); w(f'        ["ugsb{sd}","uga6{sd}"],["ugsr{sd}","ugf6{sd}"],')
         w('        {"beamPrecompression":1},')
-    w('        //check links: slack while the arms fall, taut when they are down; the same links lift the arms')
-    w('        {"beamType":"|ANISOTROPIC","beamLongBound":10,"beamSpring":0,"beamDamp":0,"springExpansion":70000,"dampExpansion":2200,"beamStrength":70000,"tag":"usgrappler_check"},')
+    w('        //check links: slack while the arms fall, taut when they are down; the same links lift the arms. More damping than this rings at the light elbow nodes')
+    w('        {"beamType":"|ANISOTROPIC","beamLongBound":10,"beamSpring":0,"beamDamp":0,"springExpansion":70000,"dampExpansion":900,"beamStrength":70000,"tag":"usgrappler_check"},')
     for sd in "rl": w(f'        ["ugf3{sd}","uga3{sd}"],')
     w('        ' + base)
     w('        //stowed latch, released by the controller')
@@ -145,17 +148,16 @@ def build(model):
         for k_ in (0, 1): strap(f"ugt{G.SEGS}_{k_}", y, dist(P[f"ugt{G.SEGS}_{k_}"], P[y]) * G.TAIL / path)
         w(f'        {{"beamStrength":{HARD_LIMIT},"breakGroup":"","tag":""}},'); strap(y, z, dist(P[y], P[z]) * G.TAIL / path); strap(z, f"ugn0_{e}", dist(P[z], P[f"ugn0_{e}"]) * G.TAIL / path)
     w('        {"beamPrecompression":1},')
-    w('        //retainers that keep the folded net in the tray (let go by the controller)')
+    w('        //guides of the net: they hold it folded in the tray, or spread between the lowered arms. The controller changes their length and lets go of them at a capture')
     w('        ' + base)
     w('        {"beamSpring":4000,"beamDamp":8,"beamDeform":"FLT_MAX","beamStrength":"FLT_MAX"},')
-    w('        {"tag":"usgrappler_tie0"},')        # the rear rung is clipped to the sliding part
-    for a, left in [(f"ugn0_{c}", c > G.MID) for c in range(G.COLS)] + [(f"ugy{e}{q}", e > 0) for e in (0, G.END) for q in ("", "b")]:
-        for b in ("uga9r", "uga9l", "uga2", "uga3l" if left else "uga3r"): w(f'        ["{a}","{b}"],')
-    for r in range(1, G.ROWS):
+    for r in range(G.ROWS):                            # all of them on the sliding part, so that the net moves out with the cylinder. Row 0 has the rear loops, the last one the hooks
         w(f'        {{"tag":"usgrappler_tie{r}"}},')
-        for c in range(G.COLS):
-            a = f"ugn{r}_{c}"
-            for b in sorted(("uga1", "uga1r", "uga1l", "uga6r", "uga6l", "uga7r", "uga7l"), key=lambda q: dist(P[q], P[a]))[:4]: w(f'        ["{a}","{b}"],')
+        rown = [(f"ugn{r}_{c}", c > G.MID) for c in range(G.COLS)]
+        if r == 0: rown += [(f"ugy{e}{q}", e > 0) for e in (0, G.END) for q in ("", "b")]
+        if r == G.ROWS - 1: rown += [("ugcr", False), ("ugcl", True)]
+        for a, left in rown:
+            for b in ("uga9r", "uga9l", "uga2", "uga3l" if left else "uga3r"): w(f'        ["{a}","{b}"],')
     w('        //pull-out cables from the arm tips')
     w('        {"beamType":"|ANISOTROPIC","beamLongBound":20,"beamSpring":0,"beamDamp":0,"springExpansion":5000,"dampExpansion":14,"tag":"usgrappler_cord"},')
     w('        ["ugcr","uga4r"],["ugcl","uga4l"],')

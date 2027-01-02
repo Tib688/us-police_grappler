@@ -70,22 +70,40 @@ def slide_dir():
 
 
 # ---- net ---------------------------------------------------------------------------------------
+HOOK_AT = (.050, .028)                # eye of the snap hook, seen from the net corner
 ROWS, COLS = 6, 13                    # six rungs (reported); 13 nodes each, so that the straps bend round bodywork edges
 END, MID = COLS - 1, COLS // 2
 RUNG = 1.32                           # m, reported 52 in
 CELL_X = RUNG / (COLS - 1)            # 0.11
 PITCH = 0.18                          # rung spacing, photo estimate
-FOLD = 0.16                           # height of the folded net in the tray
-TAIL = 0.60                           # loose rear loops; with the rungs the side straps total 1.5 m (reported 5 ft)
-NET_Z = 0.42
-LAYER = 0.009
-HOOK = 0.14                           # steel cable between arm tip and net corner, photo estimate
+TAIL = 0.74                           # rear loops, each side. Shorter ones cannot reach both corners of a 1.32 m rung that lies straight
+PACK_Y, PACK_S, PACK_PITCH = -.036, .068, .043   # folded rungs on the tray
+HOOK = 0.11                           # steel cable between arm tip and net corner, photo estimate
+
+
+# The JBeam holds the net spread flat, in its true size, because the game ties every mesh to the nodes as they stand there: a strap
+# modelled folded would be stretched and twisted as soon as it is pulled out. The controller folds it into the tray at the start.
+# net_packed and net_open are the two places it is guided to, both given in the frame of the upright arms.
+NET_Y, NET_LOW = PY - .03, .50        # plane of the flat net and height of its rear rung, inside the outline of the truck
 
 
 def net_node(r, c):
-    """Packed position behind the front plate: rungs in layers, the slack folded up near both ends."""
-    x, up = ((0, 0), (.11, 0), (.22, 0), (.2775, .045), (.335, .09), (.3825, .045), (.43, 0))[abs(c - MID)]
-    return (math.copysign(x, c - MID), PY + .012 - LAYER * r, NET_Z + up + FOLD * (r % 2))
+    """Flat and undistorted, as it is modelled."""
+    return ((c - MID) * CELL_X, NET_Y, NET_LOW + PITCH * r)
+
+
+LEAD_S = 1.09                         # where the front rung lies along the lowered arms
+
+
+def net_open(r, c):
+    """Spread between the lowered arms: the rungs lie across the arm channels, the front one hangs between the tips, slight sag."""
+    u = (c - MID) / MID
+    return ((c - MID) * CELL_X * .998, PY + (.014, .014, .014, .014, -.002, -.022)[r] - .016 * (1 - u * u), PZ + LEAD_S - PITCH * (ROWS - 1 - r))
+
+
+def net_packed(r, c):
+    """Packed behind the front plate: the rungs side by side on the tray, their ends folded in."""
+    return (math.copysign((0, .11, .22, .30, .35, .385, .41)[abs(c - MID)], c - MID), PY + PACK_Y, PZ + PACK_S + PACK_PITCH * r)
 
 
 # ---- tether ------------------------------------------------------------------------------------
@@ -101,6 +119,12 @@ TX0 = 0.35                            # release unit
 def tether_node(i, k):
     fold = lambda j: TX0 if j == 0 else (TX0 - 2 * SEG if j % 2 else TX0 - 4 * SEG)
     return ((fold(i // 2) + fold((i + 1) // 2)) / 2, RAIL_Y[k], PACK_TOP - PACK_STEP * i / 2)
+
+
+YOKE = (TX0 - 2 * SEG, (RAIL_Y[0] + RAIL_Y[1]) / 2, PACK_TOP - PACK_STEP * SEGS / 2)      # free end of the folded tether, where the rear loops start
+
+
+def lerp(a, b, f): return tuple(p + (q - p) * f for p, q in zip(a, b))
 
 
 def rot(p, deg, pivot=(PY, PZ)):
@@ -153,12 +177,23 @@ def nodes():
         for k in (0, 1):
             tether[f"ugt{i}_{k}"] = tether_node(i, k)
     for e, sx in ((0, -1), (END, 1)):                          # two rear loops from the end of the tether to the corners of rung 0
-        tail[f"ugy{e}"] = (sx * .17, PY + .045, .555)
-        tail[f"ugy{e}b"] = (sx * .33, PY + .030, .500)
-    for lo, e in (("r", 0), ("l", END)):                         # snap hook at the free end of the pull-out cable
+        for q, f in (("", 1 / 3), ("b", 2 / 3)): tail[f"ugy{e}{q}"] = lerp(YOKE, net[f"ugn0_{e}"], f)
+    for lo, e, sx in (("r", 0, -1), ("l", END, 1)):              # snap hook at the free end of the pull-out cable
         x, y, z = net[f"ugn{ROWS-1}_{e}"]
-        tail["ugc" + lo] = (x, y - .012, z + .02)
+        tail["ugc" + lo] = (x + sx * HOOK_AT[0], y, z + HOOK_AT[1])
     return dict(frame=frame, arms=arms, tips=tips, struts=struts, net=net, tether=tether, tail=tail)
+
+
+def webbing():
+    """Every strap node of the net: (packed, spread) position in the frame of the upright arms."""
+    w = {f"ugn{r}_{c}": (net_packed(r, c), net_open(r, c)) for r in range(ROWS) for c in range(COLS)}
+    for e, sx in ((0, -1), (END, 1)):
+        corner = rot(net_open(0, e), DROP_DEG)
+        for q, f, home in (("", 1 / 3, (sx * .17, PY + .030, .545)), ("b", 2 / 3, (sx * .31, PY - .005, .490))): w[f"ugy{e}{q}"] = (home, rot(lerp(YOKE, corner, f), -DROP_DEG))
+    for lo, e, sx in (("r", 0, -1), ("l", END, 1)):
+        (a, b, c), (x, y, z) = w[f"ugn{ROWS-1}_{e}"]
+        w["ugc" + lo] = ((a, b + .004, c + .03), (x + sx * HOOK_AT[0], y, z + HOOK_AT[1]))
+    return w
 
 
 SLIDING = ("uga2", "uga2r", "uga2l", "uga3r", "uga3l", "uga9r", "uga9l")   # arm nodes that move out with the cylinder
@@ -189,7 +224,9 @@ def flexbodies():
         f.append(("tip_" + sd, ["usgrappler_tip_" + sd]))
         f.append(("strut_barrel_" + sd, ["ugf6" + sd, "ugsb" + sd, "ugf6" + o]))
         f.append(("strut_rod_" + sd, ["uga6" + sd, "ugsr" + sd, "uga6" + o]))
-        f.append(("cord_" + sd, ["usgrappler_tip_" + sd]))
+        f.append(("cord_" + sd, ["usgrappler_tip_" + sd]))                                                  # cable hanging from the tip once the hook is open
+        f.append(("net_cord_" + sd, ["uga4" + sd, "uga5" + sd, "ugc" + sd, f"ugn{ROWS-1}_{0 if sd == 'r' else END}", f"ugn{ROWS-1}_{1 if sd == 'r' else END - 1}", f"ugn{ROWS-2}_{0 if sd == 'r' else END}"]))     # the same cable from the tip to the net
+    for r in range(ROWS): f.append((f"netpack{r}", ["usgrappler_arms"]))                                  # one folded layer in the tray, shown instead of the live rung
     for r in range(ROWS):
         q = r + 1 if r < ROWS - 1 else r - 1
         f.append((f"net_rung{r}", [f"ugn{a}_{c}" for a in (r, q) for c in range(2, COLS - 2)]))
@@ -198,7 +235,7 @@ def flexbodies():
             if r < ROWS - 1:
                 f.append((f"net_side{r}_{e}", [f"ugn{a}_{c}" for a in (r, r + 1) for c in (e, i)]))
     for e, i in ((0, 1), (END, END - 1)):
-        f.append((f"net_tail{e}", [f"ugt{SEGS}_0", f"ugt{SEGS}_1", f"ugy{e}", f"ugy{e}b", f"ugn0_{MID}"]))
+        f.append((f"net_tail{e}", [f"ugt{SEGS}_0", f"ugt{SEGS}_1", f"ugy{e}", f"ugy{e}b", f"ugn0_{MID}", f"ugn1_{e}"]))
         f.append((f"net_loop{e}", [f"ugy{e}", f"ugy{e}b", f"ugn0_{e}", f"ugn0_{i}", f"ugn1_{e}"]))
     for i in range(SEGS):
         f.append((f"tether{i}", [f"ugt{j}_{k}" for j in (i, i + 1) for k in (0, 1)]))
