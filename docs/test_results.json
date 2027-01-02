@@ -1,1396 +1,737 @@
 {
- "spawn_stowed": {
-  "what": "Spawns stowed, latched and quiet",
-  "ok": true,
-  "evidence": {
-   "state": "STOWED",
-   "payout": 0.0,
-   "peak": 0,
-   "motion": "up",
-   "integrity": "intact",
-   "rungs": 0,
-   "net": "new",
-   "attached": 0
-  },
-  "instability": 0,
-  "errors": [],
-  "seconds": 5
- },
- "interlocks": {
-  "what": "Commands in the wrong order are refused",
-  "ok": true,
-  "evidence": [
-   "STOWED",
-   "STOWED",
-   "STOWED",
-   "STOWED",
-   "STOWED",
-   "ARMED",
-   "STOWED"
-  ],
-  "instability": 0,
-  "errors": [],
-  "seconds": 7
- },
- "deploy_raise": {
-  "what": "Arms drop, tips open, net clears the road; unused net can be folded back",
-  "ok": true,
-  "evidence": {
-   "height_m": {
-    "lead": 0.135,
-    "tip": 0.108,
-    "mid": 0.146
+ "solo": {
+  "spawn_stowed": {
+   "what": "Spawns stowed, latched and quiet",
+   "ok": true,
+   "evidence": {
+    "state": "STOWED",
+    "payout": 0.0,
+    "peak": 0,
+    "motion": "up",
+    "integrity": "intact",
+    "rungs": 0,
+    "net": "new",
+    "attached": 0
    },
-   "after_raise": "ARMED",
-   "net": {
-    "left": 0.2,
-    "width": 1.33,
-    "reach": 0.92,
-    "right": 0.2
-   },
-   "net_second_time": {
-    "left": 0.2,
-    "width": 1.3,
-    "reach": 0.94,
-    "right": 0.2
-   }
+   "instability": 0,
+   "errors": [],
+   "seconds": 6
   },
-  "instability": 0,
-  "errors": [],
-  "seconds": 12
- },
- "capture_rwd": {
-  "what": "Rear wheel caught at 45 mph, target at full throttle",
-  "ok": true,
-  "evidence": {
-   "state": "CAPTURED",
-   "wheel": "RR",
-   "payout": 4.55,
-   "peak": 20403.29,
-   "motion": "down",
-   "integrity": "intact",
-   "rungs": 4,
-   "net": "used",
-   "attached": 18,
-   "rig": "phase=hold caughtAt=1.3145000487566 v0=20.200597770043 stop=6.5620001554489 dist=63.810303987639 caughtGap=4.8003733018004",
-   "jam": {
-    "18296": {
-     "contacts": 18,
-     "turned": 7.8610680978595,
-     "wheel": "RR",
-     "torque": 9000
+  "interlocks": {
+   "what": "Commands in the wrong order are refused",
+   "ok": true,
+   "evidence": [
+    "STOWED",
+    "STOWED",
+    "STOWED",
+    "STOWED",
+    "STOWED",
+    "ARMED",
+    "STOWED"
+   ],
+   "instability": 0,
+   "errors": [],
+   "seconds": 7
+  },
+  "deploy_raise": {
+   "what": "Arms drop, tips open, net clears the road; unused net can be folded back",
+   "ok": true,
+   "evidence": {
+    "height_m": {
+     "lead": 0.148,
+     "tip": 0.128,
+     "mid": 0.163
+    },
+    "after_raise": "ARMED",
+    "net": {
+     "left": 0.2,
+     "width": 1.33,
+     "reach": 0.93,
+     "right": 0.2
+    },
+    "net_second_time": {
+     "left": 0.2,
+     "width": 1.3,
+     "reach": 0.93,
+     "right": 0.2
     }
-   }
-  },
-  "instability": 0,
-  "errors": [],
-  "seconds": 14
- },
- "capture_fast": {
-  "what": "Capture at 36 m/s (80 mph)",
-  "ok": true,
-  "evidence": {
-   "state": "CAPTURED",
-   "wheel": "RR",
-   "payout": 3.9,
-   "peak": 11057.92,
-   "motion": "down",
-   "integrity": "intact",
-   "rungs": 5,
-   "net": "used",
-   "attached": 20,
-   "rig": "phase=hold caughtAt=1.3440000414848 v0=34.549462606009 stop=8.0390001311898 dist=131.45373580857 caughtGap=4.8197560555197"
-  },
-  "instability": 0,
-  "errors": [],
-  "seconds": 15
- },
- "capture_left": {
-  "what": "Left rear wheel",
-  "ok": true,
-  "evidence": {
-   "state": "CAPTURED",
-   "wheel": "RL",
-   "payout": 0.12,
-   "peak": 2194.05,
-   "motion": "down",
-   "integrity": "intact",
-   "rungs": 5,
-   "net": "used",
-   "attached": 19,
-   "rig": "phase=hold caughtAt=1.3840000554919 v0=12.796468437335 stop=nil dist=nil caughtGap=4.7723824585513"
-  },
-  "instability": 0,
-  "errors": [],
-  "seconds": 11
- },
- "target_covet": {
-  "what": "Small front-wheel-drive hatchback",
-  "ok": true,
-  "evidence": {
-   "state": "CAPTURED",
-   "wheel": "RR",
-   "payout": 3.42,
-   "peak": 11159.53,
-   "motion": "down",
-   "integrity": "intact",
-   "rungs": 6,
-   "net": "used",
-   "attached": 21,
-   "rig": "phase=hold caughtAt=1.1450000405312 v0=14.475866163466 stop=5.727500140667 dist=28.517418501137 caughtGap=4.0783343017045"
-  },
-  "instability": 0,
-  "errors": [],
-  "seconds": 12
- },
- "target_sbr": {
-  "what": "Low sports car with wide rear tires",
-  "ok": true,
-  "evidence": {
-   "state": "CAPTURED",
-   "wheel": "RR",
-   "payout": 4.38,
-   "peak": 7212.64,
-   "motion": "down",
-   "integrity": "intact",
-   "rungs": 5,
-   "net": "used",
-   "attached": 23,
-   "rig": "phase=hold caughtAt=1.2075000330806 v0=14.450064184432 stop=nil dist=nil caughtGap=4.9212502796194"
-  },
-  "instability": 0,
-  "errors": [],
-  "seconds": 12
- },
- "target_van": {
-  "what": "Van",
-  "ok": true,
-  "evidence": {
-   "state": "CAPTURED",
-   "wheel": "RR",
-   "payout": 4.55,
-   "peak": 19581.76,
-   "motion": "down",
-   "integrity": "intact",
-   "rungs": 6,
-   "net": "used",
-   "attached": 22,
-   "rig": "phase=hold caughtAt=1.6500000581145 v0=12.767221229638 stop=nil dist=nil caughtGap=5.7523975107563"
-  },
-  "instability": 0,
-  "errors": [],
-  "seconds": 12
- },
- "target_pickup": {
-  "what": "Heavy body-on-frame pickup",
-  "ok": true,
-  "evidence": {
-   "state": "CAPTURED",
-   "wheel": "RR",
-   "payout": 0.87,
-   "peak": 1900.77,
-   "motion": "down",
-   "integrity": "intact",
-   "rungs": 6,
-   "net": "used",
-   "attached": 19,
-   "rig": "phase=hold caughtAt=1.4465000480413 v0=14.226978116914 stop=nil dist=nil caughtGap=5.1054782692135"
-  },
-  "instability": 0,
-  "errors": [],
-  "seconds": 12
- },
- "target_vivace": {
-  "what": "Modern compact",
-  "ok": true,
-  "evidence": {
-   "state": "CAPTURED",
-   "wheel": "RR",
-   "payout": 0.0,
-   "peak": 5852.52,
-   "motion": "down",
-   "integrity": "intact",
-   "rungs": 5,
-   "net": "used",
-   "attached": 18,
-   "rig": "phase=hold caughtAt=1.3670000210404 v0=14.502254089042 stop=5.8255000710487 dist=22.14182329663 caughtGap=4.3722014517382"
-  },
-  "instability": 0,
-  "errors": [],
-  "seconds": 12
- },
- "target_roamer": {
-  "what": "SUV, high ride",
-  "ok": true,
-  "evidence": {
-   "state": "CAPTURED",
-   "wheel": "RR",
-   "payout": 4.55,
-   "peak": 20854.07,
-   "motion": "down",
-   "integrity": "intact",
-   "rungs": 5,
-   "net": "used",
-   "attached": 19,
-   "rig": "phase=hold caughtAt=1.1765000373125 v0=12.488252829504 stop=nil dist=nil caughtGap=5.1341582547808"
-  },
-  "instability": 0,
-  "errors": [],
-  "seconds": 12
- },
- "roamer_capture": {
-  "what": "Second police vehicle: Roamer",
-  "ok": true,
-  "evidence": {
-   "state": "CAPTURED",
-   "wheel": "RR",
-   "payout": 4.55,
-   "peak": 23000.59,
-   "motion": "down",
-   "integrity": "intact",
-   "rungs": 4,
-   "net": "used",
-   "attached": 20,
-   "rig": "phase=hold caughtAt=1.330000013113 v0=13.040767275519 stop=nil dist=nil caughtGap=4.7986363506696"
-  },
-  "instability": 0,
-  "errors": [],
-  "seconds": 11
- },
- "roamer_deploy": {
-  "what": "Roamer: deploy and raise",
-  "ok": true,
-  "evidence": {
-   "height_m": {
-    "lead": 0.148,
-    "tip": 0.112,
-    "mid": 0.179
    },
-   "after_raise": "ARMED",
-   "net": {
-    "left": 0.2,
-    "width": 1.31,
-    "reach": 0.91,
-    "right": 0.2
-   },
-   "net_second_time": {
-    "left": 0.2,
-    "width": 1.33,
-    "reach": 0.91,
-    "right": 0.2
-   }
+   "instability": 0,
+   "errors": [],
+   "seconds": 12
   },
-  "instability": 0,
-  "errors": [],
-  "seconds": 12
- },
- "rear_wheel_list": {
-  "what": "Only rear wheels are ever offered, on 14 different vehicles",
-  "ok": true,
-  "evidence": {
-   "covet": [
-    "RR",
-    "RL"
-   ],
-   "van": [
-    "RL",
-    "RR"
-   ],
-   "pickup": [
-    "RL",
-    "RR"
-   ],
-   "us_semi": [
-    "R1RR",
-    "R1LL",
-    "R2RR",
-    "R2LL"
-   ],
-   "citybus": [
-    "RL1",
-    "RR1",
-    "RL2",
-    "RR2"
-   ],
-   "md_series": [
-    "R1RR",
-    "R1LL",
-    "R1R",
-    "R1L"
-   ],
-   "autobello": [
-    "RR",
-    "RL"
-   ],
-   "rockbouncer": [
-    "RR",
-    "RL"
-   ],
-   "bolide": [
-    "RR",
-    "RL"
-   ],
-   "etk800": [
-    "RR",
-    "RL"
-   ],
-   "utv": [
-    "RR",
-    "RL"
-   ],
-   "midtruck": [
-    "RL",
-    "RR"
-   ],
-   "barstow": [
-    "RR",
-    "RL"
-   ],
-   "atv": [
-    "RRR",
-    "RRL",
-    "RR",
-    "RL"
-   ]
-  },
-  "instability": 0,
-  "errors": [],
-  "seconds": 10
- },
- "miss_between_wheels": {
-  "what": "Net passes between the rear wheels: nothing is caught",
-  "ok": true,
-  "evidence": {
-   "state": "DEPLOYED",
-   "payout": 0.0,
-   "peak": 0,
-   "motion": "down",
-   "integrity": "intact",
-   "rungs": 0,
-   "net": "new",
-   "attached": 0,
-   "states": [
-    "DEPLOYED",
-    "DEPLOYING"
-   ],
-   "nearest_wheel_m_along_beside": {
-    "FL": [
-     3.28,
-     -0.67
-    ],
-    "FR": [
-     3.28,
-     0.93
-    ],
-    "RL": [
-     0.3,
-     -0.67
-    ],
-    "RR": [
-     0.3,
-     0.93
-    ]
-   }
-  },
-  "instability": 0,
-  "errors": [],
-  "seconds": 10
- },
- "pass_alongside": {
-  "what": "Police car overtakes one lane over, past rear and front wheel",
-  "ok": true,
-  "evidence": {
-   "state": "DEPLOYED",
-   "payout": 0.0,
-   "peak": 0,
-   "motion": "down",
-   "integrity": "intact",
-   "rungs": 0,
-   "net": "new",
-   "attached": 0,
-   "states": [
-    "DEPLOYED",
-    "DEPLOYING"
-   ],
-   "nearest_wheel_m_along_beside": {
-    "FL": [
-     0.06,
-     -4.06
-    ],
-    "FR": [
-     0.06,
-     -2.46
-    ],
-    "RL": [
-     0.1,
-     -4.07
-    ],
-    "RR": [
-     0.1,
-     -2.47
-    ]
-   }
-  },
-  "instability": 0,
-  "errors": [],
-  "seconds": 10
- },
- "front_wheel_oncoming": {
-  "what": "Car facing the other way: its front wheel reaches the net first and is refused",
-  "ok": true,
-  "evidence": {
-   "state": "DEPLOYED",
-   "payout": 0.0,
-   "peak": 0,
-   "motion": "down",
-   "integrity": "intact",
-   "rungs": 0,
-   "net": "new",
-   "attached": 0,
-   "states": [
-    "DEPLOYED",
-    "DEPLOYING"
-   ],
-   "nearest_wheel_m_along_beside": {
-    "FL": [
-     0.0,
-     1.39
-    ],
-    "FR": [
-     0.01,
-     -0.19
-    ],
-    "RL": [
-     2.72,
-     1.4
-    ],
-    "RR": [
-     2.73,
-     -0.2
-    ]
-   }
-  },
-  "instability": 0,
-  "errors": [],
-  "seconds": 10
- },
- "drop_on_bumper": {
-  "what": "Arms dropped onto a bumper: either the net still opens, or the bent tip is reported and the unit refuses to work on",
-  "ok": true,
-  "evidence": {
-   "state": "DEPLOYED",
-   "payout": 0.0,
-   "peak": 0,
-   "motion": "down",
-   "integrity": "intact",
-   "rungs": 0,
-   "net": {
-    "left": 0.2,
-    "width": 1.33,
-    "reach": 0.92,
-    "right": 0.2
-   },
-   "attached": 0
-  },
-  "instability": 0,
-  "errors": [],
-  "seconds": 12
- },
- "arms_on_moving_bumper": {
-  "what": "Arms lowered late, onto the bumper of a van being closed on: caught, net properly open, or the fault reported (bent tip, arms blocked)",
-  "ok": true,
-  "evidence": {
-   "state": "FAULT",
-   "payout": 0.0,
-   "reason": "arms blocked",
-   "peak": 0,
-   "motion": "down",
-   "integrity": "intact",
-   "rungs": 0,
-   "net": {
-    "left": 0.96,
-    "width": 0.4,
-    "reach": -0.13,
-    "right": 0.97
-   },
-   "attached": 0
-  },
-  "instability": 0,
-  "errors": [],
-  "seconds": 11
- },
- "lateral_sweep": {
-  "what": "How far off the target's line the police car may be: 8 approaches from 0 to 1.3 m. All within 1.1 m must catch",
-  "ok": true,
-  "evidence": {
-   "0": [
-    "CAPTURED",
-    "RR",
-    null
-   ],
-   "-0.15": [
-    "CAPTURED",
-    "RR",
-    null
-   ],
-   "-0.3": [
-    "CAPTURED",
-    "RR",
-    null
-   ],
-   "-0.45": [
-    "CAPTURED",
-    "RR",
-    null
-   ],
-   "-0.6": [
-    "CAPTURED",
-    "RR",
-    null
-   ],
-   "-0.95": [
-    "CAPTURED",
-    "RR",
-    null
-   ],
-   "-1.1": [
-    "CAPTURED",
-    "RR",
-    null
-   ],
-   "-1.3": [
-    "CAPTURED",
-    "RR",
-    null
-   ]
-  },
-  "instability": 0,
-  "errors": [
-   "999.76789|E|GameEngineLua| *** FATAL LUA ERROR: [string \"lua/ge/extensions/core/vehicles.lua\"]:2833: attempt to index a nil value",
-   "999.76795|E|GameEngineLua| *** while executing this line: onCouplerAttached(18296,38009,629,735)",
-   "999.76796|E|GameEngineLua| *** in chunk: line",
-   "999.76805|E|GameEngineLua| *** FATAL LUA ERROR: [string \"lua/ge/extensions/core/vehicles.lua\"]:2833: attempt to index a nil value",
-   "999.76806|E|GameEngineLua| *** while executing this line: onCouplerAttached(18296,38009,634,723)"
-  ],
-  "seconds": 60
- },
- "full_service": {
-  "what": "Shipped configuration with its real times: 30 s removal, 300 s net change",
-  "ok": true,
-  "evidence": {
-   "removal_s": 29.6,
-   "change_s": 299.7,
-   "state": "READY",
-   "net": "new"
-  },
-  "instability": 0,
-  "errors": [],
-  "seconds": 347
- },
- "stowed_contact": {
-  "what": "Arms up and bumper pushed into the car: no capture",
-  "ok": true,
-  "evidence": {
-   "state": "STOWED",
-   "payout": 0.0,
-   "peak": 0,
-   "motion": "up",
-   "integrity": "intact",
-   "rungs": 0,
-   "net": "new",
-   "attached": 0
-  },
-  "instability": 0,
-  "errors": [],
-  "seconds": 8
- },
- "service_cycle": {
-  "what": "Release, refusals, recovery, no reuse of the spent net, timed refit, second deployment",
-  "ok": true,
-  "evidence": {
-   "steps": [
-    [
-     "caught",
-     "CAPTURED"
-    ],
-    [
-     "install while attached",
-     "CAPTURED"
-    ],
-    [
-     "raise while attached",
-     "CAPTURED"
-    ],
-    [
-     "release",
-     "TETHER_RELEASED"
-    ],
-    [
-     "recover",
-     "RECOVERING"
-    ],
-    [
-     "recovered",
-     "NET_SPENT"
-    ],
-    [
-     "install with arms down",
-     "NET_SPENT"
-    ],
-    [
-     "arm a spent net",
-     "NET_SPENT"
-    ],
-    [
-     "raised",
-     "NET_SPENT"
-    ],
-    [
-     "deploy a spent net",
-     "NET_SPENT"
-    ],
-    [
-     "install",
-     "RELOADING"
-    ],
-    [
-     "fitted",
-     "READY"
-    ],
-    [
-     "second use",
-     "DEPLOYED"
-    ]
-   ],
-   "refit_s": 5.7,
-   "tether_after_refit_m": 4.55,
-   "second_net": {
-    "left": 0.2,
-    "width": 1.3,
-    "reach": 0.93,
-    "right": 0.2
-   }
-  },
-  "instability": 0,
-  "errors": [],
-  "seconds": 31
- },
- "fold_cycles": {
-  "what": "Unused net folded back and dropped again 7 times: it opens every time, and no strap is left outside the tray",
-  "ok": true,
-  "evidence": {
-   "furthest_cm": [
-    2.6,
-    2.6,
-    2.6,
-    2.5,
-    2.6,
-    2.5,
-    2.6
-   ]
-  },
-  "instability": 0,
-  "errors": [],
-  "seconds": 48
- },
- "release_driving": {
-  "what": "Tether let go under load while moving; net stays on the wheel",
-  "ok": true,
-  "evidence": {
-   "at_release_kN": 0.0,
-   "state": "TETHER_RELEASED",
-   "wheel": "RR",
-   "payout": 3.66,
-   "peak": 8505.48,
-   "motion": "down",
-   "integrity": "released",
-   "rungs": 5,
-   "net": "used",
-   "attached": 20,
-   "distance": 12.33,
-   "jam": {
-    "18296": {
-     "contacts": 20,
-     "turned": 7.807758720581,
-     "wheel": "RR",
-     "torque": 9000
+  "explorer_deploy": {
+   "what": "Explorer: deploy and raise",
+   "ok": true,
+   "evidence": {
+    "height_m": {
+     "lead": 0.134,
+     "tip": 0.105,
+     "mid": 0.185
+    },
+    "after_raise": "ARMED",
+    "net": {
+     "left": 0.21,
+     "width": 1.3,
+     "reach": 0.93,
+     "right": 0.21
+    },
+    "net_second_time": {
+     "left": 0.2,
+     "width": 1.31,
+     "reach": 0.93,
+     "right": 0.2
     }
-   }
+   },
+   "instability": 0,
+   "errors": [],
+   "seconds": 13
   },
-  "instability": 0,
-  "errors": [],
-  "seconds": 13
- },
- "reset_police": {
-  "what": "Police car reset while holding a car",
-  "ok": true,
-  "evidence": {
-   "state": "STOWED",
-   "payout": 0.0,
-   "peak": 0,
-   "motion": "up",
-   "integrity": "intact",
-   "rungs": 0,
-   "net": "new",
-   "attached": 0,
-   "length": 4.55,
-   "jam": {}
-  },
-  "instability": 0,
-  "errors": [],
-  "seconds": 13
- },
- "reset_target": {
-  "what": "Caught car reset",
-  "ok": true,
-  "evidence": {
-   "state": "NET_SPENT",
-   "payout": 4.55,
-   "reason": "net torn off",
-   "peak": 15618.12,
-   "motion": "down",
-   "integrity": "intact",
-   "rungs": 0,
-   "net": "used",
-   "attached": 0
-  },
-  "instability": 0,
-  "errors": [],
-  "seconds": 13
- },
- "destroy_target": {
-  "what": "Caught car deleted",
-  "ok": true,
-  "evidence": {
-   "state": "NET_SPENT",
-   "payout": 4.55,
-   "reason": "other vehicle gone",
-   "peak": 11592.95,
-   "motion": "down",
-   "integrity": "intact",
-   "rungs": 0,
-   "net": "used",
-   "attached": 0
-  },
-  "instability": 0,
-  "errors": [],
-  "seconds": 12
- },
- "destroy_during_capture": {
-  "what": "Car deleted in the instant of first contact",
-  "ok": true,
-  "evidence": {
-   "at": "CAPTURE_PENDING",
-   "state": "NET_SPENT",
-   "payout": 0.0,
-   "reason": "other vehicle gone",
-   "peak": 944.2,
-   "motion": "down",
-   "integrity": "intact",
-   "rungs": 0,
-   "net": "used",
-   "attached": 0
-  },
-  "instability": 0,
-  "errors": [
-   "1538.50514|E|GameEngineLua| *** FATAL LUA ERROR: [string \"lua/ge/extensions/core/vehicles.lua\"]:2833: attempt to index a nil value",
-   "1538.50521|E|GameEngineLua| *** while executing this line: onCouplerAttached(18296,40665,607,749)",
-   "1538.50521|E|GameEngineLua| *** in chunk: line",
-   "1538.50528|E|GameEngineLua| *** FATAL LUA ERROR: [string \"lua/ge/extensions/core/vehicles.lua\"]:2833: attempt to index a nil value",
-   "1538.50529|E|GameEngineLua| *** while executing this line: onCouplerAttached(18296,40665,671,726)"
-  ],
-  "seconds": 8
- },
- "destroy_police": {
-  "what": "Police car deleted while holding a car: net stays in the wheel, no errors",
-  "ok": true,
-  "evidence": {
-   "devices_left": "0",
-   "jam": {
-    "left18296RR": {
-     "contacts": 20,
-     "turned": 5.7987761431466,
-     "wheel": "RR",
-     "torque": 5152.8121663001
-    }
-   }
-  },
-  "instability": 0,
-  "errors": [
-   "1538.50600|E|GameEngineLua| *** while executing this line: onCouplerAttached(18296,40665,635,739)",
-   "1538.50601|E|GameEngineLua| *** in chunk: line"
-  ],
-  "seconds": 13
- },
- "two_units": {
-  "what": "Two police cars, each with its own target",
-  "ok": true,
-  "evidence": [
-   {
+  "explorer_capture": {
+   "what": "Second police vehicle: Explorer",
+   "ok": true,
+   "evidence": {
     "state": "CAPTURED",
     "wheel": "RR",
+    "payout": 1.04,
+    "peak": 83.24,
+    "motion": "down",
+    "integrity": "intact",
+    "rungs": 4,
+    "net": "used",
+    "attached": 18,
+    "rig": "phase=hold caughtAt=1.1425000354648 v0=13.164153023942 stop=nil dist=nil caughtGap=5.3445139503259"
+   },
+   "instability": 0,
+   "errors": [],
+   "seconds": 12
+  },
+  "capture_rwd": {
+   "what": "Rear wheel caught at 45 mph, target at full throttle",
+   "ok": true,
+   "evidence": {
+    "state": "CAPTURED",
+    "wheel": "RR",
+    "payout": 4.55,
+    "peak": 15675.49,
+    "motion": "down",
+    "integrity": "intact",
+    "rungs": 4,
+    "net": "used",
+    "attached": 22,
+    "rig": "phase=hold caughtAt=1.1640000119805 v0=21.11424164132 stop=6.8935000896454 dist=68.100184329171 caughtGap=5.5259972994843",
+    "jam": {
+     "18296": {
+      "contacts": 22,
+      "turned": 8.243844774288,
+      "wheel": "RR",
+      "torque": 9000
+     }
+    }
+   },
+   "instability": 0,
+   "errors": [],
+   "seconds": 16
+  },
+  "capture_fast": {
+   "what": "Capture at 36 m/s (80 mph)",
+   "ok": true,
+   "evidence": {
+    "state": "CAPTURED",
+    "wheel": "RR",
+    "payout": 0.12,
+    "peak": 9978.46,
+    "motion": "down",
+    "integrity": "intact",
+    "rungs": 5,
+    "net": "used",
+    "attached": 22,
+    "rig": "phase=hold caughtAt=1.364500015974 v0=33.086670536376 stop=8.6965001225471 dist=130.3896874432 caughtGap=5.4788251794715"
+   },
+   "instability": 0,
+   "errors": [],
+   "seconds": 17
+  },
+  "capture_left": {
+   "what": "Left rear wheel",
+   "ok": true,
+   "evidence": {
+    "state": "CAPTURED",
+    "wheel": "RL",
+    "payout": 1.77,
+    "peak": 143.69,
+    "motion": "down",
+    "integrity": "intact",
+    "rungs": 4,
+    "net": "used",
+    "attached": 18,
+    "rig": "phase=hold caughtAt=1.1685000211 v0=13.041248323934 stop=nil dist=nil caughtGap=5.410786738974"
+   },
+   "instability": 0,
+   "errors": [],
+   "seconds": 11
+  },
+  "drop_on_bumper": {
+   "what": "Arms dropped onto a bumper: either the net still opens, or the bent tip is reported and the unit refuses to work on",
+   "ok": true,
+   "evidence": {
+    "state": "FAULT",
     "payout": 0.0,
-    "peak": 553.8,
+    "reason": "arms blocked",
+    "peak": 0,
+    "motion": "down",
+    "integrity": "intact",
+    "rungs": 0,
+    "net": {
+     "left": 0.58,
+     "width": 0.95,
+     "reach": 0.71,
+     "right": 0.58
+    },
+    "attached": 0
+   },
+   "instability": 0,
+   "errors": [],
+   "seconds": 13
+  },
+  "service_cycle": {
+   "what": "Release, refusals, recovery, no reuse of the spent net, timed refit, second deployment",
+   "ok": true,
+   "evidence": {
+    "steps": [
+     [
+      "caught",
+      "CAPTURED"
+     ],
+     [
+      "install while attached",
+      "CAPTURED"
+     ],
+     [
+      "raise while attached",
+      "CAPTURED"
+     ],
+     [
+      "release",
+      "TETHER_RELEASED"
+     ],
+     [
+      "recover",
+      "RECOVERING"
+     ],
+     [
+      "recovered",
+      "NET_SPENT"
+     ],
+     [
+      "install with arms down",
+      "NET_SPENT"
+     ],
+     [
+      "arm a spent net",
+      "NET_SPENT"
+     ],
+     [
+      "raised",
+      "NET_SPENT"
+     ],
+     [
+      "deploy a spent net",
+      "NET_SPENT"
+     ],
+     [
+      "install",
+      "RELOADING"
+     ],
+     [
+      "fitted",
+      "READY"
+     ],
+     [
+      "second use",
+      "DEPLOYED"
+     ]
+    ],
+    "refit_s": 5.7,
+    "tether_after_refit_m": 4.55,
+    "second_net": {
+     "left": 0.2,
+     "width": 1.32,
+     "reach": 0.92,
+     "right": 0.2
+    }
+   },
+   "instability": 0,
+   "errors": [],
+   "seconds": 31
+  },
+  "fold_cycles": {
+   "what": "Unused net folded back and dropped again 7 times: it opens every time, and no strap is left outside the tray",
+   "ok": true,
+   "evidence": {
+    "furthest_cm": [
+     2.5,
+     2.6,
+     2.6,
+     2.5,
+     2.6,
+     3.2,
+     2.6
+    ]
+   },
+   "instability": 0,
+   "errors": [],
+   "seconds": 49
+  },
+  "stray_net": {
+   "what": "Used net thrown 300 m away (by the test): it is put back, and a new net can be fitted",
+   "ok": true,
+   "evidence": {
+    "caught": "CAPTURED",
+    "thrown_m": 308.27044720062,
+    "after_3_s_m": 0.93538420062272,
+    "end": "STOWED",
+    "home_m": 0.91484716628106
+   },
+   "instability": 0,
+   "errors": [],
+   "seconds": 34
+  },
+  "extend_cycle": {
+   "what": "Cylinder: refused with the arms up, 0.40 m out, stops half way on a second press, pulls in by itself before the arms are raised",
+   "ok": true,
+   "evidence": {
+    "reach_m": [
+     0.94,
+     1.33,
+     0.93
+    ],
+    "width_m": [
+     1.29,
+     1.32,
+     1.3
+    ],
+    "stopped_at": 0.23,
+    "after_raise": "ARMED"
+   },
+   "instability": 0,
+   "errors": [],
+   "seconds": 18
+  },
+  "extend_cycle_explorer": {
+   "what": "The same on the Explorer",
+   "ok": true,
+   "evidence": {
+    "reach_m": [
+     0.94,
+     1.33,
+     0.92
+    ],
+    "width_m": [
+     1.29,
+     1.33,
+     1.32
+    ],
+    "stopped_at": 0.23,
+    "after_raise": "ARMED"
+   },
+   "instability": 0,
+   "errors": [],
+   "seconds": 19
+  },
+  "extend_capture": {
+   "what": "Van and long-bed pickup caught with the arms out: the police truck stays further back than with the arms in",
+   "ok": true,
+   "evidence": {
+    "van": {
+     "arms_in": [
+      "CAPTURED",
+      6.43
+     ],
+     "arms_out": [
+      "CAPTURED",
+      6.89
+     ]
+    },
+    "pickup": {
+     "arms_in": [
+      "CAPTURED",
+      5.86
+     ],
+     "arms_out": [
+      "CAPTURED",
+      6.13
+     ]
+    }
+   },
+   "instability": 0,
+   "errors": [],
+   "seconds": 58
+  },
+  "extend_capture_explorer": {
+   "what": "Explorer, arms out",
+   "ok": true,
+   "evidence": {
+    "state": "CAPTURED",
+    "wheel": "RR",
+    "payout": 4.55,
+    "peak": 20145.66,
+    "motion": "down",
+    "integrity": "intact",
+    "rungs": 6,
+    "net": "used",
+    "attached": 19,
+    "gap": 5.8563502811886
+   },
+   "instability": 0,
+   "errors": [],
+   "seconds": 15
+  },
+  "arms_rigid": {
+   "what": "Lowered arms stay put: 2 s swerving at 16 m/s, then full braking. Under braking the nose dives until the tips scrape the road",
+   "ok": false,
+   "evidence": {
+    "swerving": {
+     "elbow_mm": [
+      1,
+      13,
+      23
+     ],
+     "tip_mm": [
+      4,
+      19,
+      46
+     ],
+     "lowest_cm": -0.0
+    },
+    "braking": {
+     "elbow_mm": [
+      1,
+      18,
+      32
+     ],
+     "tip_mm": [
+      3,
+      24,
+      61
+     ],
+     "lowest_cm": -0.0
+    },
+    "state": "DEPLOYED",
+    "payout": 0.0,
+    "peak": 0,
+    "motion": "down",
+    "integrity": "intact",
+    "rungs": 0,
+    "net": "new",
+    "attached": 0
+   },
+   "instability": 0,
+   "errors": [],
+   "seconds": 11
+  },
+  "arms_rigid_explorer": {
+   "what": "The same on the Explorer",
+   "ok": true,
+   "evidence": {
+    "swerving": {
+     "elbow_mm": [
+      1,
+      4,
+      6
+     ],
+     "tip_mm": [
+      3,
+      6,
+      17
+     ],
+     "lowest_cm": 1.3
+    },
+    "braking": {
+     "elbow_mm": [
+      1,
+      6,
+      10
+     ],
+     "tip_mm": [
+      3,
+      11,
+      26
+     ],
+     "lowest_cm": -0.0
+    },
+    "state": "DEPLOYED",
+    "payout": 0.0,
+    "peak": 0,
+    "motion": "down",
+    "integrity": "intact",
+    "rungs": 0,
+    "net": "new",
+    "attached": 0
+   },
+   "instability": 0,
+   "errors": [],
+   "seconds": 10
+  },
+  "reset_police": {
+   "what": "Police car reset while holding a car",
+   "ok": true,
+   "evidence": {
+    "state": "STOWED",
+    "payout": 0.0,
+    "peak": 0,
+    "motion": "up",
+    "integrity": "intact",
+    "rungs": 0,
+    "net": "new",
+    "attached": 0,
+    "length": 4.55,
+    "jam": {}
+   },
+   "instability": 0,
+   "errors": [],
+   "seconds": 14
+  },
+  "two_units": {
+   "what": "Two police cars, each with its own target",
+   "ok": true,
+   "evidence": [
+    {
+     "state": "CAPTURED",
+     "wheel": "RR",
+     "payout": 0.0,
+     "peak": 1735.06,
+     "motion": "down",
+     "integrity": "intact",
+     "rungs": 6,
+     "net": "used",
+     "attached": 22
+    },
+    {
+     "state": "CAPTURED",
+     "wheel": "RR",
+     "payout": 0.0,
+     "peak": 60.25,
+     "motion": "down",
+     "integrity": "intact",
+     "rungs": 4,
+     "net": "used",
+     "attached": 19
+    }
+   ],
+   "instability": 0,
+   "errors": [],
+   "seconds": 17
+  },
+  "fuse_break": {
+   "what": "Overload: the tether fuse opens, the unit reports it and nothing else tears",
+   "ok": true,
+   "evidence": {
+    "state": "TETHER_RELEASED",
+    "wheel": "RR",
+    "payout": 4.55,
+    "reason": "tether failed",
+    "peak": 33211.65,
+    "motion": "down",
+    "integrity": "failed",
+    "rungs": 3,
+    "net": "used",
+    "attached": 19
+   },
+   "instability": 0,
+   "errors": [],
+   "seconds": 14
+  },
+  "key_actions": {
+   "what": "All eight actions have their keys, and the game has not switched them off. Real key presses: key_press_test.py",
+   "ok": true,
+   "evidence": {
+    "usgrappler_raise": "k",
+    "usgrappler_arm": "shift g",
+    "usgrappler_release": "alt g",
+    "usgrappler_extend": "alt k",
+    "usgrappler_recover": "shift h",
+    "usgrappler_install": "alt h",
+    "usgrappler_status": "shift k",
+    "usgrappler_deploy": "g"
+   },
+   "instability": 0,
+   "errors": [],
+   "seconds": 4
+  },
+  "sounds_play": {
+   "what": "Own sound files load and play",
+   "ok": true,
+   "evidence": [
+    [
+     "usgrappler_hinge",
+     false,
+     1.6000000238419
+    ],
+    [
+     "usgrappler_net",
+     false,
+     0.95000004768372
+    ],
+    [
+     "usgrappler_payout",
+     false,
+     0.60000002384186
+    ],
+    [
+     "usgrappler_lock",
+     false,
+     0.80000001192093
+    ],
+    [
+     "usgrappler_tension",
+     false,
+     1.6000000238419
+    ],
+    [
+     "usgrappler_cylinder",
+     false,
+     2.1000001430511
+    ],
+    [
+     "usgrappler_reload",
+     false,
+     3.0000002384186
+    ],
+    [
+     "usgrappler_stop",
+     false,
+     1.3990000486374
+    ],
+    [
+     "usgrappler_snap",
+     false,
+     0.85000002384186
+    ],
+    [
+     "usgrappler_release",
+     true,
+     0.90000003576279
+    ],
+    [
+     "usgrappler_strut",
+     true,
+     1
+    ]
+   ],
+   "instability": 0,
+   "errors": [],
+   "seconds": 4
+  }
+ },
+ "fit": {
+  "ARtahoe21": {
+   "ok": true,
+   "state": "STOWED",
+   "pivot_m": 0.287,
+   "top_m": 1.106,
+   "gap_m": [
+    [
+     0.02,
+     "g1",
+     1.01
+    ],
+    [
+     0.022,
+     "h8",
+     1.16
+    ],
+    [
+     0.044,
+     "g3",
+     1.15
+    ]
+   ],
+   "pitch_deg": 0.41,
+   "lean": -0.003,
+   "damage": null,
+   "instability": "{\"events\":{},\"count\":0}",
+   "down_up": [
+    "DEPLOYED",
+    "ARMED"
+   ],
+   "height_m": {
+    "uga4r": 0.123,
+    "ugn5_0": 0.12,
+    "ugn5_6": 0.091
+   },
+   "net": {
+    "left": 0.2,
+    "width": 1.32,
+    "reach": 0.92,
+    "right": 0.2
+   },
+   "catch": {
+    "state": "CAPTURED",
+    "wheel": "RR",
+    "payout": 4.02,
+    "peak": 10761.46,
+    "motion": "down",
+    "integrity": "intact",
+    "rungs": 6,
+    "net": "used",
+    "attached": 22
+   },
+   "rig": "phase=hold caughtAt=1.3380000181496 v0=14.419835771293 stop=nil dist=nil caughtGap=5.5784359693842"
+  },
+  "ARexplorer18": {
+   "ok": true,
+   "state": "STOWED",
+   "pivot_m": 0.285,
+   "top_m": 1.109,
+   "gap_m": [
+    [
+     0.031,
+     "fb1",
+     0.67
+    ],
+    [
+     0.038,
+     "fb2",
+     0.5
+    ],
+    [
+     0.069,
+     "grille2",
+     0.69
+    ]
+   ],
+   "pitch_deg": -1.15,
+   "lean": 0.018,
+   "damage": null,
+   "instability": "{\"events\":{},\"count\":0}",
+   "down_up": [
+    "DEPLOYED",
+    "ARMED"
+   ],
+   "height_m": {
+    "uga4r": 0.101,
+    "ugn5_0": 0.115,
+    "ugn5_6": 0.086
+   },
+   "net": {
+    "left": 0.2,
+    "width": 1.32,
+    "reach": 0.92,
+    "right": 0.21
+   },
+   "catch": {
+    "state": "CAPTURED",
+    "wheel": "RR",
+    "payout": 4.55,
+    "peak": 14801.67,
     "motion": "down",
     "integrity": "intact",
     "rungs": 6,
     "net": "used",
     "attached": 21
    },
-   {
-    "state": "CAPTURED",
-    "wheel": "RR",
-    "payout": 0.05,
-    "peak": 49.92,
-    "motion": "down",
-    "integrity": "intact",
-    "rungs": 5,
-    "net": "used",
-    "attached": 23
-   }
-  ],
-  "instability": 0,
-  "errors": [],
-  "seconds": 15
- },
- "heavy_load": {
-  "what": "Medium truck pulling hard: tether holds or its fuse opens, without instability",
-  "ok": true,
-  "evidence": {
-   "state": "CAPTURED",
-   "wheel": "R1RR",
-   "payout": 4.55,
-   "peak": 26833.11,
-   "motion": "down",
-   "integrity": "intact",
-   "rungs": 5,
-   "net": "used",
-   "attached": 12,
-   "rig": "phase=hold caughtAt=1.0630000084639 v0=9.5591608776144 stop=6.9455000609159 dist=13.821874721984 caughtGap=6.6790237461423"
-  },
-  "instability": 0,
-  "errors": [],
-  "seconds": 15
- },
- "fuse_break": {
-  "what": "Overload: the tether fuse opens, the unit reports it and nothing else tears",
-  "ok": true,
-  "evidence": {
-   "state": "TETHER_RELEASED",
-   "wheel": "RR",
-   "payout": 4.55,
-   "reason": "tether failed",
-   "peak": 19419.64,
-   "motion": "down",
-   "integrity": "failed",
-   "rungs": 5,
-   "net": "used",
-   "attached": 21
-  },
-  "instability": 0,
-  "errors": [],
-  "seconds": 13
- },
- "slow_motion": {
-  "what": "Half simulation speed",
-  "ok": true,
-  "evidence": {
-   "state": "CAPTURED",
-   "wheel": "RR",
-   "payout": 4.27,
-   "peak": 11048.7,
-   "motion": "down",
-   "integrity": "intact",
-   "rungs": 6,
-   "net": "used",
-   "attached": 21
-  },
-  "instability": 0,
-  "errors": [],
-  "seconds": 16
- },
- "low_fps": {
-  "what": "Frames held back 90 ms each. The game then simulates its maximum of 50 ms per frame, the coarsest step there is",
-  "ok": true,
-  "evidence": {
-   "state": "CAPTURED",
-   "wheel": "RR",
-   "payout": 3.75,
-   "peak": 13387.01,
-   "motion": "down",
-   "integrity": "intact",
-   "rungs": 3,
-   "net": "used",
-   "attached": 12,
-   "frames_per_simulated_second": 20.2
-  },
-  "instability": 0,
-  "errors": [],
-  "seconds": 18
- },
- "wheel_without_tread": {
-  "what": "Vehicle data without tread nodes, without wheels, or not loaded yet",
-  "ok": true,
-  "evidence": "[true,true,2,true]",
-  "instability": 0,
-  "errors": [],
-  "seconds": 6
- },
- "trailer_books": {
-  "what": "A capture is not booked as a towed trailer",
-  "ok": true,
-  "evidence": "{}",
-  "instability": 0,
-  "errors": [],
-  "seconds": 11
- },
- "sounds_play": {
-  "what": "Own sound files load and play",
-  "ok": true,
-  "evidence": [
-   [
-    "usgrappler_hinge",
-    false,
-    1.6000000238419
-   ],
-   [
-    "usgrappler_net",
-    false,
-    0.90000003576279
-   ],
-   [
-    "usgrappler_payout",
-    false,
-    0.55000001192093
-   ],
-   [
-    "usgrappler_lock",
-    false,
-    0.45000001788139
-   ],
-   [
-    "usgrappler_tension",
-    false,
-    1.1000000238419
-   ],
-   [
-    "usgrappler_cylinder",
-    false,
-    2.1000001430511
-   ],
-   [
-    "usgrappler_reload",
-    false,
-    2.4000000953674
-   ],
-   [
-    "usgrappler_stop",
-    false,
-    1.3000000715256
-   ],
-   [
-    "usgrappler_snap",
-    false,
-    0.90000003576279
-   ],
-   [
-    "usgrappler_release",
-    true,
-    0.90000003576279
-   ],
-   [
-    "usgrappler_strut",
-    true,
-    1.1000000238419
-   ]
-  ],
-  "instability": 0,
-  "errors": [],
-  "seconds": 4
- },
- "mission_end": {
-  "what": "Level really left and loaded again while a car is caught",
-  "ok": true,
-  "evidence": {
-   "caught_before": "CAPTURED",
-   "devices_after_load": "0",
-   "after_spawn": "1"
-  },
-  "instability": 0,
-  "errors": [],
-  "seconds": 24
- },
- "arms_rigid": {
-  "what": "Lowered arms stay put: 2 s swerving at 16 m/s, then full braking. Under braking the nose dives until the tips scrape the road",
-  "ok": true,
-  "evidence": {
-   "swerving": {
-    "elbow_mm": [
-     1,
-     2,
-     4
-    ],
-    "tip_mm": [
-     1,
-     4,
-     9
-    ],
-    "lowest_cm": -0.0
-   },
-   "braking": {
-    "elbow_mm": [
-     1,
-     16,
-     29
-    ],
-    "tip_mm": [
-     3,
-     22,
-     52
-    ],
-    "lowest_cm": -0.0
-   },
-   "state": "DEPLOYED",
-   "payout": 0.0,
-   "peak": 0,
-   "motion": "down",
-   "integrity": "intact",
-   "rungs": 0,
-   "net": "new",
-   "attached": 0
-  },
-  "instability": 0,
-  "errors": [],
-  "seconds": 10
- },
- "arms_rigid_extended": {
-  "what": "The same with the cylinder fully out",
-  "ok": true,
-  "evidence": {
-   "swerving": {
-    "elbow_mm": [
-     1,
-     6,
-     13
-    ],
-    "tip_mm": [
-     2,
-     8,
-     22
-    ],
-    "lowest_cm": -0.0
-   },
-   "braking": {
-    "elbow_mm": [
-     1,
-     16,
-     37
-    ],
-    "tip_mm": [
-     4,
-     19,
-     57
-    ],
-    "lowest_cm": -0.0
-   },
-   "state": "DEPLOYED",
-   "payout": 0.0,
-   "peak": 0,
-   "motion": "down",
-   "integrity": "intact",
-   "rungs": 0,
-   "net": "new",
-   "attached": 0
-  },
-  "instability": 0,
-  "errors": [],
-  "seconds": 12
- },
- "arms_rigid_roamer": {
-  "what": "The same on the Roamer",
-  "ok": true,
-  "evidence": {
-   "swerving": {
-    "elbow_mm": [
-     1,
-     3,
-     4
-    ],
-    "tip_mm": [
-     2,
-     6,
-     13
-    ],
-    "lowest_cm": 0.8
-   },
-   "braking": {
-    "elbow_mm": [
-     1,
-     19,
-     28
-    ],
-    "tip_mm": [
-     5,
-     29,
-     63
-    ],
-    "lowest_cm": -0.0
-   },
-   "state": "DEPLOYED",
-   "payout": 0.0,
-   "peak": 0,
-   "motion": "down",
-   "integrity": "intact",
-   "rungs": 0,
-   "net": "new",
-   "attached": 0
-  },
-  "instability": 0,
-  "errors": [],
-  "seconds": 10
- },
- "extend_cycle": {
-  "what": "Cylinder: refused with the arms up, 0.40 m out, stops half way on a second press, pulls in by itself before the arms are raised",
-  "ok": true,
-  "evidence": {
-   "reach_m": [
-    0.92,
-    1.33,
-    0.92
-   ],
-   "width_m": [
-    1.32,
-    1.32,
-    1.32
-   ],
-   "stopped_at": 0.23,
-   "after_raise": "ARMED"
-  },
-  "instability": 0,
-  "errors": [],
-  "seconds": 18
- },
- "extend_cycle_roamer": {
-  "what": "The same on the Roamer",
-  "ok": true,
-  "evidence": {
-   "reach_m": [
-    0.9,
-    1.32,
-    0.92
-   ],
-   "width_m": [
-    1.31,
-    1.32,
-    1.3
-   ],
-   "stopped_at": 0.23,
-   "after_raise": "ARMED"
-  },
-  "instability": 0,
-  "errors": [],
-  "seconds": 18
- },
- "extend_capture": {
-  "what": "Van and long-bed pickup caught with the arms out: the police truck stays further back than with the arms in",
-  "ok": true,
-  "evidence": {
-   "van": {
-    "arms_in": [
-     "CAPTURED",
-     5.69
-    ],
-    "arms_out": [
-     "CAPTURED",
-     6.09
-    ]
-   },
-   "pickup": {
-    "arms_in": [
-     "CAPTURED",
-     4.98
-    ],
-    "arms_out": [
-     "CAPTURED",
-     5.4
-    ]
-   }
-  },
-  "instability": 0,
-  "errors": [],
-  "seconds": 55
- },
- "extend_capture_roamer": {
-  "what": "Roamer, arms out",
-  "ok": true,
-  "evidence": {
-   "state": "CAPTURED",
-   "wheel": "RR",
-   "payout": 3.63,
-   "peak": 10651.55,
-   "motion": "down",
-   "integrity": "intact",
-   "rungs": 6,
-   "net": "used",
-   "attached": 18,
-   "gap": 5.0701954608991
-  },
-  "instability": 0,
-  "errors": [],
-  "seconds": 14
- },
- "extend_blocked": {
-  "what": "Cylinder driven against the tires of a parked car: it stops, nothing bends, and it pulls in again",
-  "ok": true,
-  "evidence": {
-   "tip_to_tire_before_m": 0.2,
-   "stopped_at": 0.37,
-   "after": 0,
-   "state": "DEPLOYED",
-   "payout": 0.0,
-   "peak": 0,
-   "motion": "down",
-   "integrity": "intact",
-   "rungs": 0,
-   "net": "new",
-   "attached": 0
-  },
-  "instability": 0,
-  "errors": [],
-  "seconds": 15
- },
- "strap_contact": {
-  "what": "Strap pieces that cut through the caught car's bodywork while it pulls straight and aside, with the contact and without it",
-  "ok": false,
-  "evidence": {
-   "with_contact": 0.67,
-   "without": 0.97,
-   "pickup > pickup +0 m on": [
-    {
-     "state": "CAPTURED",
-     "frames": 24,
-     "truck tether": 0.79,
-     "target tether": 0.67,
-     "target net": 0.29,
-     "truck net": 0.71
-    },
-    {
-     "state": "CAPTURED",
-     "frames": 24,
-     "truck tether": 0.79,
-     "target tether": 0.5,
-     "target net": 0.38,
-     "truck net": 0.46
-    }
-   ],
-   "pickup > pickup +0 m off": [
-    {
-     "state": "CAPTURED",
-     "frames": 24,
-     "target tether": 0.54,
-     "truck tether": 0.79,
-     "truck net": 0.67
-    },
-    {
-     "state": "CAPTURED",
-     "frames": 24,
-     "truck tether": 0.83,
-     "target tether": 0.62,
-     "target net": 0.08,
-     "truck net": 0.46
-    }
-   ],
-   "pickup > fullsize +5 m on": [
-    {
-     "state": "CAPTURED",
-     "frames": 24,
-     "truck tether": 0.08,
-     "target net": 0.38,
-     "truck net": 0.62
-    },
-    {
-     "state": "CAPTURED",
-     "frames": 24,
-     "truck tether": 0.17,
-     "target net": 0.5,
-     "truck net": 0.71
-    }
-   ],
-   "pickup > fullsize +5 m off": [
-    {
-     "state": "CAPTURED",
-     "frames": 24,
-     "truck tether": 0.08,
-     "target tether": 0.71,
-     "target net": 0.46,
-     "truck net": 0.71
-    },
-    {
-     "state": "CAPTURED",
-     "frames": 24,
-     "truck tether": 0.17,
-     "target net": 0.71,
-     "truck net": 0.92
-    }
-   ],
-   "roamer > covet -5 m on": [
-    {
-     "state": "CAPTURED",
-     "frames": 24,
-     "truck tether": 1.0,
-     "target net": 0.83,
-     "truck net": 2.88
-    },
-    {
-     "state": "CAPTURED",
-     "frames": 24,
-     "truck tether": 0.08,
-     "target tether": 0.04,
-     "target net": 0.46,
-     "truck net": 3.25
-    }
-   ],
-   "roamer > covet -5 m off": [
-    {
-     "state": "CAPTURED",
-     "frames": 24,
-     "target tether": 0.04,
-     "target net": 1.54,
-     "truck net": 1.12
-    },
-    {
-     "state": "CAPTURED",
-     "frames": 24,
-     "target net": 1.12,
-     "truck net": 1.62
-    }
-   ]
-  },
-  "instability": 0,
-  "errors": [
-   "999.76789|E|GameEngineLua| *** FATAL LUA ERROR: [string \"lua/ge/extensions/core/vehicles.lua\"]:2833: attempt to index a nil value",
-   "999.76795|E|GameEngineLua| *** while executing this line: onCouplerAttached(18296,38009,629,735)",
-   "999.76796|E|GameEngineLua| *** in chunk: line",
-   "999.76805|E|GameEngineLua| *** FATAL LUA ERROR: [string \"lua/ge/extensions/core/vehicles.lua\"]:2833: attempt to index a nil value",
-   "999.76806|E|GameEngineLua| *** while executing this line: onCouplerAttached(18296,38009,634,723)"
-  ],
-  "seconds": 126
- },
- "key_actions": {
-  "what": "All eight actions are registered with their keys",
-  "ok": true,
-  "evidence": {
-   "usgrappler_install": "alt h",
-   "usgrappler_recover": "shift h",
-   "usgrappler_extend": "alt k",
-   "usgrappler_raise": "k",
-   "usgrappler_deploy": "g",
-   "usgrappler_status": "shift k",
-   "usgrappler_release": "alt g",
-   "usgrappler_arm": "shift g"
-  },
-  "instability": 0,
-  "errors": [],
-  "seconds": 3
+   "rig": "phase=hold caughtAt=1.3405000343919 v0=14.099294804587 stop=5.838500097394 dist=28.347965104848 caughtGap=5.3316592966865"
+  }
  }
 }

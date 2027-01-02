@@ -1,7 +1,48 @@
 # Test results
 
+## 2.3 (2027-01-02)
+
+BeamNG.drive 0.41.0.0, Windows 11, level `smallgrid` (flat), the built ZIP with the Tahoe and Explorer mods in a separate user folder. Police cars: Tahoe and
+Explorer. Raw data: [test_results.json](test_results.json). BeamMP cases: [MULTIPLAYER.md](MULTIPLAYER.md).
+
+**22 of 23 chosen cases pass.** The full series of about 50 cases was not repeated for 2.3.
+
+- `arms_rigid` fails on the Tahoe: while swerving at 16 m/s the arm tips move up to 46 mm (limit 20 mm) and scrape the road, because the Tahoe leans more than
+  the D-Series the limit was set for. They do not bend, and the unit stays usable. The Explorer passes.
+- **Sounds**: only checked that they play. Nobody has judged how they sound.
+- Keys: registration and activation were checked, not pressed for real in this version.
+- The two car mods report errors of their own (duplicate parts, missing meshes). None comes from this mod.
+
+| Case | What it does | Result |
+|---|---|---|
+| `spawn_stowed` | Spawns stowed, latched and quiet | PASS |
+| `interlocks` | Commands in the wrong order are refused | PASS |
+| `deploy_raise` | Arms drop, tips open, net clears the road; unused net can be folded back | PASS |
+| `explorer_deploy` | Explorer: deploy and raise | PASS |
+| `explorer_capture` | Second police vehicle: Explorer | PASS |
+| `capture_rwd` | Rear wheel caught at 45 mph, target at full throttle | PASS |
+| `capture_fast` | Capture at 36 m/s (80 mph) | PASS |
+| `capture_left` | Left rear wheel | PASS |
+| `drop_on_bumper` | Arms dropped onto a bumper: either the net still opens, or the bent tip is reported and the unit refuses to work on | PASS |
+| `service_cycle` | Release, refusals, recovery, no reuse of the spent net, timed refit, second deployment | PASS |
+| `fold_cycles` | Unused net folded back and dropped again 7 times: it opens every time, and no strap is left outside the tray | PASS |
+| `stray_net` | Used net thrown 300 m away (by the test): it is put back, and a new net can be fitted | PASS |
+| `extend_cycle` | Cylinder: refused with the arms up, 0.40 m out, stops half way on a second press, pulls in by itself before the arms are raised | PASS |
+| `extend_cycle_explorer` | The same on the Explorer | PASS |
+| `extend_capture` | Van and long-bed pickup caught with the arms out: the police truck stays further back than with the arms in | PASS |
+| `extend_capture_explorer` | Explorer, arms out | PASS |
+| `arms_rigid` | Lowered arms stay put: 2 s swerving at 16 m/s, then full braking. Under braking the nose dives until the tips scrape the road | FAIL |
+| `arms_rigid_explorer` | The same on the Explorer | PASS |
+| `reset_police` | Police car reset while holding a car | PASS |
+| `two_units` | Two police cars, each with its own target | PASS |
+| `fuse_break` | Overload: the tether fuse opens, the unit reports it and nothing else tears | PASS |
+| `key_actions` | All eight actions have their keys, and the game has not switched them off. Real key presses: key_press_test.py | PASS |
+| `sounds_play` | Own sound files load and play | PASS |
+
+## 2.2 and 2.2.1 (D-Series and Roamer)
+
 2027-01-01, BeamNG.drive 0.41.0.0 (build 332972), Windows 11, level `smallgrid` (flat). The **built ZIP** was installed, not the loose
-files, in a separate user folder. Raw data: [test_results.json](test_results.json). How to repeat: [TEST_PLAN.md](TEST_PLAN.md).
+files, in a separate user folder. How to repeat: [TEST_PLAN.md](TEST_PLAN.md).
 
 **In the game: 49 of 50 cases pass**, without physics instability and without Lua errors of the mod.
 The one that fails is `strap_contact`. It needs less than half as many strap pieces in the bodywork with the contact as without. Four runs of this build:
@@ -16,7 +57,7 @@ BeamMP cases are separate: [MULTIPLAYER.md](MULTIPLAYER.md).
 
 **Static check: no problems**; all 30 engine calls used exist in the game's own source.
 
-## In-game cases
+### In-game cases
 
 | Case | What it does | Result | Measured |
 |---|---|---|---|

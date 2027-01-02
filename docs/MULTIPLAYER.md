@@ -49,28 +49,34 @@ police car. BeamMP 4.23.2's own vehicle scripts run in all four cars and move th
 2 % lost position packets. Frame rate 60 unless stated.
 
 <!-- results -->
-**18 of 18 cases pass** on the built ZIP. Raw data: [test_results_beammp.json](test_results_beammp.json).
+Version 2.3, Tahoe as the police car (Explorer in `capture_other_cars`). **20 of 22 cases passed in the first run.** The two others passed when they were
+repeated twice: `jolts` (strap of the copy 0.5 m short at the first of three looks, then equal) and `copy_reset` (the caught car stood right against the unit,
+so the arms of the copy that had been reset could not come down; the wheel stayed braked). Both can happen again. Raw data: [test_results_beammp.json](test_results_beammp.json).
 
-| Case | What it does | Result | Measured |
-|---|---|---|---|
-| `arms_follow` | Arms down, cylinder out, stop half way, in, arms up, safe: the copy does the same | PASS | stopped at 20.6 and 20.6 cm |
-| `copy_is_passive` | Keys used on another player's police car do nothing, and a copy never looks for a wheel by itself | PASS | as expected |
-| `capture` | Catch over the network, 50 ms: the other driver's real wheel is braked and their car is stopped | PASS | copies at most 0.57 m off, other driver's car moves 0.0 m in the 2 s after the run |
-| `capture_30_fps` | The same catch with both PCs at 30 frames per second, where the copies run further ahead | PASS | copies at most 0.56 m off, other driver's car moves 2.9 m in the 2 s after the run |
-| `repeat` | Ten catches in a row at 25, 30, 45, 60 and 90 frames per second, with changing delay and side offset | PASS | as expected |
-| `capture_no_link` | Control: the same chase with the messages of the unit blocked. The other driver feels nothing, so the case above measures the link | PASS | other driver's car moves 46.3 m in the 2 s after the run |
-| `capture_slow_net` | Catch with 150 ms delay, 40 ms jitter and 10 % lost position packets | PASS | copies at most 1.53 m off, other driver's car moves 0.8 m in the 2 s after the run |
-| `capture_other_cars` | Catch with another police car and a small car that keeps pulling: on the other driver's PC the two stay tied together | PASS | copies at most 0.45 m off, at most 14.4 m apart |
-| `hard_pull` | Police car brakes fully, the other driver keeps full throttle: both PCs agree on how it ends | PASS | copies at most 0.46 m off, ends in CAPTURED on both, peak 33 kN |
-| `full_service` | Catch, release, remove the net, the other driver drives off, lift the arms, fit a new net: the copy and the other driver's wheel follow each step | PASS | 6 steps as expected, furthest net point 0.91 and 0.91 m from the frame |
-| `second_catch` | After a net change the unit catches the same driver again | PASS | as expected |
-| `tether_tears` | The fuse of the police driver's unit opens (opened by the test): the copy lets go as well, the net stays on the wheel | PASS | as expected |
-| `copy_reset` | The copy of the police car is reset alone, as after a teleport: it takes up the running catch again | PASS | as expected |
-| `copy_arms_blocked` | On the other PC a car stands in the way of the falling arms, on the police driver's PC it does not: the arms still come up again together | PASS | arms 100 % and 57 % down, then both up |
-| `police_reset` | The police driver resets their car during a catch: the other driver's wheel is free again, the copy is ready for use | PASS | furthest net point 0.91 and 0.91 m from the frame |
-| `police_reset_missed` | The same, but the other PC never hears of the reset: its copy puts everything back by itself | PASS | furthest net point 0.91 and 0.92 m from the frame |
-| `target_reset` | The caught driver resets their car: both units see that the net is lost, nothing stays on the wheel | PASS | as expected |
-| `target_leaves` | The caught driver leaves the session: their cars disappear | PASS | as expected |
+| Case | What it does | First run |
+|---|---|---|
+| `jolts` | Position packets stop for 1.5 s three times after the catch, so BeamMP moves the copies with jolts: both keep the net on the wheel, the same strap length and a whole unit | FAIL, then PASS twice |
+| `copy_rammed` | The copy of the police car is thrown against the other car and the copy of the unit stays whole, as the real one was not hit. Then its arms still go down and out | PASS |
+| `extend_while_moving` | Cylinder in and out while the cars drive, with jitter and lost packets: the copy is never more than a few cm off and does not stutter | PASS |
+| `arms_follow` | Arms down, cylinder out, stop half way, in, arms up, safe: the copy does the same | PASS |
+| `copy_is_passive` | Keys used on another player's police car do nothing, and a copy never looks for a wheel by itself | PASS |
+| `capture` | Catch over the network, 50 ms: the other driver's real wheel is braked and their car is stopped | PASS |
+| `capture_30_fps` | The same catch with both PCs at 30 frames per second, where the copies run further ahead | PASS |
+| `repeat` | Ten catches in a row at 25, 30, 45, 60 and 90 frames per second, with changing delay and side offset | PASS |
+| `capture_no_link` | Control: the same chase with the messages of the unit blocked. The other driver feels nothing, so the case above measures the link | PASS |
+| `capture_slow_net` | Catch with 150 ms delay, 40 ms jitter and 10 % lost position packets | PASS |
+| `capture_other_cars` | Catch with another police car and a small car that keeps pulling: on the other driver's PC the two stay tied together | PASS |
+| `hard_pull` | Police car brakes fully, the other driver keeps full throttle: both PCs agree on how it ends | PASS |
+| `full_service` | Catch, release, remove the net, the other driver drives off, lift the arms, fit a new net: the copy and the other driver's wheel follow each step | PASS |
+| `full_service_on_arms` | The same with the caught car standing over the lowered arms: the officer has to back out first | PASS |
+| `second_catch` | After a net change the unit catches the same driver again | PASS |
+| `tether_tears` | The fuse of the police driver's unit opens (opened by the test): the copy lets go as well, the net stays on the wheel | PASS |
+| `copy_reset` | The copy of the police car is reset alone, as after a teleport: it takes up the running catch again | FAIL, then PASS twice |
+| `copy_arms_blocked` | On the other PC a car stands in the way of the falling arms, on the police driver's PC it does not: the arms still come up again together | PASS |
+| `police_reset` | The police driver resets their car during a catch: the other driver's wheel is free again, the copy is ready for use | PASS |
+| `police_reset_missed` | The same, but the other PC never hears of the reset: its copy puts everything back by itself | PASS |
+| `target_reset` | The caught driver resets their car: both units see that the net is lost, nothing stays on the wheel | PASS |
+| `target_leaves` | The caught driver leaves the session: their cars disappear | PASS |
 <!-- end -->
 
 What this cannot show: a real server and launcher, real internet, two different frame rates, and how it feels to the caught driver.
@@ -79,7 +85,7 @@ What this cannot show: a real server and launcher, real internet, two different 
 
 - At 150 ms the two PCs differed by up to about 2 m for moments at 50 km/h. The catch still held. Not tested beyond that.
 - In 3 of 25 simulated catches the caught car stopped right against the truck, on its lowered arms, with the strap hardly pulled out (0 of 10 in single player).
-  The car is stopped, but the arms cannot come up. Back the truck out first; that step itself was not reached in a test.
+  The car is stopped, but the arms cannot come up. Back the truck out first. That worked in 1 of 2 tests where it was needed (D-Series); otherwise reset the police car.
 - At 25 frames per second the margin is small. With a reach of 0.7 m instead of 1 m at 50 km/h, 5 of 5 catches missed. Higher speeds were not tested.
 - A player who joins during a catch, or whose copy of the police car is reset alone, sees the state and the braked wheel, but the straps are not on the wheel.
 - The tear-open stitching gives way separately on each PC. Strap lengths differed by up to a few decimetres.
