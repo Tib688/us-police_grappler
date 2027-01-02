@@ -21,9 +21,14 @@ def _host(rail, config, title, text, dy, dz, off=(), slot=None, clearance=CLEARA
     return dict(rail=rail, config=config, title=title, text=text, dy=dy, dz=dz, off=off, slot=slot, clearance=clearance, **more)
 
 
+# How the unit is fixed, in the vehicle's own coordinates (measured on its nodes): "bar" = height and rear end of the two main bars that run back
+# under the nose to the rails, "clamps" where they are clamped; "skid" = points (y, z) of the two lower tubes, "skid_x" their distance from the middle;
+# "brace" = end of the two upper supports under the hood and "skin" the y at which they pass through the grille; "body" the nodes they are bolted to.
 HOSTS = {
-    "ARtahoe21": _host(FRAME_RAILS, "sheriff", "Sheriff Tire Net (A)", "Sheriff SUV", -0.135, -0.098, ("ARtahoe21_bumperbar_accessory_F",)),
-    "ARexplorer18": _host(UNIBODY, "belascosheriff", "Sheriff Tire Net (A)", "Sheriff SUV", -0.101, -0.122, ("ARexplorer18_pushbar",)),
+    "ARtahoe21": _host(FRAME_RAILS, "sheriff", "Sheriff Tire Net (A)", "Sheriff SUV", -0.135, -0.098, ("ARtahoe21_bumperbar_accessory_F",),
+        bar=(.375, -1.72), clamps=(-2.05, -1.79), rail_z=.60, skid=((-2.30, .300), (-1.66, .330)), skid_x=.25, brace=(.40, -2.08, 1.02), skin=-2.285, body=("s1?", "s2?")),
+    "ARexplorer18": _host(UNIBODY, "belascosheriff", "Sheriff Tire Net (A)", "Sheriff SUV", -0.101, -0.122, ("ARexplorer18_pushbar",),
+        bar=(.385, -1.84), clamps=(-1.96, -1.87), rail_z=.56, skid=((-2.37, .165), (-2.08, .165), (-1.90, .245)), skid_x=.30, brace=(.40, -1.95, .83), skin=-2.175, body=("f15?", "f13??")),
 }
 for _m, _h in HOSTS.items(): _h["slot"] = _h["slot"] or _m + "_mod"       # every vehicle has an "Additional Modification" slot
 # mounting nodes of the unit -> which of the four rail nodes of the same side they are bolted to
@@ -46,6 +51,11 @@ BEND = 0.12
 DROP_DEG = 96.0                       # nominal, fitted to the ride height in game
 # Telescopic arms with a hydraulic cylinder. Not found on any published unit: added as a game feature.
 STROKE = 0.40
+# Hydraulic rams on the outside, one on each side, from the side plate to the lower arm: they carry the lowered arms. Added for the game as well.
+RAM_X = 0.565
+RAM_TOP, RAM_ARM = (0.17, 0.60), (-0.035, 0.22)      # (y, z) from the pivot: lug on the side plate, lug on the upright arm
+RAM_BARREL, RAM_ROD = 0.37, 0.10                     # where the nodes sit that lead barrel and rod, seen from their own ends
+RAIL_X = 0.517                        # rods on the sliding part that the net is strapped to
 S_MOUTH, S_TAIL = 0.56, 0.10          # end of the fixed arm, inner end of the sliding tube
 GUIDE_X = 0.502                       # guide tubes are parallel, the arm channels spread
 
@@ -89,21 +99,38 @@ NET_Y, NET_LOW = PY - .03, .50        # plane of the flat net and height of its 
 
 def net_node(r, c):
     """Flat and undistorted, as it is modelled."""
-    return ((c - MID) * CELL_X, NET_Y, NET_LOW + PITCH * r)
+    return ((c - MID) * cell(r), NET_Y, NET_LOW + PITCH * r)
 
 
 LEAD_S = 1.09                         # where the front rung lies along the lowered arms
 
 
+def rung_s(r): return LEAD_S - PITCH * (ROWS - 1 - r)
+
+
+def rung_end(r):
+    """(x, y from the pivot line) where the end of a rung is held once the arms are down: the three rear ones on the rods of the sliding part,
+    the next two on the tip channels, the front one by the cables of the tips."""
+    s = rung_s(r)
+    if r < 3: return RAIL_X, -front_offset(s) + .091
+    if r < 5: return min(RUNG / 2, ELBOW_X + (TIP_X_OPEN - ELBOW_X) * (s - S_ELBOW) / .40), -front_offset(s) + .069
+    return RUNG / 2 - .001, -.022
+
+
+def cell(r):
+    """Length of strap between two nodes of a rung. The rear rungs are shorter: cut to the distance of the rods they are strapped to."""
+    return min(CELL_X, rung_end(r)[0] / MID * 1.006)
+
+
 def net_open(r, c):
-    """Spread between the lowered arms: the rungs lie across the arm channels, the front one hangs between the tips, slight sag."""
-    u = (c - MID) / MID
-    return ((c - MID) * CELL_X * .998, PY + (.014, .014, .014, .014, -.002, -.022)[r] - .016 * (1 - u * u), PZ + LEAD_S - PITCH * (ROWS - 1 - r))
+    """Spread between the lowered arms with both ends of every rung on its holder, slight sag in the middle."""
+    u = (c - MID) / MID; x, y = rung_end(r)
+    return (u * x, PY + y - .012 * (1 - u * u), PZ + rung_s(r))
 
 
 def net_packed(r, c):
     """Packed behind the front plate: the rungs side by side on the tray, their ends folded in."""
-    return (math.copysign((0, .11, .22, .285, .32, .345, .365)[abs(c - MID)], c - MID), PY + PACK_Y, PZ + PACK_S + PACK_PITCH * r)
+    return (math.copysign((0, .11, .22, .285, .32, .345, .365)[abs(c - MID)] * cell(r) / CELL_X, c - MID), PY + PACK_Y, PZ + PACK_S + PACK_PITCH * r)
 
 
 # ---- tether ------------------------------------------------------------------------------------
@@ -151,6 +178,7 @@ def nodes():
         frame["ugf5" + sd] = (sx * PX, PY + .05, 1.19)
         frame["ugf6" + sd] = (sx * .435, PY + .06, .43)        # lower strut lug
         frame["ugpv" + sd] = (sx * PX, PY, PZ)
+        frame["ugf7" + sd] = (sx * RAM_X, PY + RAM_TOP[0], PZ + RAM_TOP[1])      # upper lug of the ram
         fo = front_offset
         arms["uga1" + sd] = (sx * half_width(.12), PY - fo(.12), PZ + .12)
         arms["uga2" + sd] = (sx * ELBOW_X, PY - fo(S_ELBOW), PZ + S_ELBOW)
@@ -162,6 +190,10 @@ def nodes():
         arms["uga9" + sd] = (sx * GUIDE_X, PY - fo(S_TAIL) - .02, PZ + S_TAIL)       # inner end of the sliding tube
         tips["uga4" + sd] = (sx * TIP_X_STOWED, PY - fo(S_TIP), PZ + S_TIP)
         tips["uga5" + sd] = (sx * TIP_X_STOWED, PY - fo(S_TIP) + .07, PZ + S_TIP)
+        arms["ugam" + sd] = (sx * RAM_X, PY + RAM_ARM[0], PZ + RAM_ARM[1])       # its lug on the arm
+        a, b = frame["ugf7" + sd], arms["ugam" + sd]; d = math.dist(a, b)
+        struts["ugrb" + sd] = tuple(p + (q - p) * RAM_BARREL / d for p, q in zip(a, b))
+        struts["ugrr" + sd] = tuple(q + (p - q) * RAM_ROD / d for p, q in zip(a, b))
         a, b = frame["ugf6" + sd], arms["uga6" + sd]
         d = math.dist(a, b)
         struts["ugsb" + sd] = tuple(p + (q - p) * .17 / d for p, q in zip(a, b))
@@ -196,6 +228,10 @@ def webbing():
     return w
 
 
+# Barrel and rod of a gas strut or ram: node -> (its own end, the other end, nodes that hold it in line). The controller works out their
+# lengths from the angle of the arms, so barrel and rod always point at each other and cannot wobble.
+RODS = {"ugsb": ("ugf6", "uga6", ("ugf1", "ugf4", "ugpv")), "ugsr": ("uga6", "ugf6", ("uga1", "uga8", "uga7")),
+        "ugrb": ("ugf7", "ugam", ("ugf2", "ugf3", "ugpv")), "ugrr": ("ugam", "ugf7", ("uga1", "uga8", "uga7"))}
 SLIDING = ("uga2", "uga2r", "uga2l", "uga3r", "uga3l", "uga9r", "uga9l")   # arm nodes that move out with the cylinder
 
 def plates():
@@ -218,12 +254,14 @@ ANCHOR_WEIGHT = 0.4                   # each half of the release unit at the tru
 # Every webbing node is its own group, so each piece of strap follows only the nodes it touches.
 
 
-def flexbodies():
-    f = [("frame", ["usgrappler_frame"]), ("arms", ["usgrappler_arms"]), ("arm_slide", ["usgrappler_slide"]), ("pins", ["usgrappler_frame"]), ("packties", ["usgrappler_frame"])]
+def flexbodies(model=None):
+    f = [("mount_" + m, ["usgrappler_frame"]) for m in HOSTS if model in (None, m)] + [("frame", ["usgrappler_frame"]), ("arms", ["usgrappler_arms"]), ("arm_slide", ["usgrappler_slide"]), ("pins", ["usgrappler_frame"]), ("packties", ["usgrappler_frame"])]
     for sd, o in (("r", "l"), ("l", "r")):
         f.append(("tip_" + sd, ["usgrappler_tip_" + sd]))
         f.append(("strut_barrel_" + sd, ["ugf6" + sd, "ugsb" + sd, "ugf6" + o]))
         f.append(("strut_rod_" + sd, ["uga6" + sd, "ugsr" + sd, "uga6" + o]))
+        f.append(("ram_barrel_" + sd, ["ugf7" + sd, "ugrb" + sd, "ugf7" + o]))
+        f.append(("ram_rod_" + sd, ["ugam" + sd, "ugrr" + sd, "ugam" + o]))
         f.append(("cord_" + sd, ["usgrappler_tip_" + sd]))                                                  # cable hanging from the tip once the hook is open
         f.append(("net_cord_" + sd, ["uga4" + sd, "uga5" + sd, "ugc" + sd, f"ugn{ROWS-1}_{0 if sd == 'r' else END}", f"ugn{ROWS-1}_{1 if sd == 'r' else END - 1}", f"ugn{ROWS-2}_{0 if sd == 'r' else END}"]))     # the same cable from the tip to the net
     for r in range(ROWS): f.append((f"netpack{r}", ["usgrappler_arms"]))                                  # one folded layer in the tray, shown instead of the live rung

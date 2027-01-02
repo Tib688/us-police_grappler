@@ -16,10 +16,38 @@
         "metallicMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_unit_m.data.png",
         "ambientOcclusionMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_unit_ao.data.png",
         "detailNormalMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_powder_n.normal.png",
-        "detailNormalMapStrength": 0.45,
+        "detailNormalMapStrength": 0.7,
         "detailScale": [
-          34,
-          34
+          34.0,
+          34.0
+        ]
+      },
+      {},
+      {},
+      {}
+    ]
+  },
+  "usgrappler_tib688_mount": {
+    "name": "usgrappler_tib688_mount",
+    "mapTo": "usgrappler_tib688_mount",
+    "class": "Material",
+    "version": 1.5,
+    "materialTag0": "beamng",
+    "materialTag1": "vehicle",
+    "dynamicCubemap": true,
+    "translucentBlendOp": "None",
+    "Stages": [
+      {
+        "baseColorMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_mount_b.color.png",
+        "normalMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_mount_n.normal.png",
+        "roughnessMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_mount_r.data.png",
+        "metallicMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_mount_m.data.png",
+        "ambientOcclusionMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_mount_ao.data.png",
+        "detailNormalMap": "/vehicles/common/usgrappler_tib688/usgrappler_tib688_powder_n.normal.png",
+        "detailNormalMapStrength": 0.7,
+        "detailScale": [
+          17.0,
+          17.0
         ]
       },
       {},
@@ -252,6 +280,31 @@
           1
         ],
         "roughnessFactor": 0.85,
+        "metallicFactor": 0.0
+      },
+      {},
+      {},
+      {}
+    ]
+  },
+  "usgrappler_tib688_mark": {
+    "name": "usgrappler_tib688_mark",
+    "mapTo": "usgrappler_tib688_mark",
+    "class": "Material",
+    "version": 1.5,
+    "materialTag0": "beamng",
+    "materialTag1": "vehicle",
+    "dynamicCubemap": true,
+    "translucentBlendOp": "None",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          0.62,
+          0.36,
+          0.03,
+          1
+        ],
+        "roughnessFactor": 0.55,
         "metallicFactor": 0.0
       },
       {},

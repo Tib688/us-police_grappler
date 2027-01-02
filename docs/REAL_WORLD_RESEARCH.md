@@ -21,7 +21,7 @@ This project is not connected with the manufacturer. The mod carries no brand na
 | Item | Finding | Source | Reliability | Status | In the mod |
 |---|---|---|---|---|---|
 | Load path | Bolted to the vehicle frame; full-frame vehicles only | S02, S25 | high | confirmed | Two bracket sides bolted to the chassis rails, each its own break group |
-| Bracket shape | Not published | none | n/a | **unknown** | Own design: channel, gusset and spacer, two bolts per rail |
+| Bracket shape | Not published | none | n/a | **unknown** | Own design, one per car: two box bars clamped to the rails, cross tube, two lower tubes, two upper supports |
 | Vehicles | F-150 2015+, Expedition 2018+, Tahoe and Silverado 1500 2014+ | N3 | medium | reported | No licensed cars in BeamNG, so the nearest body-on-frame pickup and SUV are used |
 | Mass | About 82 kg (180 lb) | S29 | **low** | reported | 81.9 kg in total |
 | Side plates | Flat vertical plates with a row of holes and large hex bolts low down | S02 | high | confirmed | Same layout, hole pattern estimated |

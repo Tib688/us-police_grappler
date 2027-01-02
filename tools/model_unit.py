@@ -36,16 +36,12 @@ def build_frame():
         hexagon(f"Pivot_LockNut_{sd}", M, "zinc", (out + sx * .0085, PY, PZ), (sx, 0, 0), .0165, .015); lathe(f"Pivot_LockCollar_{sd}", M, "PIVOTS", "zinc", (out + sx * .023, PY, PZ), (out + sx * .028, PY, PZ), [(0, .0142), (.7, .0140), (1, .0122)], 20)
         ring(f"Pivot_NylonInsert_{sd}", M, "PIVOTS", (out + sx * .0278, PY, PZ), (1, 0, 0), .0112, .0011, mat="plastic"); thread(f"Pivot_BoltEnd_{sd}", M, (out + sx * .025, PY, PZ), (sx, 0, 0), .0100, .010, "zinc", .002)
         lathe(f"Pivot_GreaseNipple_{sd}", M, "PIVOTS", "zinc", (sx * .474, PY - .029, PZ + .008), (sx * .474, PY - .045, PZ + .011), [(0, .0045), (.45, .0045), (.5, .0026), (.75, .0036), (1, .0022)], 10)
-        # bracket to the chassis rail: cut plate with a folded lower flange, gusset, spacer
-        br = [(.03, .35), (.45, .408), (.45, .50), (.14, .478), (.10, .60), (.03, .60)]
-        plate(f"Mount_RailPlate_{sd}", M, "MOUNTING", "black", [P(y, z, sx * .452) for y, z in br], X, .010, [(P(y, z, sx * .452), .0085, V((0, .010, .0014))) for y, z in ((.40, .455), (.30, .445))] + [(P(.20, .425, sx * .452), .016)], [.016, .020, .016, .05, .014, .014], .0016)
-        d = V((0, .42, .058)).normalized(); fold(f"Mount_RailFlange_{sd}", M, "MOUNTING", "black", [P(.24, .3790, sx * .450), P(.24, .3765, sx * .405), P(.24, .392, sx * .405)], d, .40, .007, .010)
-        plate(f"Mount_Gusset_{sd}", M, "MOUNTING", "black", [P(.10, .381, sx * .430), P(.34, .415, sx * .430), P(.13, .47, sx * .430)], X, .006, (), .012)
-        for i in (0, 1): box(f"Mount_Spacer_{sd}{i}", M, "MOUNTING", "black", (sx * .475, PY + .073, (.420, .535)[i]), (.037, .105, (.05, .11)[i]), bevel=.0025)
-        for i, (y, z) in enumerate(((.045, .50), (.045, .57), (.10, .50), (.10, .57))): bolt(f"Nut_Mount_{sd}{i}", M, (sx * .447, PY + y, z), (-sx, 0, 0), .0092, stud=.007)
-        for i, (y, z) in enumerate(((.40, .455), (.30, .445))): bolt(f"Bolt_Rail_{sd}{i}", M, (sx * .457, PY + y, z), (sx, 0, 0), .0098); bolt(f"Nut_Rail_{sd}{i}", M, (sx * .447, PY + y, z), (-sx, 0, 0), .0098, stud=.009)
-        weld(f"Weld_Flange_{sd}", M, P(.06, .357, sx * .4465), P(.42, .407, sx * .4465)); weld(f"Weld_Gusset_{sd}", M, P(.128, .400, sx * .434), P(.132, .462, sx * .434), .003)
+        # upper lug of the ram: welded boss with a cheek on both sides of the eye
+        t = N["ugf7" + lo]; lathe(f"Ram_UpperBoss_{sd}", M, "ACTUATORS", "black", (out - sx * .002, t.y, t.z), (sx * .5495, t.y, t.z), [(0, .034), (.12, .034), (.30, .0215), (.9, .0215), (1, .0200)], 28); weld_ring(f"Weld_RamBoss_{sd}", M, (out + sx * .001, t.y, t.z), X, .0350, .0034)
+        tube(f"Ram_UpperPin_{sd}", M, "ACTUATORS", "steel", (sx * .545, t.y, t.z), (sx * .583, t.y, t.z), .0080, 18); bolt(f"Ram_UpperNut_{sd}", M, (sx * .5765, t.y, t.z), (sx, 0, 0), .0105, stud=.006)
+        for i in range(6): w = math.tau * i / 6 + .3; bolt(f"Ram_BossBolt_{sd}{i}", M, (out + sx * .0026, t.y + .0265 * math.cos(w), t.z + .0265 * math.sin(w)), (sx, 0, 0), .0036, washer=False)
         c = N["ugf6l"]; plate(f"Strut_LowerLug_{sd}", M, "ACTUATORS", "black", [V((sx * .4475, c.y + y, c.z + z)) for y, z in ((-.018, -.018), (.018, -.022), (.05, .0), (.045, .03), (.0, .020), (-.018, .012))], X, .006, (), .010)
+        box(f"Strut_LugSpacer_Frame_{sd}", M, "ACTUATORS", "black", (sx * .4720, c.y + .004, c.z), (.043, .024, .024), bevel=.0015)
         for i, (y, z, r) in enumerate(TUBES):       # end flanges of the cross tubes, welded all round
             lathe(f"Frame_TubeFlange_{sd}{i}", M, "FRAME", "black", (sx * .486, PY + y, z), (inn, PY + y, z), [(0, r * 1.50), (.2, r * 1.55), (1, r * 1.55)], 24); weld_ring(f"Weld_Tube_{sd}{i}", M, (sx * .4850, PY + y, z), X, r + .0015, .0036)
     for i, (y, z, r) in enumerate(TUBES): tube(f"Frame_CrossTube_{i}", M, "FRAME", "black", (-.49, PY + y, z), (.49, PY + y, z), r, 28)
@@ -81,7 +77,7 @@ def build_bay(M):
     fold("Storage_Floor", M, "NET_STORAGE", "black", q((.030, .418), (.030, .402), (.116, .402), (.116, .702)), X, .964, .004, .008, .0008)
     for sx in (-1, 1): plate(f"Storage_FloorCorner_{sx}", M, "NET_STORAGE", "black", [(sx * .478, PY + y, z) for y, z in ((.034, .402), (.114, .402), (.114, .52))], X, .004, (), .006); weld(f"Weld_Floor_{sx}", M, (sx * .4745, PY + .111, .415), (sx * .4745, PY + .111, .51), .003)
     fold("Storage_TetherTray", M, "NET_STORAGE", "black", q((.113, .585), (.113, .559), (.022, .559), (.022, .582)), X, .70, .004, .007, .0008, origin=(-.05, PY + .06, .56))
-    for x in (-.30, .22): plate(f"Storage_TetherGuide_{x}", M, "NET_STORAGE", "plastic", [(x, PY + y, z) for y, z in ((.026, .562), (.108, .562), (.108, .690), (.026, .672))], X, .006, [((x, PY + .067, .62), .014)], .010); bolt(f"Screw_TetherGuide_{x}", M, (x + .010, PY + .060, .561), (0, 0, 1), .0038, washer=False, head="round")
+    for x in (-.30, .22): plate(f"Storage_TetherGuide_{x}", M, "NET_STORAGE", "plastic", [(x, PY + y, z) for y, z in ((.026, .562), (.108, .562), (.108, .690), (.026, .672))], X, .006, [[(x, PY + y, z) for y, z in ((.029, .568), (.099, .568), (.099, .680), (.029, .664))]], .010); bolt(f"Screw_TetherGuide_{x}", M, (x + .010, PY + .060, .561), (0, 0, 1), .0038, washer=False, head="round")
     for i, x in enumerate((-.25, .0, .17)): bolt(f"Screw_TetherTray_{i}", M, (x, PY + .111, .575), (0, -1, 0), .0042, washer=False, head="round")
     decal("Label_Warning", M, "DETAILS", "label", (-.385, PY - .0210, .7115), (1, 0, 0), (0, 0, 1), .034, .0165, (0, 0, .5, 1)); decal("Label_TypePlate", M, "DETAILS", "label", (.5014, PY + .092, .625), (0, 1, 0), (0, 0, 1), .060, .030, (.5, 0, 1, 1))
 
@@ -95,10 +91,7 @@ def build_release(M):
     tube("Release_JawPin", M, "ACTUATORS", "steel", (.349, PY + .020, .672), (.349, PY + .096, .672), .0050, 14); lathe("Release_JawPinHead", M, "ACTUATORS", "steel", (.349, PY + .016, .672), (.349, PY + .021, .672), [(0, .0072), (.6, .0085), (1, .0085)], 16)
     lathe("Release_SelectorPlate", M, "ACTUATORS", "worn", (.405, PY + .0155, .645), (.405, PY + .0125, .645), [(0, .032), (.7, .032), (1, .031)], 30); tube("Release_KnobShaft", M, "ACTUATORS", "steel", (.405, PY + .014, .645), (.405, PY - .006, .645), .006, 12)
     star = [V((.405 + (.0165 + .0055 * math.cos(5 * t)) * math.cos(t), PY - .010, .645 + (.0165 + .0055 * math.cos(5 * t)) * math.sin(t))) for t in [i * math.tau / 50 for i in range(50)]]; solid("Release_Knob", M, "ACTUATORS", "plastic", star, Y, .014, bevel=.0025); lathe("Release_KnobCap", M, "ACTUATORS", "zinc", (.405, PY - .0165, .645), (.405, PY - .0185, .645), [(0, .0075), (1, .0062)], 16)
-    R = Matrix.Rotation(-.5, 3, "Y"); b = V((.265, PY + .030, .655)); o = lambda w, h: fillet([b + R @ V((i * w, 0, j * h)) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))], .005, 3)
-    solid("Tether_BuckleFrame", M, "TETHER", "steel", o(.033, .027), R @ Y, .0045, [o(.027, .021)], .0008); tube("Tether_BuckleBar", M, "TETHER", "zinc", b + R @ V((0, -.002, -.024)), b + R @ V((0, -.002, .024)), .0034, 12)
     lathe("Unit_Cylinder", M, "ACTUATORS", "plastic", (-.39, PY + .114, .607), (-.39, PY + .012, .585), [(0, .024), (.08, .024), (.09, .021), (.52, .021), (.54, .027), (.57, .028), (.74, .028), (.77, .027), (.79, .019), (1, .017)], 26); lathe("Unit_CylinderStem", M, "ACTUATORS", "rubber", (-.39, PY + .014, .586), (-.39, PY - .004, .580), [(0, .012), (.2, .0125), (.4, .0105), (.6, .0118), (.8, .0098), (1, .009)], 16)
-    strap("Tether_BuckleStrap", M, "TETHER", "net", [b + R @ V((-.027, .001, 0)), b + R @ V((-.034, .004, 0)), (.222, PY + .060, .625), (.215, PY + .067, .600)], [R @ Z, R @ Z, (.3, 0, 1), (.2, 0, 1)], .038, .0030, sub=4)
     # actuator of the latch: motor, gearbox, rod, clevis, bracket and cable
     y, z = PY + .055, .368
     lathe("Actuator_Body", M, "ACTUATORS", "plastic", (-.02, y, z), (.155, y, z), [(0, .020), (.03, .024), (.20, .024), (.21, .0228), (.23, .0228), (.24, .024), (.96, .024), (1, .022)], 26); box("Actuator_Gearbox", M, "ACTUATORS", "plastic", (.185, y + .004, z), (.060, .066, .056), bevel=.006)
@@ -118,7 +111,7 @@ def build_release(M):
 def build_pins():
     """Safety pins with red flags: fitted while the unit is safe, pulled when it is armed."""
     for sd, sx, _ in SIDES:
-        M = "pins"; x = sx * .502; y, z = PY - .008, .655
+        M = "pins"; x = sx * .502; y, z = PY - .026, .655
         lathe(f"SafetyPin_{sd}", M, "DETAILS", "zinc", (sx * .44, y, z), (x + sx * .022, y, z), [(0, .0038), (.05, .0055), (1, .0055)], 14); lathe(f"SafetyPin_Collar_{sd}", M, "DETAILS", "zinc", (x, y, z), (x + sx * .006, y, z), [(0, .010), (.8, .010), (1, .009)], 18)
         ring(f"SafetyPin_Ring_{sd}", M, "DETAILS", (x + sx * .024, y, z - .013), (0, 1, 0), .015, .0018)
         pts = [(x + sx * .024, y, z - .026), (x + sx * .030, y - .006, z - .065), (x + sx * .026, y + .004, z - .115), (x + sx * .032, y - .004, z - .165)]
@@ -141,6 +134,14 @@ def channel(name, mesh, a, b, w, d, t=T, r=.009):
 def arm_pt(s, sx, dy=0.0): return V((sx * G.half_width(s), PY - fo(s) + dy, PZ + s))
 
 
+def net_loop(tag, mesh, c, along, across, up, low):
+    """Two tear-away loops of hook-and-loop strap, one on each side of a rung: round the holder (low = half its width) and the side strap of the net that lies on it."""
+    for k in (-1, 1):
+        o = V(c) + V(along) * k * .034; q = [(0, .0150), (.022, .0150), (.0285, .0100), (low + .002, -.0045), (low - .002, -.0068), (0, -.0070)]; q = q + [(-a, b) for a, b in q[-2::-1]]; pts = fillet([o + V(across) * a + V(up) * b for a, b in q], .003, 3, closed=False)
+        strap(f"NetLoop_Band_{tag}{k}", mesh, "DETAILS", "black", pts, [V(along)] * len(pts), .022, .0022, sub=1)
+        box(f"NetLoop_Tongue_{tag}{k}", mesh, "DETAILS", "black", o + V(up) * .0168 + V(across) * .004, (.034, .021, .0020), Matrix((V(across), V(along), V(up))).transposed(), .0005)
+
+
 def build_arms():
     M, MS = "arms", "arm_slide"; u = V(G.slide_dir()); v = u.cross(X); v = v if v.y < 0 else -v            # v points away from the truck
     g = lambda s, x, off: V((x, PY - fo(0), PZ)) + u * s + v * off; frame3 = Matrix((X, v, u)).transposed()
@@ -161,6 +162,19 @@ def build_arms():
         for i, s in enumerate((G.S_MOUTH - .05, G.S_MOUTH - .015)): bolt(f"Bolt_ArmInner_{sd}{i}", M, at(s) - x * sx * .035 + y * .036, -x * sx, .0062)
         c = N["uga6" + lo]; plate(f"Strut_UpperLug_{sd}", M, "ACTUATORS", "black", [V((sx * .4455, c.y + p, c.z + q)) for p, q in ((-.022, -.040), (.012, -.016), (.016, .010), (-.004, .020), (-.026, .034))], X, .006, (), .008); weld(f"Weld_StrutLug_{sd}", M, (sx * .4495, c.y - .0225, c.z - .034), (sx * .4495, c.y - .025, c.z + .028), .003)
         box(f"Strut_LugSpacer_{sd}", M, "ACTUATORS", "black", (sx * .4560, c.y + .003, c.z), (.0165, .016, .050), bevel=.0015)
+        # lug of the ram on the outer side of the arm
+        t = N["ugam" + lo]; xo = sx * (G.half_width(.22) + .034)
+        plate(f"Ram_ArmLug_{sd}", M, "ACTUATORS", "black", [V((xo, t.y + p, t.z + q)) for p, q in ((-.046, -.060), (.018, -.030), (.022, .010), (.006, .024), (-.046, .060))], X, .008, (), [.01, .02, .016, .016, .01], .0014)
+        lathe(f"Ram_ArmBoss_{sd}", M, "ACTUATORS", "black", (xo, t.y, t.z), (sx * .5510, t.y, t.z), [(0, .0190), (.9, .0190), (1, .0175)], 24); weld_ring(f"Weld_RamArmBoss_{sd}", M, (xo + sx * .004, t.y, t.z), X, .0200, .0030)
+        tube(f"Ram_ArmPin_{sd}", M, "ACTUATORS", "steel", (sx * .545, t.y, t.z), (sx * .583, t.y, t.z), .0080, 18); bolt(f"Ram_ArmNut_{sd}", M, (sx * .5765, t.y, t.z), (sx, 0, 0), .0105, stud=.006)
+        # rod the net is strapped to: welded to the sliding part, led by eyes on the fixed arm, so the net moves out with the tube
+        rx = sx * G.RAIL_X; off = -.082
+        tube(f"NetRail_Rod_{sd}", MS, "ACTUATORS", "steel", g(.150, rx, off), g(G.S_ELBOW - .002, rx, off), .0060, 16); lathe(f"NetRail_Stop_{sd}", MS, "ACTUATORS", "zinc", g(.146, rx, off), g(.153, rx, off), [(0, .0075), (.3, .0088), (1, .0088)], 16)
+        box(f"NetRail_EndBlock_{sd}", MS, "ACTUATORS", "black", g(G.S_ELBOW - .006, rx, -.073), (.022, .034, .020), frame3, .002); bolt(f"NetRail_EndScrew_{sd}", MS, g(G.S_ELBOW - .006, rx, -.090), -v, .0046, head="round")
+        for i, s in enumerate((.285, .465)):
+            e0 = g(s, rx, off); c0 = V((sx * (G.half_width(s) + .034), *g(s, 0, -.052).yz)); plate(f"NetRail_EyePlate_{sd}{i}", M, "ACTUATORS", "black", [g(s, c0.x - sx * .003, -.030), g(s, c0.x + sx * .004, -.030), g(s, rx + sx * .014, -.074), g(s, rx + sx * .014, -.091), g(s, rx - sx * .014, -.091), g(s, rx - sx * .014, -.074), g(s, c0.x - sx * .003, -.064)], u, .008, [(e0, .0072)], .003, .0008)
+            lathe(f"NetRail_Bush_{sd}{i}", M, "ACTUATORS", "plastic", e0 - u * .007, e0 + u * .007, [(0, .0078), (.15, .0092), (.85, .0092), (1, .0078)], 18); weld(f"Weld_NetRail_{sd}{i}", M, g(s - .0045, c0.x, -.034), g(s - .0045, c0.x, -.062), .0024)
+        for r_ in range(3): net_loop(f"{sd}{r_}", MS, g(G.rung_s(r_), rx, off), u, X, -v, .0066)
         # guide tubes, hollow, in saddles welded to the arm
         gx = sx * G.GUIDE_X; w = G.GUIDE_X
         square_tube(f"Guide_OuterTube_{sd}", M, "ACTUATORS", "black", g(.060, gx, .030), g(G.S_MOUTH, gx, .030), X, .038, .0035); square_tube(f"Guide_MouthCollar_{sd}", M, "ACTUATORS", "black", g(G.S_MOUTH - .024, gx, .030), g(G.S_MOUTH + .003, gx, .030), X, .046, .0042)
@@ -233,6 +247,11 @@ def build_tips():
         ring(f"Tip_CableEye_{sd}", M, "ARMS", e + y * .004 - ax * .006, x, .0115, .0028); tube(f"Tip_CableSpool_{sd}", M, "PIVOTS", "steel", e - x * .010, e + x * .010, .0078, 16)
         for i, f in enumerate((.38, .60)): bolt(f"Bolt_Tip_{sd}{i}", M, a.lerp(b, f) + x * sx * w / 2 + y * .030, x * sx, .0056)
         p0, p1 = a.lerp(b, .30), a.lerp(b, .88); plate(f"Tip_Doubler_{sd}", M, "ARMS", "black", [p0 - x * .019, p0 + x * .019, p1 + x * .019, p1 - x * .019], y, .004, (), .010, .0010); 
+        e0 = V((sx * G.ELBOW_X, PY - fo(G.S_ELBOW), PZ + G.S_ELBOW)); d0 = (V((sx * G.TIP_X_STOWED, PY - fo(G.S_TIP), PZ + G.S_TIP)) - e0).normalized()
+        for r_ in (3, 4):            # holders of the next two rungs on the swinging channel: a bar across its open side with the loops
+            k = (G.rung_s(r_) - G.S_ELBOW) / .40 * .474; c = e0 + d0 * k + y * .060; box(f"NetHolder_Bar_{sd}{r_}", M, "ARMS", "zinc", c - y * .0035, (.044, .0060, .090), Matrix((x, y, ax)).transposed(), .001)
+            for q in (-1, 1): bolt(f"NetHolder_Screw_{sd}{r_}{q}", M, c - y * .001 + ax * q * .0, y, .0042, washer=False, head="round") if q > 0 else None
+            net_loop(f"T{sd}{r_}", M, c, ax, x, y, .0220)
         for i, f in enumerate((.34, .84)): bolt(f"Screw_TipDoubler_{sd}{i}", M, a.lerp(b, f) - y * .002, -y, .0046, washer=False, head="round")
         # link bar that swings the tip: pinned inside the channel, its other end at the elbow
         p, q = a.lerp(b, .34) + y * .034 - x * sx * .012, a.lerp(b, .03) + y * .034 - x * sx * .040; n = (q - p).normalized().cross(y).normalized()
@@ -251,4 +270,29 @@ def build_struts():
         tube(f"Strut_Rod_{sd}", M, "ACTUATORS", "steel", r, b - d * .012, .0045, 18); bpy.data.objects[f"Strut_Rod_{sd}"]["bng_mesh"] = "usgrappler_strut_rod_" + lo
 
 
-def build(): build_frame(); build_pins(); build_arms(); build_tips(); build_struts()
+def build_rams():
+    """Double-acting rams on the outside: they carry the lowered arms. Chromed rod, gland with a wiper, ports with pressed hoses."""
+    for sd, sx, lo in SIDES:
+        a, b = N["ugf7" + lo], N["ugam" + lo]; d = (b - a).normalized(); M, MR = "ram_barrel_" + lo, "ram_rod_" + lo; L = .385; w = d.cross(X).normalized(); n = lambda q: f"Ram_{q}_{sd}"
+        for p, m, q in ((a, M, "Top"), (b, MR, "Arm")):
+            lathe(n(q + "Eye"), m, "ACTUATORS", "zinc" if q == "Arm" else "black", p - X * .0135, p + X * .0135, [(0, .0165), (.08, .0185), (.92, .0185), (1, .0165)], 28); lathe(n(q + "Bush"), m, "ACTUATORS", "steel", p - X * .0140, p + X * .0140, [(0, .0102), (1, .0102)], 20)
+        lathe(n("Base"), M, "ACTUATORS", "black", a + d * .014, a + d * .038, [(0, .0140), (.35, .0195), (1, .0200)], 28); weld_ring(n("Weld_Base"), M, a + d * .0385, d, .0192, .0030)
+        lathe(n("Barrel"), M, "ACTUATORS", "black", a + d * .036, a + d * (L - .030), [(0, .0190), (1, .0190)], 34)
+        lathe(n("Gland"), M, "ACTUATORS", "zinc", a + d * (L - .034), a + d * (L + .002), [(0, .0200), (.04, .0216), (.55, .0216), (.58, .0200), (.62, .0200), (.65, .0212), (.95, .0212), (1, .0190)], 34)
+        for i in range(6): t = i * math.tau / 6; u = X * math.cos(t) + w * math.sin(t); lathe(n(f"GlandSlot{i}"), M, "DETAILS", "rubber", a + d * (L - .006) + u * .0205, a + d * (L - .006) + u * .0216, [(0, .0026), (1, .0026)], 8)
+        lathe(n("Wiper"), M, "ACTUATORS", "rubber", a + d * (L + .001), a + d * (L + .006), [(0, .0135), (.6, .0130), (1, .0112)], 24)
+        lathe(n("Rod"), MR, "ACTUATORS", "steel", b - d * .014, b - d * .392, [(0, .0100), (1, .0100)], 28); hexagon(n("RodJamNut"), MR, "zinc", b - d * .018, -d, .0150, .010)
+        for i, s in enumerate((.055, L - .050)):               # ports, towards the truck, and one pair of hoses up to the side plate
+            p = a + d * s - w * .0185 * (1 if w.y < 0 else -1); k = -w if w.y < 0 else w
+            lathe(n(f"Port{i}"), M, "FASTENERS", "black", p - k * .002, p + k * .008, [(0, .0090), (1, .0084)], 16); hexagon(n(f"Fitting{i}"), M, "zinc", p + k * .007, k, .0072, .009)
+            q = p + k * .016; top = a + X * sx * -.004 + d * .030 + k * .034
+            pts = [q, q + k * .010, q + k * .012 - d * .02, top + k * .004 * i, top - d * .030 + k * .002 * i] if i else [q, q + k * .008, q + k * .010 - d * .018, top - d * .030 - k * .010]
+            sweep(n(f"Hose{i}"), M, "DETAILS", "rubber", fillet(pts, .010, 5, closed=False), .0046, 10); lathe(n(f"Crimp{i}"), M, "FASTENERS", "steel", q - k * .002, q + k * .009, [(0, .0060), (.15, .0066), (.4, .0066), (.5, .0058), (.6, .0066), (.9, .0066), (1, .0054)], 14)
+        for i, s in enumerate((.14, .25)): ring(n(f"HoseClamp{i}"), M, "DETAILS", a + d * s, d, .0198, .0013, mat="zinc"); box(n(f"HoseClampHead{i}"), M, "DETAILS", "zinc", a + d * s + (-w if w.y < 0 else w) * .0235, (.010, .010, .007), Matrix((X, w, d)).transposed(), .001)
+        decal(n("Label"), M, "DETAILS", "label", a + d * .19 + X * sx * .0192, d, w, .030, .012, (.5, 0, 1, 1))
+
+
+def build():
+    import model_mount
+    build_frame(); build_pins(); build_arms(); build_tips(); build_struts(); build_rams()
+    for m in G.HOSTS: model_mount.build(m)

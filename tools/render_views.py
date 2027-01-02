@@ -15,6 +15,9 @@ def run(names=None):
     for loc, e, s in (((3, -6, 4.5), 420, 2.5), ((-4, -5, 2.5), 260, 3), ((0, 1.5, 3.5), 200, 2)):
         l = bpy.data.lights.new("Key", "AREA"); l.energy, l.size = e, s; o = bpy.data.objects.new("Key", l); o.location = loc; o.rotation_euler = (V((0, G.PY, .7)) - V(loc)).to_track_quat("-Z", "Y").to_euler(); st.objects.link(o)
     cam = bpy.data.objects.new("Camera", bpy.data.cameras.new("Camera")); st.objects.link(cam); sc.camera = cam; os.makedirs(OUT, exist_ok=True)
+    for o in bpy.data.objects:       # one car's mounting, and the net where it is while the arms are up: folded in its bay
+        m = o.get("bng_mesh", "")
+        if m == "usgrappler_mount_ARexplorer18" or m.startswith("usgrappler_net") and "pack" not in m: o.hide_render = True
     for n, (loc, tgt, lens) in VIEWS.items():
         if names and n not in names: continue
         cam.location = loc; cam.data.lens = lens; cam.rotation_euler = (V(tgt) - V(loc)).to_track_quat("-Z", "Y").to_euler(); sc.render.filepath = os.path.join(OUT, n + ".jpg"); bpy.ops.render.render(write_still=True)

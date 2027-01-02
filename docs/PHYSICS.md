@@ -54,6 +54,21 @@ A separate contact closes that gap (`usGrapplerHull`, `usGrapplerContact`):
 - Confirmed from 4 contacts on 2 rungs within 1.5 s. Otherwise the attempt is undone.
 - Wrap friction grows like a rope round a drum: `exp(0.45 * angle)`, starting after 0.2 turns, full after 1.1 turns, 9000 Nm with 8 or more contacts. The wheel therefore slows over about one turn.
 
+- **Weight.** The webbing in the wheel takes up heat. Two kinds of work count: the brake torque times the turning of the wheel, and a tenth (tuned) of the friction work of a locked wheel that is
+  dragged along the road, which grows with the load on that wheel. From 0.11 MJ on strap after strap parts, at 0.15 MJ the net is gone. Estimate behind it: warming polyester by 235 K and melting it
+  takes about 0.37 MJ/kg, with 0.4 kg of the 4.7 kg where it rubs. It is not a figure of the maker. In the game a car's wheel locks after about 0.03 MJ.
+- How much the police car can hold back follows from its own weight, tires and brakes; nothing is scripted there.
+
+## Mounting
+
+Estimates from standard screw figures, not data of a real unit. An M12 screw of class 8.8 has 84 mm2 of stress area and carries about 67 kN in tension or 40 kN across.
+
+- **Main bars**: each mounting beam breaks at 90 kN and bends from 34 kN, about two M12 across. One break group per side.
+- **Upper supports**: 45 kN per beam, bending from 22 kN. Each side is its own break group, so a support can go while the main bars hold.
+- **Rams**: 300 kN/m in tension, slack while the arms fall, 80 kN. They and the check links stop the arms at the same angle.
+
+Normal driving and a catch (28 kN measured in the tether) stay well below this. A hard crash can bend or tear the unit off.
+
 ## Tether
 
 | Quantity | Value | Basis |

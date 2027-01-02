@@ -36,13 +36,13 @@ Each object carries a property `bng_mesh`: the name of the game mesh it is merge
 
 ## Materials
 
-- **Steel**: all steel parts share one texture set, baked in Blender from procedural materials (powder coat, zinc, bare steel, welds, rubber). Colour and normals are 4096 x 4096,
-  roughness, metal and shading 2048 x 2048, about 1.2 pixels per millimetre. The game adds a fine grain on top.
+- **Steel**: baked in Blender from procedural materials (powder coat, zinc, bare steel, welds, rubber) with photographed surfaces over them ([TEXTURE_SOURCES](TEXTURE_SOURCES.md)). The unit has one set,
+  colour and normals 4096 x 4096 (about 1 pixel per millimetre), what fixes it to the cars another of 2048 x 2048. Roughness, metal and shading are half as large. The game adds a fine grain on top.
 - **Webbing, stitching, tether, label**: tiling textures from `tools/gen_textures.py`.
 - Colours and wear were judged by eye against public photos. No maker's name, logo or serial plate is reproduced.
 
 ## What is estimated
 
 Overall proportions come from scaling photos on the reported 52 in rung (about 10 % uncertainty). Plate thickness, bolt sizes,
-bend radii, weld sizes, the inside of the net bay, the latch and the strut mounts are plausible guesses. The guide tubes and the
+bend radii, weld sizes, the inside of the net bay, the latch and the strut mounts are plausible guesses. The bars and supports that fix the unit to the two cars, the rods that hold the net, the guide tubes, the rams and the
 hydraulic cylinder are not copied from anything: no real unit with them was found. See [REAL_WORLD_RESEARCH.md](REAL_WORLD_RESEARCH.md).

@@ -6,6 +6,13 @@ local SLACK = 0.2 * 2 * math.pi       -- rad the wheel turns before the webbing 
 local FULL = 1.1 * 2 * math.pi        -- rad until the wrap is at its tightest, TUNED
 local GRIP = 0.45                     -- growth of the wrap friction per radian (rope round a drum), TUNED
 local MAX_TORQUE = 9000               -- Nm at full wrap, TUNED
+-- A wheel that goes on turning against the wound-up net heats the webbing until it melts through. Warming polyester by 235 K (1.3 kJ/kg K)
+-- and melting it takes about 0.37 MJ/kg; if 0.4 kg of the 4.7 kg lies where it rubs, that is 0.15 MJ. ESTIMATE, not a figure of the maker.
+-- The wheel of a car locks after about 0.03 MJ (measured in the game); the heavily loaded, driven wheel of a big truck goes on and grinds the net up.
+local WEAR = 150000                   -- J
+-- A caught wheel that is locked and dragged rubs the webbing under the tire along the road, harder the more weight is on the wheel.
+-- RUB is the share of that friction work which the webbing takes instead of the rubber, TUNED.
+local RUB, ROAD = 0.1, 0.8
 local FULL_CONTACTS = 8               -- confirmed contact points for full strength, TUNED
 
 local marks = {}                      -- owner -> {wheel data, tag}
@@ -125,11 +132,24 @@ end
 
 local function updateGFX(dt)
   if presses[1] then applyPresses(dt) end
-  for _, j in pairs(jams) do
+  for owner, j in pairs(jams) do
     j.turned = j.turned + math.abs(j.wheel.angularVelocity or 0) * dt
+    local w = j.wheel
+    local skid = math.max(0, obj:getVelocity():length() - math.abs(w.angularVelocity or 0) * w.radius)
+    local load = (j.contacts or 0) > 0 and math.max(0, w.downForce or 0) or 0
+    j.load = (j.load or load) + (load - (j.load or load)) * math.min(1, 3 * dt)
+    j.work = (j.work or 0) + (j.torque * math.abs(w.angularVelocity or 0) + RUB * ROAD * load * skid) * dt
     local wrap = clamp(j.turned - SLACK, 0, FULL - SLACK)
     local k = (math.exp(GRIP * wrap) - 1) / (math.exp(GRIP * (FULL - SLACK)) - 1)
-    setDrag(j, k * MAX_TORQUE * clamp((j.contacts or 0) / FULL_CONTACTS, 0, 1))
+    local left = clamp((WEAR - j.work) / (0.25 * WEAR), 0, 1)      -- the last quarter: strap after strap parts
+    setDrag(j, left * k * MAX_TORQUE * clamp((j.contacts or 0) / FULL_CONTACTS, 0, 1))
+    if left == 0 and not j.torn then
+      j.torn = true
+      log("I", "usGrapplerJam_tib688", "net ground up in wheel " .. j.name)
+      if type(owner) == "number" then
+        obj:queueObjectLuaCommand(owner, "local c = controller.getControllerSafe('usGrappler_tib688') if c and c.onNetTorn then c.onNetTorn() end")
+      end
+    end
   end
 end
 
@@ -145,7 +165,7 @@ end
 
 local function getStatus()
   local o = {}
-  for owner, j in pairs(jams) do o[tostring(owner)] = {wheel = j.name, torque = j.torque, turned = j.turned, contacts = j.contacts} end
+  for owner, j in pairs(jams) do o[tostring(owner)] = {wheel = j.name, torque = j.torque, turned = j.turned, contacts = j.contacts, work = j.work, load = j.load} end
   return o
 end
 

@@ -12,12 +12,13 @@ random.seed(688)
 COLLECTIONS = ["FRAME", "MOUNTING", "ARMS", "PIVOTS", "ACTUATORS", "NET_STORAGE", "ARRESTING_NET", "TETHER", "FASTENERS", "DETAILS", "COLLISION", "LOD"]
 MATS = {  # name: (base color or texture, normal, roughness, metallic, opacity)
     "unit": ("unit_b.color.png", "unit_n.normal.png", "unit_r.data.png", "unit_m.data.png", None),      # all steel parts, painted by atlas.py
+    "mount": ("mount_b.color.png", "mount_n.normal.png", "mount_r.data.png", "mount_m.data.png", None),
     "black": ("powder_b.color.png", "powder_n.normal.png", "powder_r.data.png", "powder_m.data.png", None), "worn": ((.05, .05, .05), "powder_n.normal.png", .5, .0, None),
     "perf": ("powder_b.color.png", "powder_n.normal.png", "powder_r.data.png", .0, "perf_o.data.png"), "zinc": ("steel_b.color.png", "steel_n.normal.png", "steel_r.data.png", .8, None),
     "steel": ("chrome_b.color.png", "steel_n.normal.png", "chrome_r.data.png", .9, None), "cable": ("steel_b.color.png", "web_n.normal.png", "steel_r.data.png", .85, None), "weld": ("powder_b.color.png", "powder_n.normal.png", "powder_r.data.png", "powder_m.data.png", None), "rubber": ((.018, .018, .018), "powder_n.normal.png", .82, .0, None),
     "plastic": ((.022, .022, .024), "powder_n.normal.png", .55, .0, None), "net": ("net_b.color.png", "web_n.normal.png", "web_r.data.png", .0, None),
     "tether": ("tether_b.color.png", "web_n.normal.png", "web_r.data.png", .0, None), "red": ("red_b.color.png", "web_n.normal.png", "web_r.data.png", .0, None),
-    "stitch": ("stitch_b.color.png", None, .8, .0, "stitch_o.data.png"), "thread": ((.72, .72, .69), None, .85, .0, None), "label": ("label_b.color.png", None, .45, .0, None)}
+    "stitch": ("stitch_b.color.png", None, .8, .0, "stitch_o.data.png"), "thread": ((.72, .72, .69), None, .85, .0, None), "mark": ((.62, .36, .03), None, .55, .0, None), "label": ("label_b.color.png", None, .45, .0, None)}
 T = .006                          # plate thickness of the folded channels, estimate
 
 

@@ -42,7 +42,7 @@ def build(model):
     w(f'    "actionsEnabled":[["id"],{",".join(json.dumps([k]) for k in keys)}],')
     off = f',[],{{"pos":{{"x":0,"y":{dy},"z":{up}}}}}' if dy or up else ''
     w('    "flexbodies":[\n        ["mesh","[group]:","nonFlexMaterials"],')
-    for mesh, groups in G.flexbodies():
+    for mesh, groups in G.flexbodies(model):
         w(f'        ["usgrappler_{mesh}",[{",".join(chr(34) + g + chr(34) for g in groups)}]{off}],')
     w('    ],')
 
@@ -50,13 +50,14 @@ def build(model):
     w('    "nodes":[\n        ["id","posX","posY","posZ"],')
     w('        {"selfCollision":false},{"collision":true},{"nodeMaterial":"|NM_METAL"},{"frictionCoef":0.5},')
     web = G.webbing()           # where the controller guides each strap node to: folded in the tray, spread between the arms
-    own = {"ugf6r", "ugf6l", "uga6r", "uga6l", "uga4r", "uga4l", "uga5r", "uga5l"}
+    own = {"ugf6r", "ugf6l", "uga6r", "uga6l", "uga4r", "uga4l", "uga5r", "uga5l", "ugf7r", "ugf7l", "ugamr", "ugaml"}
     for part, d in n.items():
         w(f'        //{part}'); w(f'        {{"nodeWeight":{G.NODE_WEIGHT[part]}}},')
         if part == "struts": w('        {"collision":false},')
         if part == "net": w('        {"collision":true},{"selfCollision":true},{"nodeMaterial":"|NM_RUBBER"},{"frictionCoef":0.6},')
         for k, p in d.items():
             if k in ("ugt0_0", "ugt1_0"): w(f'        {{"nodeWeight":{G.ANCHOR_WEIGHT if k.startswith("ugt0_") else G.NODE_WEIGHT[part]}}},')
+            if k.startswith("ugn") and k.split("_")[1] in ("0", "2", str(G.END - 1)): w(f'        {{"selfCollision":{"true" if k.endswith("_2") else "false"}}},')     # the strap ends lie on their holders outside the arms: they have to get past the arm walls
             g = []
             if part == "frame": g = ["usgrappler_frame"]
             if part == "arms": g = ["usgrappler_slide" if k in G.SLIDING else "usgrappler_arms"]
@@ -85,6 +86,11 @@ def build(model):
             for a in dev:
                 for b in rails: w(f'        ["{a}{sd}","{rail(b, sd)}"],')
         w(f'        ["ugf1","{rail(0, sd)}"],["ugf1","{rail(2, sd)}"],["ugf1","{rail(1, sd)}"],')
+    w('        //upper supports to the front of the body, under the hood')
+    w('        {"beamSpring":501000,"beamDamp":120,"beamDeform":22000,"beamStrength":45000},')
+    for sd in "rl":
+        w(f'        {{"breakGroup":"usgrappler_brace_{sd}"}},')
+        for a in ("ugf3", "ugf5"): w("        " + "".join(f'["{a}{sd}","{b.replace("?", sd)}"],' for b in H["body"] if f'"{a}{sd}","{b.replace("?", sd)}"' not in "".join(o)))     # one of them may carry a mounting beam already
     w('        {"breakGroup":""},')
     fixed, sliding = [a for a in A if a not in G.SLIDING], [a for a in A if a in G.SLIDING]
     w('        //fixed part of the arms with the tray, then the sliding part with the elbow tube: each one welded piece')
@@ -119,11 +125,16 @@ def build(model):
     w(f'        {{"beamSpring":{k},"beamDamp":1500,"beamPrecompression":{pre:.4f},"tag":"usgrappler_strut"}},')
     for sd in "rl": w(f'        ["ugf6{sd}","uga6{sd}"],')
     w('        {"tag":"","beamPrecompression":1},')
-    w('        //strut barrel and rod ends: held in line with the strut')
-    for sd in "rl":
-        w('        {"beamSpring":60000,"beamDamp":15},'); w(f'        ["ugf6{sd}","ugsb{sd}"],["uga6{sd}","ugsr{sd}"],')
-        w('        {"beamSpring":400,"beamDamp":4,"beamPrecompression":0.2},'); w(f'        ["ugsb{sd}","uga6{sd}"],["ugsr{sd}","ugf6{sd}"],')
-        w('        {"beamPrecompression":1},')
+    w('        //barrel and rod of the gas struts and of the rams: a fixed distance from their own end, and led by three beams whose lengths the controller sets')
+    for a, (own_end, _, hold) in G.RODS.items():
+        for sd, o_ in ("rl", "lr"):
+            w('        {"beamSpring":60000,"beamDamp":15,"tag":""},'); w(f'        ["{own_end}{sd}","{a}{sd}"],["{own_end}{o_}","{a}{sd}"],')
+            w('        {"beamSpring":20000,"beamDamp":12,"tag":"usgrappler_rod"},'); w("        " + "".join(f'["{a}{sd}","{h}{sd}"],' for h in hold))
+    w('        {"tag":""},')
+    w('        //rams: slack while the arms fall, then they carry them')
+    w('        {"beamType":"|ANISOTROPIC","beamLongBound":10,"beamSpring":0,"beamDamp":0,"springExpansion":300000,"dampExpansion":2000,"beamDeform":45000,"beamStrength":80000,"tag":"usgrappler_ram"},')
+    for sd in "rl": w(f'        {{"breakGroup":"usgrappler_ram_{sd}"}},["ugf7{sd}","ugam{sd}"],')
+    w('        ' + base)
     w('        //check links: slack while the arms fall, taut when they are down; the same links lift the arms. More damping than this rings at the light elbow nodes')
     w('        {"beamType":"|ANISOTROPIC","beamLongBound":10,"beamSpring":0,"beamDamp":0,"springExpansion":70000,"dampExpansion":900,"beamStrength":70000,"tag":"usgrappler_check"},')
     for sd in "rl": w(f'        ["ugf3{sd}","uga3{sd}"],')
@@ -138,9 +149,9 @@ def build(model):
     def strap(a, b, rest):   # slack at the packed position where the real strap is longer
         w(f'        ["{a}","{b}",{{"beamPrecompression":{rest / dist(P[a], P[b]):.3f}}}],')
     for r in range(G.ROWS):
-        for c in range(G.COLS - 1): strap(f"ugn{r}_{c}", f"ugn{r}_{c+1}", G.CELL_X)
+        for c in range(G.COLS - 1): strap(f"ugn{r}_{c}", f"ugn{r}_{c+1}", G.cell(r))
     for e in (0, G.END):
-        for r in range(G.ROWS - 1): strap(f"ugn{r}_{e}", f"ugn{r+1}_{e}", G.PITCH)
+        for r in range(G.ROWS - 1): strap(f"ugn{r}_{e}", f"ugn{r+1}_{e}", 1.008 * max(G.PITCH, dist(P[f"ugn{r}_{e}"], P[f"ugn{r+1}_{e}"]), dist(G.net_open(r, e), G.net_open(r + 1, e))))
     w('        //rear loops to the tether, both the same length')
     for e in (0, G.END):
         y = f"ugy{e}"; z = y + "b"; path = sum(dist(P[a], P[b]) for a, b in ((f"ugt{G.SEGS}_0", y), (y, z), (z, f"ugn0_{e}")))

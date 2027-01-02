@@ -9,6 +9,8 @@ for ob in bpy.data.objects:
     if ob.type == "MESH" and m and "_net" not in m and "tether" not in m and "cord" not in m and m not in ("usgrappler_pins", "usgrappler_packties"):
         me = ob.evaluated_get(dg).to_mesh(); me.calc_loop_triangles(); v = [ob.matrix_world @ p.co for p in me.vertices]; t = [tuple(q.vertices) for q in me.loop_triangles]
         lo = Vector([min(p[i] for p in v) for i in range(3)]); hi = Vector([max(p[i] for p in v) for i in range(3)]); groups["strut" + m[-2:] if "strut" in m else m].append((ob.name, v, bvhtree.BVHTree.FromPolygons(v, t), lo, hi))
+for m in list(groups):                 # what fixes the unit to a car is a mesh of its own, bolted to the frame
+    if "mount_" in m: groups[m] += groups["usgrappler_frame"]
 for m, obs in groups.items():
     par = list(range(len(obs)))
     def root(i):

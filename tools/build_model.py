@@ -44,7 +44,7 @@ def write_materials():
         if isinstance(metal, str): s["metallicMap"] = web + metal
         else: s["metallicFactor"] = metal
         m = {"name": f"{G.PREFIX}_{name}", "mapTo": f"{G.PREFIX}_{name}", "class": "Material", "version": 1.5, "materialTag0": "beamng", "materialTag1": "vehicle", "dynamicCubemap": True, "translucentBlendOp": "None"}
-        if name == "unit": s.update(ambientOcclusionMap=web + atlas.MAPS["ao"], detailNormalMap=web + "powder_n.normal.png", detailNormalMapStrength=.45, detailScale=[DETAIL, DETAIL])
+        if name in atlas.SETS: s.update(ambientOcclusionMap=web + atlas.MAPS["ao"].replace("unit_", name + "_"), detailNormalMap=web + "powder_n.normal.png", detailNormalMapStrength=.7, detailScale=[DETAIL * atlas.SETS[name]] * 2)
         if name in ("net", "tether", "red"): s["ambientOcclusionMap"] = web + "web_ao.data.png"
         if op: s["opacityMap"] = web + op; m.update(alphaTest=True, alphaRef=110)
         if name in ("perf", "stitch", "label", "net", "tether", "red"): m["doubleSided"] = True
@@ -60,9 +60,12 @@ def build():
 
 
 if __name__ == "__main__":
-    build(); steel = atlas.unwrap()
-    if "--bake" in sys.argv: atlas.bake(steel, int(sys.argv[sys.argv.index("--bake") + 1]))
-    atlas.assign(steel, material("unit")); write_materials()
+    build()
+    for which in atlas.SETS:
+        steel = atlas.unwrap(which)
+        if "--bake" in sys.argv: atlas.bake(steel, int(sys.argv[sys.argv.index("--bake") + 1]), which=which)
+        atlas.assign(steel, material(which))
+    write_materials()
     tris = export_dae.export(os.path.join(TEX, f"{G.PREFIX}.dae"), G.PREFIX)
     want = {"usgrappler_" + m for m, _ in G.flexbodies()}
     print("MISSING", sorted(want - set(tris)), "EXTRA", sorted(set(tris) - want))

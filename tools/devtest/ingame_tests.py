@@ -353,7 +353,25 @@ local c=core_vehicles.spawnNewVehicle("{B}",{{config="/vehicles/{B}/ugfast.pc",p
 @case
 def heavy_load():
     """Medium truck pulling hard: tether holds or its fuse opens, without instability"""
-    tid, s, line = capture(tmodel="md_series", gap=10, offset=-.95, speed=12, closing=3, thr=1, T=9, brake=1); return s["state"] in ("CAPTURED", "TETHER_RELEASED", "DEPLOYED", "NET_SPENT"), {**short(s), "rig": line}
+    tid, s, line = capture(tmodel="md_series", gap=10, offset=-.95, speed=12, closing=3, thr=1, T=9, brake=1); print("   jam", jam(tid)); return s["state"] in ("CAPTURED", "TETHER_RELEASED", "DEPLOYED", "NET_SPENT"), {**short(s), "rig": line}
+
+
+def truck(model, config, **k):
+    """A heavy vehicle that goes on driving. Returns what the net did and how fast the truck still is at the end."""
+    tid, s, line = capture(tmodel=model, config=config, **{**dict(gap=12, offset=-.95, speed=14, closing=3, thr=1, T=14, brake=1), **k})
+    return tid, {**short(s), "jam": jam(tid), "kg": ask("obj:calcBeamStats().total_weight", tid), "truck_kmh": round(float(lua(f"return getObjectByID({tid}):getVelocity():length()*3.6"))), "rig": line}
+
+
+@case
+def too_heavy():
+    """Loaded 6x4 truck under power against the SUV: it is not held. The net grinds up, or the tether tears"""
+    tid, r = truck("us_semi", "/vehicles/us_semi/t83s_dump.pc"); return r["state"] in ("NET_SPENT", "TETHER_RELEASED") or r["truck_kmh"] > 15, r
+
+
+@case
+def heavy_coasting():
+    """The same truck without throttle: shows how far the net alone slows it"""
+    tid, r = truck("us_semi", "/vehicles/us_semi/t83s_dump.pc", thr=0); return r["state"] in ("CAPTURED", "NET_SPENT", "TETHER_RELEASED"), r
 
 
 @case

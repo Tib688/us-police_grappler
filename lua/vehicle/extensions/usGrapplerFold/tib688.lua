@@ -20,6 +20,8 @@ local SEAT, SEAT_DAMP = 4000, 8        -- of the guides to the back of the arms,
 
 local seats = {}                       -- those guides: without them the others, nearly in one plane, could lead a strap to the wrong side of the front plate
 local guides = {}                      -- {beam, row, pack, open (places of the node), anchor}
+local FRONT, FIRM = 4, 3                -- the two front rungs reach far beyond the guides' anchors: their ends need firmer ones, or they swing down to the road
+local held = {}                        -- guides of the strap ends, beam -> true
 local rows = {}                        -- row -> its beams
 local tether                           -- beams of the last folds of the tether: {beam, from, home}
 local step, pace, count = 0, 0, 6
@@ -71,7 +73,10 @@ end
 local function hold(spread)
   seat(spread and 0 or 1)
   for r = 1, count - 1 do
-    for _, b in ipairs(rows[r]) do obj:setBeamSpringDamp(b, spread and SPREAD or FOLDED, spread and SPREAD_DAMP or FOLDED_DAMP, -1, -1) end
+    for _, b in ipairs(rows[r]) do       -- the ends stay strapped to the arms, only the middle is loose
+      local loose, firm = spread and not held[b], spread and r >= FRONT and FIRM or 1
+      obj:setBeamSpringDamp(b, loose and SPREAD or FOLDED * firm, loose and SPREAD_DAMP or FOLDED_DAMP * firm ^ 0.5, -1, -1)
+    end
   end
 end
 
@@ -128,6 +133,7 @@ local function setup(beams, n, names)
   end
   table.clear(guides)
   table.clear(seats)
+  table.clear(held)
   for r = 0, n - 1 do
     rows[r] = beams["usgrappler_tie" .. r]
     for _, cid in ipairs(beams["usgrappler_seat" .. r]) do seats[#seats + 1] = cid end
@@ -137,6 +143,7 @@ local function setup(beams, n, names)
       if not p.packX then p, a = a, p end
       local g, l = places(p), loop[p.name]
       g.beam, g.row, g.anchor = cid, r, vec3(a.pos)
+      if p.name:find("^ugn%d_0$") or p.name:find("^ugn%d_12$") then held[cid] = true end
       if l then g.side, g.along = l[1], l[2] end
       guides[#guides + 1] = g
     end end

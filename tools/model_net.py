@@ -20,7 +20,9 @@ def turn(a, d, n, r, k=5):
 def box_stitch(name, mesh, c, along, across, l, w, off):
     """Sewn field, seen on both faces."""
     n = V(along).cross(V(across)).normalized()
-    for i, s in enumerate((-1, 1)): decal(f"{name}_{i}", mesh, C, "stitch", V(c) + n * s * off, V(along) * s, across, l, w)
+    for i, s in enumerate((-1, 1)):
+        a = V(along).normalized() * s
+        for k in range(4): decal(f"{name}_{i}{k}", mesh, C, "stitch", V(c) + n * s * (off + .0003) + a * l * (k - 1.5) / 4, a, across, l / 4, w, (k / 4, 0, k / 4 + .25, 1))      # in pieces, so that it bends with the strap
 
 
 def clip(name, mesh, c, along, across, w, t, size=.013):
@@ -45,7 +47,7 @@ def build_net():
     for r in range(G.ROWS):
         lead = r == last; M = f"net_rung{r}"; t = T * 2.1 if lead else T; w = W * 1.04 if lead else W
         mid = [n(r, c) for c in range(2, G.COLS - 2)]
-        path(f"Net_Rung{r}_Middle", M, "net", mid, Z, w, t, 2, v0=2 * G.CELL_X / w)
+        path(f"Net_Rung{r}_Middle", M, "net", mid, Z, w, t, 2, v0=2 * G.cell(r) / w)
         for e, sx in ((0, -1), (G.END, 1)):
             sd = "R" if e == 0 else "L"; M2 = f"net_end{r}_{e}"; X = V((sx, 0, 0)); a = n(r, e); inner = n(r, 2 if e == 0 else G.END - 2)
             # the rung goes round the side strap and is sewn back on itself
@@ -104,6 +106,8 @@ def build_tether():
         a, b = ((N[f"ugt{j}_0"] + N[f"ugt{j}_1"]) / 2 for j in (i, i + 1))
         strap(f"Tether_Segment{i:02d}", f"tether{i}", "TETHER", "tether", [a, b], [(0, 1, 0)] * 2, .050, .0040, v0=i * G.EXTENDED / G.SEGS / .051, pleat=.0011, pleats=9, sub=54, scale=2.0)
         for s in (-1, 1): sweep(f"Tether_Seam{i:02d}_{s}", f"tether{i}", "TETHER", "thread", [a.lerp(b, k / 18) + V((0, s * .0215, .0026 * (1 if k % 2 else -1))) for k in range(19)], .0007, 4)
+        if i and i % 2 == 0:          # the fold itself: without it the layers of the pack would end in two cut edges
+            lathe(f"Tether_Fold{i:02d}", f"tether{i}", "TETHER", "tether", a - Y * .0250, a + Y * .0250, [(0, .0034), (.04, .0042), (.96, .0042), (1, .0034)], 12)
     a = (N["ugt0_0"] + N["ugt0_1"]) / 2; ring("Tether_ReleaseRing", "tether0", "TETHER", a + V((-.004, 0, 0)), (1, 0, 0), .029, .004, .45, "steel", up=(0, 1, 0))
     y = (G.RAIL_Y[0] + G.RAIL_Y[1]) / 2; z0, z1 = G.PACK_TOP - G.PACK_STEP * G.SEGS / 2 - .004, G.PACK_TOP + .003
     for i, x in enumerate((-.215, -.135, -.055)):    # cotton ties round the bundle; they go when the strap is pulled out

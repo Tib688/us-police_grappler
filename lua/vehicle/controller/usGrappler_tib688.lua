@@ -86,7 +86,7 @@ local rowOf = {}
 local geo = {}
 local arm = {motion = "up", fraction = 0, link = 0, open = 0}
 local ext = {pos = 0, target = 0, dir = -1, force = 0, step = 0}   -- cylinder: metres out, where it is going
-local kin = {slide = {}, tip = {}, lock = {}}   -- beams whose length follows the mechanism
+local kin = {slide = {}, tip = {}, lock = {}, rod = {}}   -- beams whose length follows the mechanism
 local ties, pack, hooks = {}, {}, {}  -- true while a retainer still holds
 local tetherHeld, tetherBroken = true, false
 local seek                            -- {id, wheel, tag}: wheel offered by GE
@@ -198,7 +198,7 @@ local function setTough(k)
   toughness = k
   for _, b in pairs(v.data.beams) do
     local g = b.breakGroup
-    if type(g) == "string" and (g:find("^usgrappler_mount") or g:find("^usgrappler_pivot") or g:find("^usgrappler_tip")) and tonumber(b.beamStrength) and b.beamStrength < 1e9 then
+    if type(g) == "string" and (g:find("^usgrappler_mount") or g:find("^usgrappler_pivot") or g:find("^usgrappler_brace") or g:find("^usgrappler_ram") or g:find("^usgrappler_tip")) and tonumber(b.beamStrength) and b.beamStrength < 1e9 then
       obj:setBeamStrength(b.cid, b.beamStrength * k)
       if tonumber(b.beamDeform) and b.beamDeform < 1e9 then obj:setBeamDeform(b.cid, b.beamDeform * k) end
     end
@@ -215,9 +215,38 @@ end
 
 local function holdLatch(on) springs(beams.usgrappler_latch, on and LATCH_SPRING or 0, on and LATCH_DAMP or 0) end
 
+-- angle of the arms from the triangle pivot, top of the frame, elbow, for a given length of the check links
+function arm.angleAt(length)
+  local ty, tz = geo.top.y - geo.pivot.y, geo.top.z - geo.pivot.z
+  local ey, ez = geo.elbow.y - geo.pivot.y + geo.slide.y * ext.pos, geo.elbow.z - geo.pivot.z + geo.slide.z * ext.pos
+  local a2, b2, d2 = ty * ty + tz * tz, ey * ey + ez * ez, length ^ 2 - (geo.elbow.x - geo.top.x) ^ 2
+  return max(0, math.acos(clamp((a2 + b2 - d2) / (2 * math.sqrt(a2 * b2)), -1, 1)) - math.acos(clamp((ty * ey + tz * ez) / math.sqrt(a2 * b2), -1, 1)) * geo.ahead)
+end
+
+-- a point of the arms (fixed part) after a turn about the pivot line
+function arm.turned(p, a)
+  local c, s, y, z = math.cos(a), math.sin(a), p.y - geo.pivot.y, p.z - geo.pivot.z
+  return vec3(p.x, geo.pivot.y + y * c - z * s, geo.pivot.z + y * s + z * c)
+end
+
+-- check links and rams stop the arms at the same angle
 local function setLinks(length)
   arm.link = length
   for _, b in ipairs(beams.usgrappler_check) do obj:setBeamLength(b, length) end
+  local way = (arm.turned(kin.ram.arm, arm.angleAt(length)) - kin.ram.frame):length()
+  for _, b in ipairs(beams.usgrappler_ram) do obj:setBeamLength(b, way) end
+end
+
+-- barrel and rod of every strut and ram point at each other, whatever the angle of the arms
+function arm.alignRods(a)
+  if kin.rodAngle and abs(a - kin.rodAngle) < 2e-4 then return end
+  kin.rodAngle = a
+  for i = 1, #kin.rod do
+    local k = kin.rod[i]
+    local d = arm.turned(k.other, k.onArm and -a or a) - k.own      -- in the frame of the part that carries this end
+    d = k.own + d * (k.out / d:length())
+    obj:setBeamLength(k.beam, (d - k.hold):length())
+  end
 end
 
 -- The lowered arms rest on the check links. This keeps them from bouncing up again, with a limited force:
@@ -310,11 +339,8 @@ local function followArms()
   for _, b in ipairs(beams.usgrappler_check) do len = len + obj:getBeamLength(b) end
   local f = clamp((len / #beams.usgrappler_check - geo.shut) / (geo.open - geo.shut), 0, 1.1)
   arm.fraction = f
-  -- angle of the arms from the triangle pivot, top of the frame, elbow
-  local ty, tz = geo.top.y - geo.pivot.y, geo.top.z - geo.pivot.z
-  local ey, ez = geo.elbow.y - geo.pivot.y + geo.slide.y * ext.pos, geo.elbow.z - geo.pivot.z + geo.slide.z * ext.pos
-  local a2, b2, d2 = ty * ty + tz * tz, ey * ey + ez * ez, (len / #beams.usgrappler_check) ^ 2 - (geo.elbow.x - geo.top.x) ^ 2
-  arm.angle = max(0, math.acos(clamp((a2 + b2 - d2) / (2 * math.sqrt(a2 * b2)), -1, 1)) - math.acos(clamp((ty * ey + tz * ez) / math.sqrt(a2 * b2), -1, 1)) * geo.ahead)
+  arm.angle = arm.angleAt(len / #beams.usgrappler_check)
+  arm.alignRods(arm.angle)
   local t = clamp((f - 0.45) / 0.45, 0, 1)
   t = t * t * (3 - 2 * t)
   if abs(t - arm.open) > 1e-5 or t == 0 then
@@ -713,6 +739,14 @@ local function updateCapture(dt)
       M.releaseTether("tether failed")
     end
   end
+end
+
+-- caught vehicle: its wheel was loaded so heavily that it went on turning and melted the webbing
+function M.onNetTorn()
+  if state ~= S.CAPTURED or isCopy() then return end
+  letGoOfWheel()
+  setState(S.NET_SPENT, "net ground up by a heavy wheel")
+  message("Vehicle too heavy: the net tore")
 end
 
 -- GE: shape of a vehicle the straps can touch, and where the caught one is now
@@ -1157,7 +1191,13 @@ local function initMechanism()
     if tostring(p.name):find(pattern) then p, q = q, p end
     return vec3(p.pos), vec3(q.pos), tostring(q.name)
   end
-  kin = {slide = {}, tip = {}, lock = {}}
+  kin = {slide = {}, tip = {}, lock = {}, rod = {}, ram = {frame = homePos("ugf7r"), arm = homePos("ugamr")}}
+  for _, cid in ipairs(beams.usgrappler_rod) do
+    local p, q, name = ends(cid, "^ug[sr][br]")
+    local own, other = unpack(({ugsb = {"ugf6", "uga6"}, ugsr = {"uga6", "ugf6"}, ugrb = {"ugf7", "ugam"}, ugrr = {"ugam", "ugf7"}})[name:sub(1, 4)])
+    local o = homePos(own .. name:sub(-1))
+    kin.rod[#kin.rod + 1] = {beam = cid, hold = p, own = o, other = homePos(other .. name:sub(-1)), out = (q - o):length(), onArm = own:sub(1, 3) == "uga"}
+  end
   for _, cid in ipairs(beams.usgrappler_slide) do
     local p, q = ends(cid, "^uga[239]")
     kin.slide[#kin.slide + 1] = {beam = cid, x = q.x - p.x, y = q.y - p.y, z = q.z - p.z}
