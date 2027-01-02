@@ -39,16 +39,18 @@ def save(name, a, peak=.85, drive=1.0):
     subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", w, "-c:a", "libvorbis", "-q:a", "6", os.path.join(OUT, f"{name}.ogg")], check=True); os.remove(w)
 
 
-save("lock", mix(.8, (clip("latch_a", 120), 0, 1), (clip("metal_latch", 150, 6000, .9), .48, .35)), .8, 1.5)
-save("release", mix(.9, (clip("metal_latch", 100), 0, .9), (clip("latch_b", 150), .03, .5), (decay(clip("steel_hit_b", 90, 6000, .8), 6), .09, .45)), .85, 1.6)
-save("strut", mix(1.0, (decay(clip("gas_burst", 500, 9000), 3.5), 0, 1)), .6)
-save("hinge", mix(1.6, (swell(clip("hinge_squeak", 250, 5000, .8, (.3, 1.9)), .1, .4), 0, 1), (swell(clip("steel_creak", 60, 1200, .8, (0, 1.6)), .1, .4), 0, .5)), .5)
-save("stop", mix(1.4, (clip("steel_hit_a", 50, 9000, .62), 0, 1), (clip("steel_drop", 60, 7000, .7), .02, .5), (decay(clip("steel_hit_b", 200, 7000, .8), 5), .13, .22)), .9, 2)
-save("net", mix(.95, (swell(clip("heavy_cloth", 120, 8000, 1, (0, .93)), .02, .4), 0, 1)), .65, 1.6)
-save("tension", mix(1.6, (decay(clip("coupling", 45, 2600, .8), 1.5), 0, 1), (clip("heavy_cloth", 90, 2500, .7, (0, .5)), 0, .7), (swell(clip("steel_creak", 80, 2500, .9, (.1, 1.5)), .2, .6), .1, .35)), .85, 1.6)
-save("payout", mix(.6, (clip("zip_b", 200, 8000, .6, (.05, .6)), 0, 1), (clip("zip_a", 200, 6000, .5, (.1, .6)), .03, .6)), .75, 1.8)
-save("snap", mix(.85, (clip("whip_crack", 70, 14000, .85, (0, .78)), 0, 1), (decay(clip("coupling", 45, 900), 8), .02, .6)), .95, 2)
-save("reload", mix(3.0, (clip("heavy_cloth", 150, 7000, 1, (0, .7)), 0, .5), (clip("ratchet", 200), .55, .8), (clip("latch_a", 120), 2.1, .9), (clip("latch_b", 120), 2.6, .7)), .7, 1.4)
-p = swell(clip("pump_motor", 50, 5000, .9, (.1, 2.2)), .12, .15)
-save("cylinder", mix(2.1, (p, 0, 1), (swell(clip("oil_hiss", 500, 4500, 1, (0, 2.0)), .2, .2), 0, .22), (clip("metal_latch", 60, 4000, .6), 1.93, .8)), .55, 1.3)   # pump, oil flow and the stop at the end of the stroke
+# No excerpt may hold a voice or a vowel-like tone: tools/check_sounds.py measures it and fails. Nothing is played much slower than it was
+# recorded, because that turns cloth and squeaks into something that sounds like speech (the net sound of 2.3 did).
+save("lock", mix(.75, (clip("click_a", 150), 0, 1), (clip("case_latch", 180), .16, .55)), .75, 1.5)
+save("release", mix(.9, (clip("click_b", 130), 0, .8), (clip("cabinet_latch", 130), .035, 1), (clip("click_a", 200), .19, .35)), .85, 1.6)
+save("strut", mix(1.3, (decay(swell(clip("air", 900, 9000), .03, .5), 2.6), 0, 1)), .38)      # gas springs: a soft damped hiss, no burst
+save("hinge", mix(1.5, (swell(clip("scrape", 300, 7000), .15, .5), 0, 1), (clip("chain", 400, 9000), .1, .35), (clip("chain", 400, 9000, 1.1), .75, .25)), .38)
+save("stop", mix(1.3, (clip("steel_hit_a", 60, 10000, .94), 0, 1), (clip("steel_hit_b", 90, 8000), .012, .6), (clip("chain", 350, 9000), .09, .35), (clip("click_a", 200), .30, .18)), .9, 2)
+save("net", mix(1.0, (clip("cloth", 260, 9000), 0, 1), (clip("canvas_a", 260, 9000), .05, .6), (clip("canvas_b", 300, 9000, 1.05), .22, .5)), .6, 1.5)
+save("tension", mix(1.5, (decay(clip("coupling", 60, 3000), 2.2), 0, 1), (clip("canvas_b", 260, 6000), 0, .8), (clip("chain", 350, 8000), .05, .3)), .85, 1.6)
+save("payout", mix(.6, (clip("zip_b", 250, 9000, .8, (.03, .6)), 0, 1), (clip("zip_a", 250, 9000, .8, (.05, .5)), .05, .6)), .75, 1.8)
+save("snap", mix(.85, (clip("whip_crack", 90, 14000, 1, (0, .8)), 0, 1), (decay(clip("steel_hit_b", 90, 3000), 9), .015, .5)), .95, 2)
+save("reload", mix(3.0, (clip("canvas_a", 260, 8000), 0, .55), (clip("ratchet", 200), .75, .8), (clip("case_latch", 150), 2.2, .9), (clip("click_b", 150), 2.6, .7)), .7, 1.4)
+p = swell(clip("pump_motor", 60, 5000, 1, (.1, 2.2)), .12, .15)
+save("cylinder", mix(2.1, (p, 0, 1), (swell(clip("oil_hiss", 600, 5500, 1, (0, 2.0)), .2, .2), 0, .25), (clip("steel_hit_b", 150, 5000), 1.9, .45)), .5, 1.3)   # pump, oil flow and the stop at the end of the stroke
 print("SOUNDS", {f: os.path.getsize(os.path.join(OUT, f)) for f in sorted(os.listdir(OUT))})
