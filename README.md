@@ -8,7 +8,7 @@ vehicles down. Everything is simulated: arms, net and tether are physical parts,
 ![Arms up](docs/images/stowed_explorer.jpg)
 ![Caught wheel](docs/images/caught_wheel.jpg)
 
-The last picture is from 2.2 and shows a D-Series, which 2.3 no longer supports.
+The last picture is from 2.2 and shows a D-Series, which is no longer supported.
 
 Unofficial. No maker's name or logo is used, and no manufacturer is involved. Built and tested on BeamNG.drive 0.41.0.0.
 

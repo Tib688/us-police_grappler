@@ -75,7 +75,7 @@ local NEXT = {
 }
 
 local config = {reloadTime = 300, recoverTime = 30, clearance = 0.13,
-  keepClear = {goal = 0.06, ahead = 0.1, wait = 0.8, down = 0.06, pace = 14}}   -- m over the road, s looked ahead, s held, rad/s down, 1/s: how briskly. TUNED
+  keepClear = {goal = 0.06, brake = 0.06, ahead = 0.1, wait = 0.8, down = 0.06, pace = 14}}   -- m over the road, m more at full braking, s looked ahead, s held, rad/s down, 1/s: how briskly. TUNED
 local state, stateTime = S.STOWED, 0
 local reason                          -- text for the last fault or failure
 local beams = {}                      -- tag -> beam cids
@@ -291,7 +291,8 @@ function arm.keepClear(dt)
   geo.sink = (geo.sink or 0) + (clamp((low - (geo.low or low)) / max(dt, 0.001), -1, 0) - (geo.sink or 0)) * min(1, dt * 20)
   geo.low = low
   local c = config.keepClear
-  local want = low > -0.5 and stateTime > 0.3 and clamp((c.goal + 0.1 * ext.pos - low - geo.sink * c.ahead) / reach, 0, 0.2) or 0
+  local dive = obj:getVelocity():length() > 3 and clamp(electrics.values.brake or 0, 0, 1) * c.brake or 0      -- the nose goes down faster than it can be measured and answered
+  local want = low > -0.5 and stateTime > 0.3 and clamp((c.goal + dive + 0.1 * ext.pos - low - geo.sink * c.ahead) / reach, 0, 0.2) or 0
   -- one smooth movement up, held for a moment and then slowly down again: following every move of the springs would make the arms tremble
   if want >= (geo.hold or 0) then geo.hold, geo.held = want, 0
   else
@@ -688,7 +689,7 @@ local function onCouplerAttached(nodeId, obj2id, obj2nodeId)
   if state == S.CAPTURED then
     target.count, target.rungs = target.loose and max(target.count or 0, n) or n, rungs
     n = target.count
-    toTarget(target.id, "jam", string.format(",%q,%d", target.wheel, n))
+    toTarget(target.id, "jam", string.format(",%q,%d,%s", target.wheel, n, tostring(isCopy())))
   end
 end
 
@@ -698,7 +699,7 @@ local function onCouplerDetached(nodeId)
   if target and target.loose and state == S.CAPTURED then return end   -- a jolt of BeamMP, the net bites again (updateCapture)
   if target and not isCopy() then
     target.count, target.rungs = contacts()
-    toTarget(target.id, "jam", string.format(",%q,%d", target.wheel, target.count))
+    toTarget(target.id, "jam", string.format(",%q,%d,%s", target.wheel, target.count, tostring(isCopy())))
   end
 end
 
@@ -1062,7 +1063,7 @@ local function updateCopy(dt)
   -- a little beside it.
   if target and state ~= S.CAPTURE_PENDING and target.count ~= d.count then
     target.count = d.count
-    toTarget(target.id, "jam", string.format(",%q,%d", target.wheel, d.count))
+    toTarget(target.id, "jam", string.format(",%q,%d,true", target.wheel, d.count))
   end
   if onWheel and tetherHeld and (d.payout or 0) > 0 then
     d.strap = clamp(d.payout, (d.strap or measured.payout) - 2 * dt, (d.strap or measured.payout) + 2 * dt)

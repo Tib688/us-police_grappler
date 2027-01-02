@@ -7,7 +7,8 @@
 - **The unit looked as if it hung in the air.** Two main bars now run back under the nose and are clamped to the rails, with a cross tube and two lower tubes, and two supports go
   through the grille to the front of the body, under the hood. Each car has its own set.
 - **Struts and cylinders wobbled.** Barrel and rod now always point at each other (3 mm off at most while the arms drop, under 1 mm at rest).
-- **Arms and net close to the road.** Two hydraulic rams on the outside carry the lowered arms. They stand at about 60 degrees. The front strap is held 10 cm above the road.
+- **Arms and net close to the road.** Two hydraulic rams on the outside carry the lowered arms. They stand at about 60 degrees. The front strap is held about 10 cm above the road.
+  Under full braking the arms now come up in time as well: 0.8 cm of clearance was the least measured on the Tahoe, where the tips used to touch.
 - **Straps not fastened.** The net is strapped to a rod on each side of the sliding part and to holders on the arm tips, and moves out with the cylinder. The rear rungs are cut to the
   distance of the arms, so they lie straight instead of in waves. The folded tether has no open ends left.
 - **Voice in the sounds.** One of the recordings held a hum that sounded like somebody speaking. All sounds are built again from other recordings, and `tools/check_sounds.py` looks for such parts.

@@ -240,6 +240,14 @@ def tether_tears():
 
 
 @case
+def net_ground_up():
+    """The net on the police driver's PC is worn through by a heavy wheel (reported by the test): the copy lets go as well and the other driver's wheel is free"""
+    p, tc, c, t, log = caught(T=5); before = held(c, t)
+    v(f"controller.getControllerSafe('usGrappler_tib688').onNetTorn()"); ok = agree(p, c, "NET_SPENT"); time.sleep(.5)
+    return before and ok and not held(c, t) and not held(p, tc), result(p, c, t)
+
+
+@case
 def capture_other_cars():
     """Catch with another police car and a small car that keeps pulling: on the other driver's PC the two stay tied together"""
     p, tc, c, t, log = caught(pmodel=I.B, tmodel="covet", offset=-.7, brake=1); d = []

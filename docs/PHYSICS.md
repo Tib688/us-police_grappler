@@ -56,7 +56,8 @@ A separate contact closes that gap (`usGrapplerHull`, `usGrapplerContact`):
 
 - **Weight.** The webbing in the wheel takes up heat. Two kinds of work count: the brake torque times the turning of the wheel, and a tenth (tuned) of the friction work of a locked wheel that is
   dragged along the road, which grows with the load on that wheel. From 0.11 MJ on strap after strap parts, at 0.15 MJ the net is gone. Estimate behind it: warming polyester by 235 K and melting it
-  takes about 0.37 MJ/kg, with 0.4 kg of the 4.7 kg where it rubs. It is not a figure of the maker. In the game a car's wheel locks after about 0.03 MJ.
+  takes about 0.37 MJ/kg, with 0.4 kg of the 4.7 kg where it rubs. It is not a figure of the maker. In the game a caught car stood at 0.03 to 0.05 MJ.
+  In multiplayer the PC of the police driver works this out, the others follow.
 - How much the police car can hold back follows from its own weight, tires and brakes; nothing is scripted there.
 
 ## Mounting
@@ -67,7 +68,8 @@ Estimates from standard screw figures, not data of a real unit. An M12 screw of 
 - **Upper supports**: 45 kN per beam, bending from 22 kN. Each side is its own break group, so a support can go while the main bars hold.
 - **Rams**: 300 kN/m in tension, slack while the arms fall, 80 kN. They and the check links stop the arms at the same angle.
 
-Normal driving and a catch (28 kN measured in the tether) stay well below this. A hard crash can bend or tear the unit off.
+Normal driving and a catch (28 kN measured in the tether) stay well below this. Measured in the game, arms up: a parked car at 90 km/h and a concrete block at 110 and 200 km/h (the block slides
+away) push the unit back by 2 to 23 cm, nothing breaks. At 100 km/h into the back of a semi truck it broke off the Tahoe and stayed on the Explorer.
 
 ## Tether
 

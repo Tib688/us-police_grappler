@@ -60,7 +60,8 @@ local function setDrag(j, torque)
   j.torque = torque
 end
 
-local function jam(owner, name, contacts)
+-- copy: the unit belongs to another player. Their PC decides when the net is worn out, or the two would let go at different times.
+local function jam(owner, name, contacts, copy)
   local j = jams[owner]
   if not j then
     -- late message of a net that is already gone or left behind
@@ -76,7 +77,7 @@ local function jam(owner, name, contacts)
     log("I", "usGrapplerJam_tib688", "net in wheel " .. name)
     if playerInfo.firstPlayerSeated then guihooks.message("A police tire net caught your rear wheel", 6, "usGrapplerJam_tib688") end
   end
-  j.contacts = contacts
+  j.contacts, j.copy = contacts, copy
   j.most = math.max(j.most or 0, contacts)
 end
 
@@ -92,6 +93,7 @@ end
 local function abandon(owner)
   untag(owner)
   if jams[owner] then
+    jams[owner].copy = nil
     jams[owner].contacts = jams[owner].most   -- the couplers went with the police vehicle, the webbing did not
     jams["left" .. tostring(owner) .. jams[owner].name] = jams[owner]
     jams[owner] = nil
@@ -141,7 +143,7 @@ local function updateGFX(dt)
     j.work = (j.work or 0) + (j.torque * math.abs(w.angularVelocity or 0) + RUB * ROAD * load * skid) * dt
     local wrap = clamp(j.turned - SLACK, 0, FULL - SLACK)
     local k = (math.exp(GRIP * wrap) - 1) / (math.exp(GRIP * (FULL - SLACK)) - 1)
-    local left = clamp((WEAR - j.work) / (0.25 * WEAR), 0, 1)      -- the last quarter: strap after strap parts
+    local left = j.copy and 1 or clamp((WEAR - j.work) / (0.25 * WEAR), 0, 1)      -- the last quarter: strap after strap parts
     setDrag(j, left * k * MAX_TORQUE * clamp((j.contacts or 0) / FULL_CONTACTS, 0, 1))
     if left == 0 and not j.torn then
       j.torn = true

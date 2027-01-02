@@ -368,6 +368,21 @@ def too_heavy():
     tid, r = truck("us_semi", "/vehicles/us_semi/t83s_dump.pc"); return r["state"] in ("NET_SPENT", "TETHER_RELEASED") or r["truck_kmh"] > 15, r
 
 
+def crash(model, what, kmh):
+    """Straight into a parked obstacle, arms up. Speed lost at the impact, damage of the car, how far the unit was pushed back"""
+    q = lambda: json.loads(lua("""local p=be:getPlayerVehicle(0) local d=usGrappler_tib688.getDevices()[p:getID()].nodes local a=(vec3(p:getNodeAbsPositionXYZ(d.ugpvr))+vec3(p:getNodeAbsPositionXYZ(d.ugpvl)))*.5
+return jsonEncode{(a-vec3(p:getNodeAbsPositionXYZ(p:getRefNodeId()))):length(),p:getVelocity():length()*3.6,(map.objects[p:getID()] or {}).damage or -1}"""))
+    police(model); target(what, 11, 0); a = q(); v("input.event('parkingbrake',0,2)")
+    lua(f"local p=be:getPlayerVehicle(0) local f=vec3(p:getDirectionVector())*{kmh / 3.6} p:applyClusterVelocityScaleAdd(p:getRefNodeId(),0,f.x,f.y,0) return 1"); time.sleep(2); b = q()
+    return {"kmh": kmh, "kmh_after": round(b[1]), "damage": round(b[2]), "pushed_back_cm": round((a[0] - b[0]) * 100), "integrity": st().get("integrity"), "reason": st().get("reason")}
+
+
+@case
+def crash_holds():
+    """Both cars into a parked car at 70 km/h: the unit may bend but stays on"""
+    r = {m: crash(m, "fullsize", 70) for m in (A, B)}; return all(x["damage"] > 500 and x["integrity"] == "intact" and not x["reason"] for x in r.values()), r
+
+
 @case
 def heavy_coasting():
     """The same truck without throttle: shows how far the net alone slows it"""
