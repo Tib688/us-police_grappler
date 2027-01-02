@@ -138,7 +138,7 @@ def copy_rammed():
 @case
 def extend_while_moving():
     """Cylinder in and out while the cars drive, with jitter and lost packets: the copy is never more than a few cm off and does not stutter"""
-    p, tc, c, t = worlds(gap=40, offset=0, loss=.15, jitter=.05, delay=.08); do("toggleArmed"); v(ST + ".deploy()"); agree(p, c, "DEPLOYED"); o = []
+    p, tc, c, t = worlds(gap=120, offset=0, loss=.15, jitter=.05, delay=.08); do("toggleArmed"); v(ST + ".deploy()"); agree(p, c, "DEPLOYED"); o = []
     v("controller.mainController.setGearboxMode('arcade') input.event('parkingbrake',0,2) input.event('throttle',.35,2)", p)
     v(ST + ".toggleExtend()"); end = time.time() + 6.5; back = False
     while time.time() < end:
@@ -262,7 +262,7 @@ def copy_reset():
     return ok and q["motion"] == "down" and held(c, t), result(p, c, t, just_after=brief(s0))
 
 
-def home(i): return wait(lambda x: x["state"] == "STOWED" and x["motion"] == "up" and x["payout"] < .05, 8, i)
+def home(i): return wait(lambda x: x["state"] == "STOWED" and x["motion"] == "up" and x["payout"] < .05 and x["integrity"] == "intact", 8, i)      # intact: the net is folded, about 1 s after a reset
 
 
 @case
@@ -277,14 +277,14 @@ core_vehicles.spawnNewVehicle("fullsize",{{pos=vec3(a:getPosition())+f*5.6,rot=q
 @case
 def police_reset():
     """The police driver resets their car during a catch: the other driver's wheel is free again, the copy is ready for use"""
-    p, tc, c, t, log = caught(T=5); lua(f"{MP}.reset({p})"); time.sleep(.5); q = home(c); r = [reach(p), reach(c)]
+    p, tc, c, t, log = caught(T=5); lua(f"{MP}.reset({p})"); time.sleep(.5); home(p); q = home(c); r = [reach(p), reach(c)]
     return agree(p, c, "STOWED") and q["payout"] < .05 and q["motion"] == "up" and abs(r[0] - r[1]) < .1 and not held(c, t) and not held(p, tc), result(p, c, t, net_reach_m=r)
 
 
 @case
 def police_reset_missed():
     """The same, but the other PC never hears of the reset: its copy puts everything back by itself"""
-    p, tc, c, t, log = caught(T=5); lua(f"getObjectByID({p}):queueLuaCommand('obj:requestReset(RESET_PHYSICS)')"); time.sleep(.5); q = home(c); r = [reach(p), reach(c)]
+    p, tc, c, t, log = caught(T=5); lua(f"getObjectByID({p}):queueLuaCommand('obj:requestReset(RESET_PHYSICS)')"); time.sleep(.5); home(p); q = home(c); r = [reach(p), reach(c)]
     return agree(p, c, "STOWED") and q["payout"] < .05 and q["motion"] == "up" and abs(r[0] - r[1]) < .1 and not held(c, t), result(p, c, t, net_reach_m=r)
 
 

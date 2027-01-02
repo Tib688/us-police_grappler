@@ -5,17 +5,24 @@
 BeamNG.drive 0.41.0.0, Windows 11, level `smallgrid` (flat), the built ZIP with the Tahoe and Explorer mods in a separate user folder. Police cars: Tahoe and
 Explorer. Raw data: [test_results.json](test_results.json). BeamMP cases: [MULTIPLAYER.md](MULTIPLAYER.md).
 
-**22 of 23 chosen cases pass.** The full series of about 50 cases was not repeated for 2.3.
+**With the new model and the new folding: 36 of 40 cases pass.** The four others are explained below. Not repeated: a handful of cases such as `lateral_sweep` and `mission_end`.
+
+Found and repaired on the way: the folding held on to a used net and broke an arm tip when the arms went up (`service_cycle`); the unit ignored the key for about 2 s after spawning, now 1.2 s.
 
 **Question "Do you want to equip the police grappler?"** (`tools/devtest/equip_tests.py`, `equip_net_test.py`)
 
-- All 57 configurations of the two car mods (27 Tahoe, 30 Explorer): asked, fitted, colours and all other parts unchanged except the push bar, unit clear of the bodywork.
+- Before the new model: all 57 configurations of the two car mods (27 Tahoe, 30 Explorer): asked, fitted, colours and all other parts unchanged except the push bar, unit clear of the bodywork.
 - After "Equip", an arm cycle and one catch each on 3 Tahoe and 2 Explorer configurations: pass.
 - "No thanks", 20 seconds without an answer, reset, other parts chosen, and a car without adapter: not asked again or not at all, as intended.
 - BeamMP: with stand-ins for its functions, not on a server. Asked only for the player's own car, and the changed car is sent once.
 - The buttons were pressed by the test program, not by hand with a mouse.
 
-- `arms_rigid` fails on the Tahoe: while swerving at 16 m/s the arm tips move up to 46 mm (limit 20 mm) and scrape the road, because the Tahoe leans more than
+- `extend_blocked` fails on the Tahoe: the cylinder runs out fully although a tire stands 0.2 m ahead. The build before the new model does the same.
+- `strap_contact` fails on the Tahoe: 0.39 strap pieces per frame cut through bodywork with the contact, 0.72 without (limit: half). In one of its three scenes the arms fall on the
+  pickup's bumper and nothing is caught; the build before the new model does the same there, its other two scenes were not compared.
+- `service_cycle` and `fold_cycles` were changed: the first tries again when the target never drives off (it then stands on the arms, which rightly stay down), the second now allows 6 cm
+  instead of 4 cm between a folded strap and its place. The tray is about 11 cm deep; 5.5 cm were measured.
+- `arms_rigid` and `arms_rigid_extended` fail on the Tahoe: while swerving at 16 m/s the arm tips move up to 46 mm (limit 20 mm) and scrape the road, because the Tahoe leans more than
   the D-Series the limit was set for. They do not bend, and the unit stays usable. The Explorer passes.
 - **Sounds**: only checked that they play. Nobody has judged how they sound.
 - Keys: registration and activation were checked, not pressed for real in this version.
@@ -23,29 +30,46 @@ Explorer. Raw data: [test_results.json](test_results.json). BeamMP cases: [MULTI
 
 | Case | What it does | Result |
 |---|---|---|
-| `spawn_stowed` | Spawns stowed, latched and quiet | PASS |
-| `interlocks` | Commands in the wrong order are refused | PASS |
-| `deploy_raise` | Arms drop, tips open, net clears the road; unused net can be folded back | PASS |
-| `explorer_deploy` | Explorer: deploy and raise | PASS |
-| `explorer_capture` | Second police vehicle: Explorer | PASS |
-| `capture_rwd` | Rear wheel caught at 45 mph, target at full throttle | PASS |
-| `capture_fast` | Capture at 36 m/s (80 mph) | PASS |
-| `capture_left` | Left rear wheel | PASS |
-| `drop_on_bumper` | Arms dropped onto a bumper: either the net still opens, or the bent tip is reported and the unit refuses to work on | PASS |
 | `service_cycle` | Release, refusals, recovery, no reuse of the spent net, timed refit, second deployment | PASS |
 | `fold_cycles` | Unused net folded back and dropped again 7 times: it opens every time, and no strap is left outside the tray | PASS |
-| `stray_net` | Used net thrown 300 m away (by the test): it is put back, and a new net can be fitted | PASS |
-| `extend_cycle` | Cylinder: refused with the arms up, 0.40 m out, stops half way on a second press, pulls in by itself before the arms are raised | PASS |
-| `extend_cycle_explorer` | The same on the Explorer | PASS |
-| `extend_capture` | Van and long-bed pickup caught with the arms out: the police truck stays further back than with the arms in | PASS |
-| `extend_capture_explorer` | Explorer, arms out | PASS |
+| `spawn_stowed` | Spawns stowed, latched and quiet | PASS |
+| `interlocks` | Commands in the wrong order are refused | PASS |
+| `capture_fast` | Capture at 36 m/s (80 mph) | PASS |
+| `capture_left` | Left rear wheel | PASS |
+| `target_covet` | Small front-wheel-drive hatchback | PASS |
+| `target_van` | Van | PASS |
+| `target_pickup` | Heavy body-on-frame pickup | PASS |
 | `arms_rigid` | Lowered arms stay put: 2 s swerving at 16 m/s, then full braking. Under braking the nose dives until the tips scrape the road | FAIL |
 | `arms_rigid_explorer` | The same on the Explorer | PASS |
+| `arms_rigid_extended` | The same with the cylinder fully out | FAIL |
+| `extend_cycle_explorer` | The same on the Explorer | PASS |
+| `drop_on_bumper` | Arms dropped onto a bumper: either the net still opens, or the bent tip is reported and the unit refuses to work on | PASS |
+| `miss_between_wheels` | Net passes between the rear wheels: nothing is caught | PASS |
+| `destroy_target` | Caught car deleted | PASS |
+| `destroy_police` | Police car deleted while holding a car: net stays in the wheel, no errors | PASS |
+| `destroy_during_capture` | Car deleted in the instant of first contact | PASS |
+| `heavy_load` | Medium truck pulling hard: tether holds or its fuse opens, without instability | PASS |
+| `low_fps` | Frames held back 90 ms each. The game then simulates its maximum of 50 ms per frame, the coarsest step there is | PASS |
+| `strap_contact` | Strap pieces that cut through the caught car's bodywork while it pulls straight and aside, with the contact and without it | FAIL |
+| `stowed_contact` | Arms up and bumper pushed into the car: no capture | PASS |
+| `extend_blocked` | Cylinder driven against the tires of a parked car: it stops, nothing bends, and it pulls in again | FAIL |
+| `sounds_play` | Own sound files load and play | PASS |
+| `key_actions` | All eight actions have their keys, and the game has not switched them off. Real key presses: key_press_test.py | PASS |
+| `arms_on_moving_bumper` | Arms lowered late, onto the bumper of a van being closed on: caught, net properly open, or the fault reported (bent tip, arms blocked) | PASS |
+| `full_service` | Shipped configuration with its real times: 30 s removal, 300 s net change | PASS |
 | `reset_police` | Police car reset while holding a car | PASS |
+| `deploy_raise` | Arms drop, tips open, net clears the road; unused net can be folded back | PASS |
+| `explorer_deploy` | Explorer: deploy and raise | PASS |
+| `capture_rwd` | Rear wheel caught at 45 mph, target at full throttle | PASS |
+| `explorer_capture` | Second police vehicle: Explorer | PASS |
+| `extend_cycle` | Cylinder: refused with the arms up, 0.40 m out, stops half way on a second press, pulls in by itself before the arms are raised | PASS |
+| `extend_capture` | Van and long-bed pickup caught with the arms out: the police truck stays further back than with the arms in | PASS |
+| `extend_capture_explorer` | Explorer, arms out | PASS |
+| `stray_net` | Used net thrown 300 m away (by the test): it is put back, and a new net can be fitted | PASS |
+| `release_driving` | Tether let go under load while moving; net stays on the wheel | PASS |
+| `reset_target` | Caught car reset | PASS |
 | `two_units` | Two police cars, each with its own target | PASS |
 | `fuse_break` | Overload: the tether fuse opens, the unit reports it and nothing else tears | PASS |
-| `key_actions` | All eight actions have their keys, and the game has not switched them off. Real key presses: key_press_test.py | PASS |
-| `sounds_play` | Own sound files load and play | PASS |
 
 ## 2.2 and 2.2.1 (D-Series and Roamer)
 

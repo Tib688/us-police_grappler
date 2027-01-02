@@ -1648,5 +1648,885 @@
     "seconds": 27
    }
   ]
+ },
+ "new_model": {
+  "arms_follow": {
+   "what": "Arms down, cylinder out, stop half way, in, arms up, safe: the copy does the same",
+   "ok": true,
+   "evidence": {
+    "steps": [
+     [
+      "armed",
+      true,
+      "ARMED",
+      "ARMED",
+      0.0,
+      0
+     ],
+     [
+      "down",
+      true,
+      "DEPLOYED",
+      "DEPLOYED",
+      1.0,
+      0
+     ],
+     [
+      "half out",
+      true,
+      "DEPLOYED",
+      "DEPLOYED",
+      1.0,
+      0.2
+     ],
+     [
+      "in",
+      true,
+      "DEPLOYED",
+      "DEPLOYED",
+      1.0,
+      0
+     ],
+     [
+      "up",
+      true,
+      "ARMED",
+      "ARMED",
+      0.0,
+      0
+     ],
+     [
+      "safe",
+      true,
+      "STOWED",
+      "STOWED",
+      0.0,
+      0
+     ]
+    ],
+    "half_out_m": [
+     0.203,
+     0.203
+    ],
+    "net": {
+     "messages": 21,
+     "bytes": 5087,
+     "teleports": 0
+    }
+   },
+   "instability": 0,
+   "errors": [
+    "441.59066|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: ARtahoe21_windshield_int",
+    "441.59089|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: ARtahoe21_sideglass_R_int",
+    "441.59621|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: liberty_sx8_lense",
+    "441.59622|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: liberty_sx8_lights",
+    "441.59624|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: liberty_sx8_mount"
+   ],
+   "seconds": 22
+  },
+  "capture": {
+   "what": "Catch over the network, 50 ms: the other driver's real wheel is braked and their car is stopped",
+   "ok": true,
+   "evidence": {
+    "police": {
+     "state": "CAPTURED",
+     "wheel": "RR",
+     "payout": 4.55,
+     "peak": 18589.92,
+     "extension": 0,
+     "motion": "down",
+     "arm": 1.0,
+     "integrity": "intact",
+     "net": "used",
+     "attached": 32
+    },
+    "copy": {
+     "state": "CAPTURED",
+     "wheel": "RR",
+     "payout": 4.55,
+     "peak": 16743.42,
+     "extension": 0,
+     "motion": "down",
+     "arm": 1.0,
+     "integrity": "intact",
+     "net": "used",
+     "attached": 27
+    },
+    "jam_on_real_target": {
+     "24935": {
+      "contacts": 32,
+      "turned": 6.7361349739574,
+      "wheel": "RR",
+      "torque": 8258.8822134895
+     }
+    },
+    "net": {
+     "messages": 75,
+     "couplers": 67,
+     "bytes": 19564,
+     "teleports": 0
+    },
+    "fps": 61,
+    "way_in_2s_m": 0.01,
+    "worst_error_m": 0.39,
+    "log": [
+     [
+      "DEPLOYING",
+      "DEPLOYING",
+      0,
+      14.0,
+      11.5,
+      {
+       "0-0": 0.39,
+       "1-0": 0.35
+      },
+      [
+       11.8,
+       12.5
+      ]
+     ],
+     [
+      "DEPLOYED",
+      "DEPLOYED",
+      0,
+      14.7,
+      11.7,
+      {
+       "0-0": 0.13,
+       "1-0": 0.11
+      },
+      [
+       7.0,
+       6.7
+      ]
+     ],
+     [
+      "CAPTURED",
+      "CAPTURED",
+      27,
+      9.6,
+      15.1,
+      {
+       "0-0": 0.14,
+       "1-0": 0.13
+      },
+      [
+       9.6,
+       9.4
+      ]
+     ],
+     [
+      "CAPTURED",
+      "CAPTURED",
+      27,
+      6.5,
+      5.5,
+      {
+       "0-0": 0.04,
+       "1-0": 0.07
+      },
+      [
+       14.1,
+       14.0
+      ]
+     ],
+     [
+      "CAPTURED",
+      "CAPTURED",
+      27,
+      1.7,
+      1.4,
+      {
+       "0-0": 0.03,
+       "1-0": 0.12
+      },
+      [
+       11.7,
+       11.6
+      ]
+     ]
+    ]
+   },
+   "instability": 0,
+   "errors": [
+    "463.53177|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: ARtahoe21_windshield_int",
+    "463.53198|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: ARtahoe21_sideglass_R_int",
+    "463.53582|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: liberty_sx8_lense",
+    "463.53584|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: liberty_sx8_lights",
+    "463.53585|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: liberty_sx8_mount"
+   ],
+   "seconds": 29
+  },
+  "jolts": {
+   "what": "Position packets stop for 1.5 s three times after the catch, so BeamMP moves the copies with jolts: both keep the net on the wheel and a whole unit, and the copy's strap is as long as the real one 2 s later",
+   "ok": true,
+   "evidence": {
+    "police_copy_attached_payout_held_behind_m_caught_up_s": [
+     [
+      "CAPTURED",
+      "CAPTURED",
+      32,
+      28,
+      4.53,
+      4.5,
+      true,
+      0.03,
+      0.1
+     ],
+     [
+      "CAPTURED",
+      "CAPTURED",
+      32,
+      28,
+      4.55,
+      4.55,
+      true,
+      0.0,
+      0.1
+     ],
+     [
+      "CAPTURED",
+      "CAPTURED",
+      32,
+      28,
+      4.55,
+      4.55,
+      true,
+      0.0,
+      0.1
+     ]
+    ],
+    "whole": [
+     1,
+     1
+    ],
+    "net": {
+     "messages": 67,
+     "couplers": 69,
+     "bytes": 17469,
+     "teleports": 0
+    }
+   },
+   "instability": 0,
+   "errors": [
+    "492.98603|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: ARtahoe21_windshield_int",
+    "492.98626|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: ARtahoe21_sideglass_R_int",
+    "492.99156|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: liberty_sx8_lense",
+    "492.99159|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: liberty_sx8_lights",
+    "492.99160|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: liberty_sx8_mount"
+   ],
+   "seconds": 27
+  },
+  "copy_rammed": {
+   "what": "The copy of the police car is thrown against the other car and the copy of the unit stays whole, as the real one was not hit. Then its arms still go down and out",
+   "ok": true,
+   "evidence": {
+    "whole": [
+     1,
+     1
+    ],
+    "police": {
+     "state": "DEPLOYED",
+     "payout": 0.0,
+     "peak": 0,
+     "extension": 0.4,
+     "motion": "down",
+     "arm": 1.0,
+     "integrity": "intact",
+     "net": "new",
+     "attached": 0
+    },
+    "copy": {
+     "state": "DEPLOYED",
+     "payout": 0.0,
+     "peak": 0,
+     "extension": 0.4,
+     "motion": "down",
+     "arm": 1.0,
+     "integrity": "intact",
+     "net": "new",
+     "attached": 0
+    }
+   },
+   "instability": 0,
+   "errors": [
+    "519.90544|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: ARtahoe21_windshield_int",
+    "519.90559|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: ARtahoe21_sideglass_R_int",
+    "519.90868|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: liberty_sx8_lense",
+    "519.90872|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: liberty_sx8_lights",
+    "519.90873|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: liberty_sx8_mount"
+   ],
+   "seconds": 21
+  },
+  "extend_while_moving": {
+   "what": "Cylinder in and out while the cars drive, with jitter and lost packets: the copy is never more than a few cm off and does not stutter",
+   "ok": true,
+   "evidence": {
+    "worst_m": 0.01,
+    "police_copy": [
+     [
+      0.006,
+      0
+     ],
+     [
+      0.227,
+      0.22
+     ],
+     [
+      0.4,
+      0.4
+     ],
+     [
+      0.24,
+      0.249
+     ],
+     [
+      0.023,
+      0.03
+     ],
+     [
+      0,
+      0
+     ]
+    ]
+   },
+   "instability": 0,
+   "errors": [
+    "285.85551|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: ARtahoe21_windshield_int",
+    "285.85568|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: ARtahoe21_sideglass_R_int",
+    "285.85987|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: liberty_sx8_lense",
+    "285.85988|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: liberty_sx8_lights",
+    "285.85990|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: liberty_sx8_mount"
+   ],
+   "seconds": 21
+  },
+  "capture_slow_net": {
+   "what": "Catch with 150 ms delay, 40 ms jitter and 10 % lost position packets",
+   "ok": true,
+   "evidence": {
+    "police": {
+     "state": "CAPTURED",
+     "wheel": "RR",
+     "payout": 4.55,
+     "peak": 13576.52,
+     "extension": 0,
+     "motion": "down",
+     "arm": 1.0,
+     "integrity": "intact",
+     "net": "used",
+     "attached": 32
+    },
+    "copy": {
+     "state": "CAPTURED",
+     "wheel": "RR",
+     "payout": 4.55,
+     "peak": 20152.78,
+     "extension": 0,
+     "motion": "down",
+     "arm": 1.0,
+     "integrity": "intact",
+     "net": "used",
+     "attached": 30
+    },
+    "jam_on_real_target": {
+     "26475": {
+      "contacts": 32,
+      "turned": 8.3541497355064,
+      "wheel": "RR",
+      "torque": 9000
+     }
+    },
+    "net": {
+     "messages": 76,
+     "couplers": 67,
+     "bytes": 19830,
+     "teleports": 0
+    },
+    "fps": 61,
+    "way_in_2s_m": 0.0,
+    "worst_error_m": 1.98,
+    "log": [
+     [
+      "DEPLOYING",
+      "STOWED",
+      0,
+      14.0,
+      11.5,
+      {
+       "0-0": 1.98,
+       "1-0": 1.66
+      },
+      [
+       10.3,
+       14.3
+      ]
+     ],
+     [
+      "DEPLOYED",
+      "DEPLOYED",
+      0,
+      14.7,
+      11.7,
+      {
+       "0-0": 0.01,
+       "1-0": 0.01
+      },
+      [
+       6.7,
+       6.7
+      ]
+     ],
+     [
+      "CAPTURED",
+      "CAPTURED",
+      30,
+      8.6,
+      14.4,
+      {
+       "0-0": 0.22,
+       "1-0": 0.04
+      },
+      [
+       9.8,
+       9.6
+      ]
+     ],
+     [
+      "CAPTURED",
+      "CAPTURED",
+      30,
+      6.4,
+      5.5,
+      {
+       "0-0": 0.07,
+       "1-0": 0.36
+      },
+      [
+       15.6,
+       15.2
+      ]
+     ],
+     [
+      "CAPTURED",
+      "CAPTURED",
+      30,
+      0.9,
+      2.3,
+      {
+       "0-0": 0.11,
+       "1-0": 0.19
+      },
+      [
+       14.7,
+       14.4
+      ]
+     ]
+    ]
+   },
+   "instability": 0,
+   "errors": [
+    "562.19009|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: ARtahoe21_windshield_int",
+    "562.19026|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: ARtahoe21_sideglass_R_int",
+    "562.19528|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: liberty_sx8_lense",
+    "562.19531|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: liberty_sx8_lights",
+    "562.19532|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: liberty_sx8_mount"
+   ],
+   "seconds": 29
+  },
+  "second_catch": {
+   "what": "After a net change the unit catches the same driver again",
+   "ok": true,
+   "evidence": {
+    "police": {
+     "state": "CAPTURED",
+     "wheel": "RR",
+     "payout": 4.55,
+     "peak": 15098.74,
+     "extension": 0,
+     "motion": "down",
+     "arm": 1.0,
+     "integrity": "intact",
+     "net": "used",
+     "attached": 32
+    },
+    "copy": {
+     "state": "CAPTURED",
+     "wheel": "RR",
+     "payout": 4.55,
+     "peak": 18522.66,
+     "extension": 0,
+     "motion": "down",
+     "arm": 1.0,
+     "integrity": "intact",
+     "net": "used",
+     "attached": 28
+    },
+    "jam_on_real_target": {
+     "26892": {
+      "contacts": 32,
+      "turned": 6.1209962906226,
+      "wheel": "RR",
+      "torque": 6076.4771973832
+     }
+    },
+    "net": {
+     "messages": 139,
+     "couplers": 196,
+     "bytes": 37104,
+     "teleports": 2
+    },
+    "fps": 61
+   },
+   "instability": 0,
+   "errors": [
+    "591.57893|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: ARtahoe21_windshield_int",
+    "591.57921|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: ARtahoe21_sideglass_R_int",
+    "591.58299|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: liberty_sx8_lense",
+    "591.58301|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: liberty_sx8_lights",
+    "591.58303|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: liberty_sx8_mount"
+   ],
+   "seconds": 65
+  },
+  "tether_tears": {
+   "what": "The fuse of the police driver's unit opens (opened by the test): the copy lets go as well, the net stays on the wheel",
+   "ok": true,
+   "evidence": {
+    "police": {
+     "state": "TETHER_RELEASED",
+     "wheel": "RR",
+     "payout": 4.55,
+     "reason": "tether failed",
+     "peak": 17740.18,
+     "extension": 0,
+     "motion": "down",
+     "arm": 1.0,
+     "integrity": "failed",
+     "net": "used",
+     "attached": 32
+    },
+    "copy": {
+     "state": "TETHER_RELEASED",
+     "wheel": "RR",
+     "payout": 4.55,
+     "reason": "tether failed",
+     "peak": 17524.42,
+     "extension": 0,
+     "motion": "down",
+     "arm": 1.0,
+     "integrity": "released",
+     "net": "used",
+     "attached": 30
+    },
+    "jam_on_real_target": {
+     "27420": {
+      "contacts": 32,
+      "turned": 5.5836057211344,
+      "wheel": "RR",
+      "torque": 4606.5239436664
+     }
+    },
+    "net": {
+     "messages": 39,
+     "couplers": 64,
+     "bytes": 10169,
+     "teleports": 0
+    },
+    "fps": 61
+   },
+   "instability": 0,
+   "errors": [
+    " 22.81061|E|GELua.jbeam.loadJBeamFile| Duplicate part found: ARtahoe21_doordetent_RR from file /vehicles/ARtahoe21/jbeam/ARtahoe21_doors_R.jbeam",
+    " 22.81064|E|GELua.jbeam.loadJBeamFile| Duplicate part found: ARtahoe21_doorhandle_RR_alt from file /vehicles/ARtahoe21/jbeam/ARtahoe21_doors_R.jbeam",
+    " 22.81065|E|GELua.jbeam.loadJBeamFile| Duplicate part found: ARtahoe21_deflector_RL from file /vehicles/ARtahoe21/jbeam/ARtahoe21_doors_R.jbeam",
+    " 22.81066|E|GELua.jbeam.loadJBeamFile| Duplicate part found: ARtahoe21_doorpanel_RL from file /vehicles/ARtahoe21/jbeam/ARtahoe21_doors_R.jbeam",
+    " 22.81066|E|GELua.jbeam.loadJBeamFile| Duplicate part found: ARtahoe21_doorpanel_RR from file /vehicles/ARtahoe21/jbeam/ARtahoe21_doors_R.jbeam"
+   ],
+   "seconds": 21
+  },
+  "copy_reset": {
+   "what": "The copy of the police car is reset alone, as after a teleport: it takes up the running catch again",
+   "ok": true,
+   "evidence": {
+    "police": {
+     "state": "CAPTURED",
+     "wheel": "RR",
+     "payout": 4.55,
+     "peak": 13927.77,
+     "extension": 0,
+     "motion": "down",
+     "arm": 1.0,
+     "integrity": "intact",
+     "net": "used",
+     "attached": 31
+    },
+    "copy": {
+     "state": "CAPTURED",
+     "wheel": "RR",
+     "payout": 4.55,
+     "peak": 0.24,
+     "extension": 0,
+     "motion": "down",
+     "arm": 1.0,
+     "integrity": "intact",
+     "net": "used",
+     "attached": 0
+    },
+    "jam_on_real_target": {
+     "27855": {
+      "contacts": 31,
+      "turned": 0.038896443881477,
+      "wheel": "RR",
+      "torque": 0
+     }
+    },
+    "net": {
+     "messages": 67,
+     "couplers": 95,
+     "bytes": 17459,
+     "teleports": 2
+    },
+    "fps": 61,
+    "just_after": {
+     "state": "CAPTURED",
+     "wheel": "RR",
+     "payout": 0.0,
+     "peak": 0,
+     "extension": 0,
+     "motion": "up",
+     "arm": 0.0,
+     "integrity": "released",
+     "net": "used",
+     "attached": 0
+    }
+   },
+   "instability": 0,
+   "errors": [
+    "677.60459|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: ARtahoe21_windshield_int",
+    "677.60481|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: ARtahoe21_sideglass_R_int",
+    "677.60962|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: liberty_sx8_lense",
+    "677.60963|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: liberty_sx8_lights",
+    "677.60965|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: liberty_sx8_mount"
+   ],
+   "seconds": 28
+  },
+  "police_reset": {
+   "what": "The police driver resets their car during a catch: the other driver's wheel is free again, the copy is ready for use",
+   "ok": true,
+   "evidence": {
+    "police": {
+     "state": "STOWED",
+     "payout": 0.0,
+     "peak": 0,
+     "extension": 0,
+     "motion": "up",
+     "arm": 0.0,
+     "integrity": "intact",
+     "net": "new",
+     "attached": 0
+    },
+    "copy": {
+     "state": "STOWED",
+     "payout": 0.0,
+     "peak": 0,
+     "extension": 0,
+     "motion": "up",
+     "arm": 0.0,
+     "integrity": "intact",
+     "net": "new",
+     "attached": 0
+    },
+    "jam_on_real_target": {},
+    "net": {
+     "messages": 39,
+     "couplers": 129,
+     "bytes": 10106,
+     "teleports": 1
+    },
+    "fps": 61,
+    "net_reach_m": [
+     0.87,
+     0.87
+    ]
+   },
+   "instability": 0,
+   "errors": [
+    "306.95856|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: ARtahoe21_windshield_int",
+    "306.95871|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: ARtahoe21_sideglass_R_int",
+    "306.96172|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: liberty_sx8_lense",
+    "306.96173|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: liberty_sx8_lights",
+    "306.96174|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: liberty_sx8_mount"
+   ],
+   "seconds": 22
+  },
+  "target_reset": {
+   "what": "The caught driver resets their car: both units see that the net is lost, nothing stays on the wheel",
+   "ok": true,
+   "evidence": {
+    "police": {
+     "state": "NET_SPENT",
+     "payout": 4.5,
+     "reason": "other vehicle gone",
+     "peak": 10912.94,
+     "extension": 0,
+     "motion": "down",
+     "arm": 1.0,
+     "integrity": "intact",
+     "net": "used",
+     "attached": 0
+    },
+    "copy": {
+     "state": "NET_SPENT",
+     "payout": 4.5,
+     "reason": "other vehicle gone",
+     "peak": 14376.65,
+     "extension": 0,
+     "motion": "down",
+     "arm": 1.0,
+     "integrity": "intact",
+     "net": "used",
+     "attached": 0
+    },
+    "jam_on_real_target": {},
+    "net": {
+     "messages": 40,
+     "couplers": 129,
+     "bytes": 10400,
+     "teleports": 1
+    },
+    "fps": 61
+   },
+   "instability": 0,
+   "errors": [
+    "725.98293|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: ARtahoe21_windshield_int",
+    "725.98316|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: ARtahoe21_sideglass_R_int",
+    "725.98682|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: liberty_sx8_lense",
+    "725.98686|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: liberty_sx8_lights",
+    "725.98688|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: liberty_sx8_mount"
+   ],
+   "seconds": 22
+  },
+  "copy_is_passive": {
+   "what": "Keys used on another player's police car do nothing, and a copy never looks for a wheel by itself",
+   "ok": true,
+   "evidence": {
+    "states": [
+     "STOWED",
+     "STOWED",
+     "STOWED",
+     "STOWED",
+     "STOWED",
+     "STOWED",
+     "STOWED"
+    ],
+    "copy": {
+     "state": "STOWED",
+     "payout": 0.0,
+     "peak": 0,
+     "extension": 0,
+     "motion": "up",
+     "arm": 0.0,
+     "integrity": "intact",
+     "net": "new",
+     "attached": 0
+    }
+   },
+   "instability": 0,
+   "errors": [
+    "748.41384|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: ARtahoe21_windshield_int",
+    "748.41398|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: ARtahoe21_sideglass_R_int",
+    "748.41769|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: liberty_sx8_lense",
+    "748.41771|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: liberty_sx8_lights",
+    "748.41772|E|GELua.jbeam.pushToPhysics| unable to create flexmesh: liberty_sx8_mount"
+   ],
+   "seconds": 16
+  },
+  "full_service": {
+   "what": "Catch, release, remove the net, the other driver drives off, lift the arms, fit a new net: the copy and the other driver's wheel follow each step",
+   "ok": true,
+   "evidence": {
+    "steps": [
+     [
+      "caught",
+      true,
+      "CAPTURED",
+      "CAPTURED",
+      true,
+      11.07,
+      11.04,
+      14.7
+     ],
+     [
+      "released",
+      true,
+      "TETHER_RELEASED",
+      "TETHER_RELEASED",
+      true,
+      11.14,
+      11.15,
+      14.8
+     ],
+     [
+      "removed",
+      true,
+      "NET_SPENT",
+      "NET_SPENT",
+      false,
+      11.24,
+      11.39,
+      14.7
+     ],
+     [
+      "drives off",
+      true,
+      "NET_SPENT",
+      "NET_SPENT",
+      false,
+      11.24,
+      11.39,
+      26.2
+     ],
+     [
+      "arms up",
+      true,
+      "NET_SPENT",
+      "NET_SPENT",
+      false,
+      0.87,
+      0.87,
+      26.3
+     ],
+     [
+      "new net",
+      true,
+      "STOWED",
+      "STOWED",
+      false,
+      0.87,
+      0.87,
+      26.3
+     ]
+    ],
+    "apart_before_m": 14.7,
+    "net_reach_m": [
+     0.87,
+     0.87
+    ],
+    "net": {
+     "messages": 95,
+     "couplers": 122,
+     "bytes": 24923,
+     "teleports": 0
+    }
+   },
+   "instability": 0,
+   "errors": [
+    " 22.81061|E|GELua.jbeam.loadJBeamFile| Duplicate part found: ARtahoe21_doordetent_RR from file /vehicles/ARtahoe21/jbeam/ARtahoe21_doors_R.jbeam",
+    " 22.81064|E|GELua.jbeam.loadJBeamFile| Duplicate part found: ARtahoe21_doorhandle_RR_alt from file /vehicles/ARtahoe21/jbeam/ARtahoe21_doors_R.jbeam",
+    " 22.81065|E|GELua.jbeam.loadJBeamFile| Duplicate part found: ARtahoe21_deflector_RL from file /vehicles/ARtahoe21/jbeam/ARtahoe21_doors_R.jbeam",
+    " 22.81066|E|GELua.jbeam.loadJBeamFile| Duplicate part found: ARtahoe21_doorpanel_RL from file /vehicles/ARtahoe21/jbeam/ARtahoe21_doors_R.jbeam",
+    " 22.81066|E|GELua.jbeam.loadJBeamFile| Duplicate part found: ARtahoe21_doorpanel_RR from file /vehicles/ARtahoe21/jbeam/ARtahoe21_doors_R.jbeam"
+   ],
+   "seconds": 53
+  }
  }
 }

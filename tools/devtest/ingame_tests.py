@@ -261,7 +261,10 @@ def stowed_contact():
 @case
 def service_cycle():
     """Release, refusals, recovery, no reuse of the spent net, timed refit, second deployment"""
-    tid, s, _ = capture(); still(tid); log = [("caught", s["state"])]
+    for _ in range(3):                # now and then the target does not drive off and stands over the arms, which then rightly refuse to go up (see full_service_on_arms)
+        tid, s, _ = capture(); still(tid)
+        if st()["payout"] > .5: break
+    log = [("caught", s["state"])]
     def step(n, q): log.append((n, q["state"], q["motion"], q.get("damage") or "")); return q
     a = step("install while attached", do("installNet")); b = step("raise while attached", do("raise")); c = step("release", do("releaseTether")); r = step("recover", recover())
     e = step("recovered", wait(lambda q: q["state"] == "NET_SPENT", 6)); jm = jam(tid); f = step("install with arms down", do("installNet")); g = step("arm a spent net", do("toggleArmed"))

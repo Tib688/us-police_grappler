@@ -49,6 +49,9 @@ police car. BeamMP 4.23.2's own vehicle scripts run in all four cars and move th
 2 % lost position packets. Frame rate 60 unless stated.
 
 <!-- results -->
+**New model and folding**: 11 of 13 repeated cases passed in the first run. `police_reset` and `extend_while_moving` failed because of the test itself (measured before the net was folded; the police car ran into
+the parked car just as the cylinder came in) and pass since that is put right. `full_service_on_arms` passes too. The other eight cases were not repeated. The table is from the build before it.
+
 Version 2.3, Tahoe as the police car (Explorer in `capture_other_cars`). **20 of 22 cases passed in the first run.** The two others passed when they were
 repeated twice: `jolts` (strap of the copy 0.5 m short at the first of three looks, then equal) and `copy_reset` (the caught car stood right against the unit,
 so the arms of the copy that had been reset could not come down; the wheel stayed braked). Both can happen again. Raw data: [test_results_beammp.json](test_results_beammp.json).

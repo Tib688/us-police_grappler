@@ -1,7 +1,7 @@
 # Where 2.3 stands (2 January 2027)
 
 Local branch `v2.3`, nothing pushed or released. The unit is for the Chevrolet Tahoe and the Ford Explorer only; the version with 17 vehicles is on the local
-branch `v2.3-17-vehicles`. The ZIP is built (`dist/`, not in git because it holds configurations made from the two car mods) and installed in the game.
+branch `v2.3-17-vehicles`. The ZIP with the new model is built (`dist/`, not in git because it holds configurations made from the two car mods) and installed in the game.
 
 ## Open
 
